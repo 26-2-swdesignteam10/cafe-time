@@ -1,4 +1,4 @@
-
+using CafeTime.Core;
 using System;
 
 namespace CafeTime.Story
@@ -130,6 +130,103 @@ namespace CafeTime.Story
         public static bool HasStory(int day)
         {
             return GetLines(day).Length > 0;
+        }
+
+        // SFR-073: 엔딩 종류에 맞는 후일담 반환
+        public static (
+            string speaker,
+            string text,
+            string backgroundId,
+            string portraitId,
+            string choiceId
+        )[] GetEndingLines(EndingType ending)
+        {
+            switch (ending)
+            {
+                case EndingType.ClosedCafe:
+                    return GetClosedCafeEndingLines();
+
+                // 나머지 엔딩은 대사 작성 후 여기에 연결한다.
+
+                default:
+                    return Array.Empty<(
+                        string,
+                        string,
+                        string,
+                        string,
+                        string
+                    )>();
+            }
+        }
+
+        // SFR-073: 닫힌 카페 엔딩 후일담
+        public static (
+            string speaker,
+            string text,
+            string backgroundId,
+            string portraitId,
+            string choiceId
+        )[] GetClosedCafeEndingLines()
+        {
+            return new (string, string, string, string, string)[]
+            {
+        (
+            "나레이션",
+            "하루를 마친 정산표에는, 내일의 임대료를 낼 돈조차 남아 있지 않았다.",
+            "ClosedCafe",
+            "",
+            ""
+        ),
+        (
+            "나레이션",
+            "어떻게든 버텨보려던 작은 카페는 그렇게 문을 닫았다.",
+            "",
+            "",
+            ""
+        ),
+        (
+            "주인공",
+            "…결국 이렇게 되는구나.",
+            "",
+            "Main_Worried",
+            ""
+        ),
+        (
+            "주인공",
+            "손님이 조금만 더 왔으면, 내가 조금만 더 잘했으면 달라졌을까.",
+            "",
+            "Main_Worried",
+            ""
+        ),
+        (
+            "주인공",
+            "가게 열 생각에 신나서 컵부터 골랐는데. 이제 이걸 다 어디에 두지.",
+            "",
+            "Main_Worried",
+            ""
+        ),
+        (
+            "주인공",
+            "보증금을 돌려받고, 남은 돈을 계산하고… 다시 일자리도 알아봐야겠네.",
+            "",
+            "Main_Worried",
+            ""
+        ),
+        (
+            "주인공",
+            "어디서부터 시작해야 하지.",
+            "",
+            "Main_Worried",
+            ""
+        ),
+        (
+            "나레이션",
+            "대답해 줄 사람은 없었다. 주인공은 한참 동안 계산대 앞에 서 있다가, 마지막으로 가게의 불을 껐다.",
+            "",
+            "",
+            ""
+        )
+            };
         }
     }
 }

@@ -1,4 +1,5 @@
 using CafeTime.Core;
+using CafeTime.Story;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -103,13 +104,52 @@ namespace CafeTime.Settlement
 
         void GoNext()
         {
-            enabled = false; // 중복 입력 방지
+            enabled = false;
             nextButton.interactable = false;
+
+            Endings.StoryRequested = false;
+
+            // SFR-073: 엔딩별 후일담 → 엔딩 결과 화면
             if (next == Next.Ending)
-                SceneLoader.LoadFirstAvailable(SceneNames.Ending, SceneNames.Title);
+            {
+                bool hasStory =
+                    StoryData.GetEndingLines(Endings.Pending).Length > 0;
+
+                bool canOpenStory =
+                    Application.CanStreamedLevelBeLoaded(
+                        SceneNames.Story
+                    );
+
+                if (hasStory && canOpenStory)
+                {
+                    Endings.StoryRequested = true;
+                    SceneLoader.Load(SceneNames.Story);
+                }
+                else
+                {
+                    SceneLoader.LoadFirstAvailable(
+                        SceneNames.Ending,
+                        SceneNames.Title
+                    );
+                }
+
+                return;
+            }
+
+            // 일반 날짜: 스토리가 없는 날은 OpenPrep으로 바로 이동
+            int nextDay = SaveSystem.Current.day;
+
+            if (StoryData.HasStory(nextDay))
+            {
+                SceneLoader.LoadFirstAvailable(
+                    SceneNames.Story,
+                    SceneNames.OpenPrep
+                );
+            }
             else
-                // 스토리가 없는 DAY는 Story 씬이 바로 오픈 준비로 넘긴다 (ADR-0011)
-                SceneLoader.LoadFirstAvailable(SceneNames.Story, SceneNames.OpenPrep);
+            {
+                SceneLoader.Load(SceneNames.OpenPrep);
+            }
         }
     }
 }

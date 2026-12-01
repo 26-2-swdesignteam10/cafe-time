@@ -59,6 +59,7 @@ namespace CafeTime.Story
         private bool isTyping;
         private bool waitingForChoice;
         private bool showingChoiceReply;
+        private bool isEndingStory;
 
         private Coroutine typingCoroutine;
 
@@ -106,15 +107,23 @@ namespace CafeTime.Story
             choicePanel.SetActive(false);
 
             int currentDay = SaveSystem.Current != null
-                ? SaveSystem.Current.day
-                : previewDay;
+    ? SaveSystem.Current.day
+    : previewDay;
+
+            // SFR-073: 엔딩 스토리 진입 요청을 한 번만 사용
+            isEndingStory = Endings.StoryRequested;
+            Endings.StoryRequested = false;
 
             if (dayText != null)
             {
+                dayText.gameObject.SetActive(!isEndingStory);
                 dayText.text = "DAY " + currentDay;
             }
 
-            lines = StoryData.GetLines(currentDay);
+            lines = isEndingStory
+                ? StoryData.GetEndingLines(Endings.Pending)
+                : StoryData.GetLines(currentDay);
+
             currentIndex = 0;
 
             if (lines.Length == 0)
@@ -450,6 +459,16 @@ namespace CafeTime.Story
 
             StopTyping();
             choicePanel.SetActive(false);
+
+            // SFR-073: 후일담 종료·스킵 시 엔딩 결과 화면으로 이동
+            if (isEndingStory)
+            {
+                SceneLoader.LoadFirstAvailable(
+                    SceneNames.Ending,
+                    SceneNames.Title
+                );
+                return;
+            }
 
             if (Application.CanStreamedLevelBeLoaded(
                 SceneNames.OpenPrep))
