@@ -38,6 +38,12 @@ namespace CafeTime.Cafe
 
         public bool LunchRush { get; set; } // 점심시간 러시에 들어온 손님 (ADR-0050). 음료를 받고 금방 떠난다
 
+        // 진상 손님 (SFR-009 DAY 8, ADR-0058). null 이면 일반 손님
+        public ComplaintEvent Complaint { get; set; }
+        public bool ComplaintRaised { get; set; } // 불만을 이미 말했는지 (하루 한 번)
+        public bool Remaking { get; set; }        // '다시 만들기'를 골라 다시 만든 음료를 기다리는 중
+        public int Paid { get; set; }             // 포스기에서 결제한 금액 ('사과하기' 환불 금액)
+
         public Customer Leader => Members[0];
         public bool Arrived => Members.All(m => !m.IsMoving);
 
@@ -50,6 +56,7 @@ namespace CafeTime.Cafe
                 // 집어 온 베이커리 품목·수량을 대사로 알려 주고 플레이어가 직접 포스기에 입력한다 (SFR-026).
                 foreach (var sentence in OrderText.Sentences(CollectedBakery))
                     sentences.Add(sentence.Replace(" 주세요.", " 결제해 주세요."));
+                if (Complaint != null) sentences.Insert(0, "(팔짱을 끼며) 빨리 좀 해 주세요. 바쁘거든요."); // 진상 손님 (ADR-0058)
                 return sentences;
             }
         }

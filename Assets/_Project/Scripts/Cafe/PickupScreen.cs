@@ -114,7 +114,8 @@ namespace CafeTime.Cafe
             }
             if (!CustomerManager.Instance.Call(order, trays[order])) return CallResult.NoSuchOrder; // 아직 자리에 앉지 않음 등
             var orders = OrderBoard.Instance.Orders; // 들어온 순서 (번호는 무작위라 순서와 무관, ADR-0045)
-            if (orders.TakeWhile(o => o != order).Any(o => !IsCalled(o) && !o.IsEvent))
+            // 진상 손님에게 다시 만들어 주는 음료는 먼저 내도 되고, 나중으로 미뤄도 감점하지 않는다 (ADR-0058)
+            if (!order.IsRemake && orders.TakeWhile(o => o != order).Any(o => !IsCalled(o) && !o.IsEvent && !o.IsRemake))
             {
                 DayResult.Today.ordersSkipped++;
                 Toast.Show(ToastMessage.OrderSkipped);

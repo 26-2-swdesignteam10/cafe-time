@@ -12,6 +12,7 @@ namespace CafeTime.Cafe
     // 영업 중 NPC 이벤트 대화창 (SFR-008, 009, ADR-0042): 화자 이름·초상화·대사를 차례로 보여 주고,
     // 마지막 대사에서 수락/거절 선택지를 띄운 뒤 고른 결과에 맞는 답 대사를 보여 주고 닫힌다.
     // 선택지 없이 대사만 보여 주고 닫을 수도 있다 (인플루언서 촬영 소감, ADR-0048).
+    // 진상 손님 대응처럼 선택지가 셋인 대화는 ShowThreeChoices 를 쓴다 (ADR-0058).
     // 열려 있는 동안 게임 시간과 손님이 멈추고(일시정지 메뉴와 같은 방식), 플레이어 이동·상호작용은 Popup.AnyOpen 으로 막힌다.
     // 선택 전에는 ESC 로 닫을 수 없다
     public class EventDialog : Popup
@@ -22,13 +23,20 @@ namespace CafeTime.Cafe
         [SerializeField] GameObject choicePanel;
         [SerializeField] Button acceptButton;
         [SerializeField] Button declineButton;
+        [Header("선택지 셋 (진상 손님 대응: 다시 만들기 / 사과하기 / 거절하기, ADR-0058)")]
+        [SerializeField] GameObject threeChoicePanel;
+        [SerializeField] Button[] threeChoiceButtons;
         [SerializeField, Min(0.001f)] float typingSpeed = 0.03f;
 
         // 포스기 Enter 결제 등 아래 화면의 키 입력을 막을 때 쓴다
         public static bool IsShowing { get; private set; }
 
+        // 씬을 다시 빌드하기 전(선택지 셋 패널이 없음)에는 false
+        public bool HasThreeChoices => threeChoicePanel != null && threeChoiceButtons != null && threeChoiceButtons.Length == 3;
+
         IReadOnlyList<string> lines;
-        Func<bool, string> onChoice; // 고른 결과(수락 = true) → 답 대사
+        Func<int, string> onChoice; // 고른 버튼 번호(두 선택지: 수락 0, 거절 1) → 답 대사
+        GameObject activePanel;
         int index;
         bool typing;
         bool waitingChoice;
@@ -40,22 +48,46 @@ namespace CafeTime.Cafe
         protected override void Awake()
         {
             base.Awake();
-            acceptButton.onClick.AddListener(() => Choose(true));
-            declineButton.onClick.AddListener(() => Choose(false));
+            acceptButton.onClick.AddListener(() => Choose(0));
+            declineButton.onClick.AddListener(() => Choose(1));
+            if (!HasThreeChoices) return;
+            for (int i = 0; i < threeChoiceButtons.Length; i++)
+            {
+                int choice = i;
+                threeChoiceButtons[i].onClick.AddListener(() => Choose(choice));
+            }
         }
 
-        // lines 의 마지막 대사가 끝나면 선택지를 띄운다. onChoice 는 고른 결과를 처리하고 답 대사를 돌려준다.
+        // lines 의 마지막 대사가 끝나면 수락/거절 선택지를 띄운다. onChoice 는 고른 결과(수락 = true)를 처리하고 답 대사를 돌려준다.
         // choice 가 null 이면 선택지 없이 마지막 대사 다음 입력에 닫힌다
-        public void Show(string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<bool, string> choice)
+        public void Show(string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<bool, string> choice) =>
+            Begin(speaker, face, dialogue, choice == null ? null : (Func<int, string>)(i => choice(i == 0)), choicePanel);
+
+        // 선택지 셋. onChoice 는 고른 버튼 번호(0, 1, 2)를 받는다.
+        // 선택지 셋 패널이 없으면(씬을 다시 빌드하기 전) 수락/거절 두 버튼을 0, 2 로 대신 쓴다
+        public void ShowThreeChoices(string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<int, string> choice)
+        {
+            if (HasThreeChoices)
+            {
+                Begin(speaker, face, dialogue, choice, threeChoicePanel);
+                return;
+            }
+            Debug.LogWarning("EventDialog 에 선택지 셋 패널이 없어 수락/거절 버튼으로 대신합니다. CafeTime > Build Cafe Scene 을 다시 실행하세요.");
+            Begin(speaker, face, dialogue, i => choice(i == 0 ? 0 : 2), choicePanel);
+        }
+
+        void Begin(string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<int, string> choice, GameObject panel)
         {
             lines = dialogue;
             onChoice = choice;
+            activePanel = panel;
             index = 0;
             replied = waitingChoice = closable = false;
             speakerText.text = speaker;
             portrait.sprite = face;
             portrait.enabled = face != null;
             choicePanel.SetActive(false);
+            if (threeChoicePanel != null) threeChoicePanel.SetActive(false);
             ignoreFrame = Time.frameCount;
             Open();
             Display(lines[0]);
@@ -149,18 +181,18 @@ namespace CafeTime.Cafe
                     return;
                 }
                 waitingChoice = true;
-                choicePanel.SetActive(true);
+                activePanel.SetActive(true);
             }
         }
 
-        void Choose(bool accept)
+        void Choose(int choice)
         {
             if (!waitingChoice) return;
             waitingChoice = false;
-            choicePanel.SetActive(false);
+            activePanel.SetActive(false);
             ignoreFrame = Time.frameCount; // 버튼 클릭이 같은 프레임에 대사 진행으로 처리되지 않게
             replied = true;
-            Display(onChoice?.Invoke(accept) ?? "");
+            Display(onChoice?.Invoke(choice) ?? "");
         }
     }
 }
