@@ -15,5 +15,7 @@ namespace CafeTime.Cafe
         public virtual MenuDefinition Menu => null;
         public virtual Temperature Temperature => Temperature.None;
         public virtual DrinkGrade Grade => DrinkGrade.Failed;
+        // 완성 음료 위 라떼아트 (ADR-0059). 하트·로제타면 만족도 보너스
+        public virtual LatteArt LatteArt => LatteArt.None;
     }
 }

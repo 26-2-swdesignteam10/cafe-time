@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CafeTime.Cafe
 {
-    // 커피잔 선반의 깨끗한 잔·접시 재고 (SFR-028, 064, 065). 총 개수는 고정, 매일 영업 시작 때 모두 선반에 있다.
+    // 커피잔 선반의 깨끗한 잔·접시 재고 (SFR-028, 064, 065). 총 개수는 고정, 매일 영업 시작 때 전날 못 씻은 것(ADR-0061)을 뺀 나머지가 선반에 있다.
     // 사용한 잔·접시는 퇴식구 → 설거지 → 건조를 거쳐야 돌아온다
     public class CupShelf : MonoBehaviour
     {
@@ -75,6 +75,15 @@ namespace CafeTime.Cafe
             plates--;
             Changed?.Invoke();
             return true;
+        }
+
+        // 전날 못 씻은 잔·접시는 선반에 없다 (ADR-0061)
+        public void TakeOut(TrayItemKind dish)
+        {
+            if (dish == TrayItemKind.DirtyCeramic) ceramic = Mathf.Max(0, ceramic - 1);
+            else if (dish == TrayItemKind.DirtyPlastic) plastic = Mathf.Max(0, plastic - 1);
+            else if (dish == TrayItemKind.DirtyPlate) plates = Mathf.Max(0, plates - 1);
+            Changed?.Invoke();
         }
 
         // 건조가 끝난 잔·접시 (SFR-065)

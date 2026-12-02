@@ -22,7 +22,7 @@ namespace CafeTime.EditorTools
         static readonly Color Invisible = new Color(1, 1, 1, 0);  // 그림 위에 겹친 놓는 자리 (클릭·드롭만 받음)
 
         public static readonly string[] Folders =
-            { "CupShelf", "IceMaker", "Water", "DrinkRoom", "ShakeRoom", "TrayReturn", "Dishwash", "Pause", "ShotRoom", "KnockRoom", "DrinkTools", "DrinkResult", "SteamRoom" };
+            { "CupShelf", "IceMaker", "Water", "DrinkRoom", "ShakeRoom", "TrayReturn", "Dishwash", "Pause", "ShotRoom", "KnockRoom", "DrinkTools", "DrinkResult", "SteamRoom", "SyrupArt", "LatteArt" };
         // EspressoMachine 폴더(팀원 그림)는 임포트 설정을 바꾸지 않는다: ShotTest 씬이 Multiple 모드의 하위 스프라이트(tamper_0 등)를 참조함
 
         static Sprite S(string folder, string name) => LoadSprite($"{Art}/{folder}/{name}.png");
@@ -632,96 +632,329 @@ namespace CafeTime.EditorTools
             CenterLabel(steam.transform, "Label", S(F, "LabelSteam"));
             Set(so, "steamButton", steam);
             Set(so, "steamScreen", BuildSteam(canvas));
+            Set(so, "syrupArtScreen", BuildSyrupArt(canvas));
             so.ApplyModifiedPropertiesWithoutUndo();
             return popup;
         }
 
-        // 우유 스티밍 창 (ADR-0046): 음료 제조실 위에 겹쳐 열린다. 좌표는 Art/UI/SteamRoom/Generation.md "스팀 창 배치표" (1100x700, 1.3배 표시)
+        static RectTransform Stretched(string name, Transform parent)
+        {
+            var rt = NewUI(name, parent);
+            Stretch(rt);
+            return rt;
+        }
+
+        // 창 왼쪽 위 기준 (x, y, w, h) 그림. 클릭은 받지 않는다
+        static Image Pic(Transform parent, string name, Sprite sprite, float x, float y, float w, float h)
+        {
+            var image = AddImage(TopLeft(name, parent, x, y, w, h), sprite, Color.clear);
+            image.raycastTarget = false;
+            return image;
+        }
+
+        // 연번 프레임(file0, file1, ...)을 도는 그림. 처음엔 꺼 둔다
+        static GameObject LoopPic(Transform parent, string folder, string name, string file, float x, float y, float w, float h)
+        {
+            var image = Pic(parent, name, null, x, y, w, h);
+            AttachLoop(image, folder, file);
+            image.gameObject.SetActive(false);
+            return image.gameObject;
+        }
+
+        static void AttachLoop(Image image, string folder, string file)
+        {
+            var frames = Enumerable.Range(0, 16).Select(n => S(folder, $"{file}{n}")).TakeWhile(sprite => sprite != null).ToArray();
+            image.sprite = frames.Length > 0 ? frames[0] : null;
+            image.gameObject.AddComponent<SpriteLoop>().frames = frames.Length > 0 ? frames : new Sprite[] { null };
+        }
+
+        // 우유 스티밍 창 (ADR-0046, ADR-0059, ADR-0062, ADR-0063): 음료 제조실 위에 겹쳐 열린다.
+        // 비스듬히 내려다본 좁고 긴 피처를 끌어 노즐 위치·깊이를 맞추고, 우유팩을 끌어 피처에 붓는다.
+        // 좌표는 Art/UI/SteamRoom/Generation.md "V3 최종 배치표"·"V3 기하 계약" (1100x700, 1.3배 표시)
         static SteamScreen BuildSteam(Transform canvas)
         {
             const string F = "SteamRoom";
-            var (popup, window) = Window<SteamScreen>(canvas, "SteamScreen", S(F, "Panel"), 1100, 700, scale: 1.3f);
-            SetClose(popup, CloseButton(window, 1000, 36));
+            var (popup, window) = Window<SteamScreen>(canvas, "SteamScreen", S(F, "TopPanel"), 1100, 700, scale: 1.3f);
             var so = new SerializedObject(popup);
-
-            Image Picture(string name, Sprite sprite, float x, float y, float w, float h)
+            Image P(string name, string file, float x, float y, float w, float h, Transform parent = null) => Pic(parent ?? window, name, S(F, file), x, y, w, h);
+            RectTransform Fx(string name, string file, float cx, float cy) // 효과: 가운데 기준 90x90 (피처 0.7배에 맞춤), 처음엔 꺼 둠
             {
-                var image = AddImage(TopLeft(name, window, x, y, w, h), sprite, Color.clear);
-                image.preserveAspect = true;
-                image.raycastTarget = false;
-                return image;
-            }
-            GameObject Loop(string name, string file, float x, float y, float w, float h, string folder = F)
-            {
-                var frames = Enumerable.Range(0, 16).Select(n => S(folder, $"{file}{n}")).TakeWhile(sprite => sprite != null).ToArray();
-                var image = Picture(name, frames.Length > 0 ? frames[0] : null, x, y, w, h);
-                image.preserveAspect = false;
-                image.gameObject.AddComponent<SpriteLoop>().frames = frames.Length > 0 ? frames : new Sprite[] { null };
-                image.gameObject.SetActive(false);
-                return image.gameObject;
+                var rt = LoopPic(window, F, name, file, cx - 45, cy - 45, 90, 90).GetComponent<RectTransform>();
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(cx, -cy);
+                return rt;
             }
 
-            Label(window, "Hint", S(F, "Hint"), 80, 84, PivotLeft);
-
-            // 잔과 무게 판 (재료 작업 창과 같은 자리)
-            AddImage(TopLeft("WeightPlate", window, 594, 445, 300, 105), S("DrinkTools", "WeightPlate"), Color.clear).raycastTarget = false;
-            Set(so, "weightText", AddText(TopLeft("Weight", window, 690, 508, 108, 22), "0g", 20, new Color32(0x3B, 0x2A, 0x20, 0xFF)));
-            Set(so, "cupImage", Picture("Cup", null, 616, 164, 256, 320));
-            Set(so, "cupContents", CupContents(window, 616, 164, 256, 320));
+            // 잔·저울 (기존 큰 컵 그림): 저울 바닥이 작업대 상판 위 (y≈492, 배치표보다 193 위) · 잔 위로 끌면 붓는 영역
+            AddImage(TopLeft("Scale", window, 790, 360.333f, 240, 140), S("DrinkRoom", "Scale"), Color.clear).raycastTarget = false;
+            Set(so, "cupImage", Pic(window, "Cup", null, 782, 71, 256, 320));
+            Set(so, "cupContents", CupContents(window, 782, 71, 256, 320));
             SetArray(so, "cupSprites", new Object[]
             {
                 S("DrinkRoom", "BigCupCeramic"), S("DrinkRoom", "BigCupCeramicWater"), S("DrinkRoom", "BigCupCeramicMixing"),
                 S("DrinkRoom", "BigCupPlastic"), S("DrinkRoom", "BigCupPlasticWater"), S("DrinkRoom", "BigCupPlasticMixing"),
             });
+            Set(so, "cupArea", TopLeft("CupArea", window, 790, 137, 240, 170)); // 그림 없음
 
-            // 우유팩: 세운 그림과 붓는 그림은 자리가 달라 따로 둔다
-            Set(so, "carton", Picture("MilkCarton", S("DrinkTools", "MilkCarton"), 55, 210, 360, 288).gameObject);
-            var cartonPour = Picture("MilkCartonPour", S("DrinkTools", "MilkCartonPour"), 20, 112, 360, 288).gameObject;
-            cartonPour.SetActive(false);
+            // 세운 우유팩 (끌기)
+            var carton = P("MilkCarton", "V3Carton", 70, 260, 150, 200);
+            carton.raycastTarget = true;
+            Set(so, "carton", carton.rectTransform);
+            Set(so, "cartonGrab", carton.gameObject.AddComponent<PointerDragRelay>());
+
+            // 피처 묶음 (뒤쪽 + 우유 표면). 배치표 크기의 0.7배 (사용자 요청), 입구 가운데 (500,330) 유지.
+            // 창 어디든 끌 수 있고, 노즐 아래에서는 위로 0~110 들어 노즐을 담근다
+            var group = TopLeft("Pitcher", window, 395, 270.5f, 245, 273);
+            Set(so, "pitcherGroup", group);
+            Set(so, "pitcherGroupAlpha", group.gameObject.AddComponent<CanvasGroup>());
+            var back = AddImage(Stretched("Back", group), S(F, "V3PitcherBack"), Color.clear);
+            back.raycastTarget = true; // 끌기 입력
+            Set(so, "pitcherGrab", back.gameObject.AddComponent<PointerDragRelay>());
+
+            // 우유 표면: 정원 텍스처를 통째로 돌리고, 부모(surface)가 세로로 0.54배 눌러 타원으로 만든다.
+            // 위치·크기는 SteamScreen 이 우유 양에 따라 (묶음 왼쪽 위 기준 (105,114.5) r82.9 ~ 입구 (105,59.5) r91).
+            // 실제 바닥까지 내리면 앞벽에 가려 안 보여서, 우유가 조금만 있어도 입구 근처에 보이게 했다 (사용자 요청)
+            var surface = NewUI("Surface", group);
+            surface.anchorMin = surface.anchorMax = new Vector2(0, 1);
+            surface.pivot = new Vector2(0.5f, 0.5f);
+            surface.anchoredPosition = new Vector2(105, -59.5f);
+            surface.sizeDelta = new Vector2(182, 182);
+            surface.localScale = new Vector3(1f, 0.54f, 1f);
+            Set(so, "surface", surface);
+            var spin = Stretched("Spin", surface);
+            Set(so, "surfaceSpin", spin);
+            AddImage(Stretched("Milk", spin), S(F, "V3MilkSurface"), Color.clear).raycastTarget = false;
+            var shade = AddImage(Stretched("WhirlShade", surface), S(F, "V3WhirlShade"), Color.clear); // 돌지 않음
+            shade.raycastTarget = false;
+            Set(so, "whirlShade", shade);
+            so.FindProperty("surfaceBottom").vector2Value = new Vector2(105, -114.5f);
+            so.FindProperty("surfaceTop").vector2Value = new Vector2(105, -59.5f);
+            so.FindProperty("surfaceRadius").vector2Value = new Vector2(82.9f, 91);
+            so.FindProperty("surfaceSquash").floatValue = 0.54f;
+            so.FindProperty("maxRaise").floatValue = 110f; // 다 들면 노즐 끝이 가장 낮은 표면보다 약 30px 아래
+            so.FindProperty("stretchDepth").floatValue = 0.25f;
+
+            // 고정 완드 (노즐 끝 (500,314)). 마스크 높이를 표면 y 까지로 줄여 잠긴 부분을 숨긴다
+            var wandMask = TopLeft("WandMask", window, 450, 39, 100, 280);
+            wandMask.gameObject.AddComponent<RectMask2D>();
+            Set(so, "wandMask", wandMask);
+            Set(so, "wandImage", P("SteamWand", "V3WandOff", 0, 0, 100, 280, wandMask));
+            Set(so, "wandOff", S(F, "V3WandOff"));
+            Set(so, "wandOn", S(F, "V3WandOn"));
+            so.FindProperty("tip").vector2Value = new Vector2(500, 314);
+
+            // 우유팩 → 피처 줄기 (위끝 = 주둥이, 표면까지 늘림). 아래쪽은 앞벽이 가린다
+            var milkStream = LoopPic(window, F, "MilkStream", "V3MilkStream", 455.4f, 292.2f, 17, 50).GetComponent<RectTransform>();
+            milkStream.pivot = new Vector2(0.5f, 1f);
+            milkStream.anchoredPosition = new Vector2(463.8f, -292.2f);
+            Set(so, "milkStream", milkStream);
+
+            // 노즐이 표면에 들어간 자리 효과 (앞벽 뒤)
+            Set(so, "entryFx", Fx("EntryRipple", "V3EntryRipple", 500, 330));
+            Set(so, "stretchFx", Fx("Stretch", "V3Stretch", 500, 330));
+
+            // 피처 앞벽·앞 테두리·주둥이 (묶음을 따라 움직임)
+            var front = TopLeft("PitcherFront", window, 395, 270.5f, 245, 273);
+            AddImage(front, S(F, "V3PitcherFront"), Color.clear).raycastTarget = false;
+            Set(so, "pitcherFront", front);
+
+            Set(so, "splashFx", Fx("Splash", "V3Splash", 500, 330));
+            Set(so, "steamFx", Fx("SteamPuff", "V3SteamPuff", 500, 314).gameObject);
+
+            // 기울여 붓는 우유팩 (0.7배 168x126, 피벗 = 주둥이 원본 (376.6,332.1)). 붓는 동안 주둥이 = 피처 묶음 위치 + (68.8,-21.7) = 쉴 때 창 (463.8,292.2)
+            var cartonPour = P("MilkCartonPour", "V3CartonPour", 295.9f, 175.9f, 168, 126).rectTransform;
+            cartonPour.pivot = new Vector2(376.6154f / 480f, 1f - 332.1231f / 360f);
+            cartonPour.anchoredPosition = new Vector2(463.8f, -292.2f);
+            cartonPour.gameObject.SetActive(false);
             Set(so, "cartonPour", cartonPour);
-            Set(so, "milkStream", Loop("MilkStream", "MilkStream", 326, 234, 36, 78, "DrinkTools"));
+            so.FindProperty("pourSpout").vector2Value = new Vector2(68.8f, -21.7f);
 
-            // 피처 (원위치), 스팀 완드, 증기. 붓는 중에는 원위치 피처를 숨기고 컵 위의 붓는 피처를 보여 준다
-            Set(so, "pitcherImage", Picture("Pitcher", S(F, "Pitcher"), 250, 248, 248, 248));
-            Set(so, "pitcherEmpty", S(F, "Pitcher"));
-            Set(so, "pitcherMilk", S(F, "PitcherMilk"));
-            var pitcherPour = Picture("PitcherPour", S(F, "PitcherPour"), 610, 100, 160, 160).gameObject;
-            pitcherPour.SetActive(false);
-            Set(so, "pitcherPour", pitcherPour);
-            Set(so, "wandImage", Picture("SteamWand", S(F, "SteamWand"), 330, 100, 152, 240));
-            Set(so, "wandOff", S(F, "SteamWand"));
-            Set(so, "wandOn", S(F, "SteamWandOn"));
-            Set(so, "steamFx", Loop("Steam", "Steam", 296, 112, 192, 230));
-            Set(so, "pitcherStream", Loop("PitcherStream", "SteamedMilkStream", 743.25f, 190.625f, 36, 155.375f));
-            so.FindProperty("pitcherStreamHeights").GetArrayElementAtIndex(0).floatValue = 155.375f; // HOT 잔 입구 안쪽까지
-            so.FindProperty("pitcherStreamHeights").GetArrayElementAtIndex(1).floatValue = 116f;     // ICE 컵은 입구가 더 낮다 (재료 작업 창 우유 줄기 비율)
+            // 잔 위로 들어 붓는 피처
+            var pitcherPour = P("PitcherPour", "TopPitcherPour", 737, 45, 180, 180);
+            pitcherPour.gameObject.SetActive(false);
+            Set(so, "pitcherPour", pitcherPour.rectTransform);
+            Set(so, "pitcherStream", LoopPic(window, F, "PitcherStream", "TopSteamedStream", 892, 160, 24, 85).transform);
+            so.FindProperty("pitcherStreamHeights").GetArrayElementAtIndex(0).floatValue = 85f; // 주둥이 (904,160) → 잔 안쪽 (904,245)
+            so.FindProperty("pitcherStreamHeights").GetArrayElementAtIndex(1).floatValue = 63f; // ICE 컵은 입구가 더 낮다
 
-            // 온도계: 채움은 아래(0℃ y472)부터 위(90℃ y202)로
-            var fill = AddImage(TopLeft("ThermoFill", window, 540, 202, 9, 270), S(F, "ThermoFill"), new Color32(0xC8, 0x4B, 0x31, 0xFF));
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Vertical;
-            fill.fillOrigin = (int)Image.OriginVertical.Bottom;
-            fill.raycastTarget = false;
-            Set(so, "thermoFill", fill);
-            Picture("ThermoFrame", S(F, "ThermoFrame"), 512, 170, 96, 336);
+            // 온도계 (왼쪽 위, 잔이 올라가 자리를 옮김): 가로 막대 (안쪽 230.4x13.2). 적정 구간 띠는 SteamScreen 이 GameBalance 값으로. 거품 게이지는 없앴다 (ADR-0064)
+            var thermoFill = AddImage(TopLeft("ThermoFill", window, 48.8f, 144.2f, 230.4f, 13.2f), S(F, "TopThermoFill"), Color.white);
+            thermoFill.type = Image.Type.Filled;
+            thermoFill.fillMethod = Image.FillMethod.Horizontal;
+            thermoFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            thermoFill.raycastTarget = false;
+            Set(so, "thermoFill", thermoFill);
+            var thermoBand = Stretched("ThermoBand", TopLeft("ThermoBandArea", window, 48.8f, 144.2f, 230.4f, 13.2f));
+            AddImage(thermoBand, S(F, "TopThermoBand"), new Color(0.43f, 0.62f, 0.42f, 0.45f)).raycastTarget = false;
+            Set(so, "thermoBand", thermoBand);
+            P("ThermoFrame", "TopThermoFrame", 44, 140, 240, 21.6f);
 
-            Label(window, "LabelPitcher", S(F, "LabelPitcher"), 270, 517, PivotLeft);
-            Set(so, "pitcherText", AddText(TopLeft("PitcherAmount", window, 325, 492, 165, 38), "0g", 28, TextBrown));
-            Label(window, "LabelTemperature", S(F, "LabelTemperature"), 510, 530, PivotLeft);
-            Set(so, "temperatureText", AddText(TopLeft("Temperature", window, 510, 552, 100, 36), "-", 28, TextBrown));
+            // 고정 글자
+            P("Title", "TopTitle", 44, 34, 230, 48);
+            P("LabelPitcher", "TopLabelPitcher", 620, 142, 80, 30);
+            P("LabelTemperature", "TopLabelTemperature", 44, 104, 75, 30);
 
-            // 꾹 누르는 버튼 3개, 비우기
-            HoldButton Hold(string name, float x)
+            // 버튼
+            Set(so, "steamButton", Btn(window, "SteamButton", S(F, "TopSteamOff"), 60, 560, 190, 55));
+            Set(so, "steamOffSprite", S(F, "TopSteamOff"));
+            Set(so, "steamOnSprite", S(F, "TopSteamOn"));
+            Set(so, "emptyButton", Btn(window, "EmptyButton", S(F, "TopEmptyButton"), 80, 620, 150, 55));
+
+            // 바뀌는 글자
+            Set(so, "pitcherText", AddText(TopLeft("PitcherAmount", window, 620, 180, 130, 30), "0g", 22, TextBrown));
+            Set(so, "temperatureText", AddText(TopLeft("Temperature", window, 194, 104, 90, 30), "-", 20, TextBrown));
+            Set(so, "statusText", AddText(TopLeft("Status", window, 44, 180, 280, 40), "", 20, TextBrown));
+            Set(so, "weightText", AddText(TopLeft("Weight", window, 850, 440.333f, 120, 40), "0g", 22, new Color32(0xE8, 0xF2, 0xD8, 0xFF)));
+
+            Set(so, "closeButton", CloseButton(window, 1000, 36)); // so 를 마지막에 적용하므로 SetClose 대신 같은 so 로 (따로 하면 덮어써져 X 가 안 먹음)
+            Set(so, "latteArtScreen", BuildLatteArt(canvas));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return popup;
+        }
+
+        // 라떼아트 창 (ADR-0060, ADR-0065): 스팀 창에서 샷이 든 HOT 잔에 첫 스팀 우유를 부으려 하면 그 위에 열린다.
+        // 위에서 본 잔 하나 + 끌어 붓는 피처 + 오른쪽 무늬 예시 가이드. 좌표는 Art/UI/LatteArt/Generation.md "단순화 배치표" (1100x700, 1.3배 표시)
+        static LatteArtScreen BuildLatteArt(Transform canvas)
+        {
+            const string F = "LatteArt";
+            var (popup, window) = Window<LatteArtScreen>(canvas, "LatteArtScreen", S(F, "Panel"), 1100, 700, scale: 1.3f);
+            var so = new SerializedObject(popup);
+            Image P(string name, string file, float x, float y, float w, float h, Transform parent = null) => Pic(parent ?? window, name, S(F, file), x, y, w, h);
+
+            P("Title", "Title", 45, 35, 128, 39.5f);
+
+            // 오른쪽 가이드: 무늬 예시 2장 (ADR-0066)
+            P("GuidePanel", "GuidePanel", 840, 110, 230, 440);
+            P("GuideTitle", "GuideTitle", 885, 123, 140, 34);
+            P("GuideHeart", "GuideHeart", 855, 165, 200, 180);
+            P("GuideRosetta", "GuideRosetta", 855, 355, 200, 180);
+
+            // 위에서 본 잔 표면: 모든 레이어가 같은 캔버스 (원본 880, 표시 520), 가운데 (550,360), 액면 반지름 = 한 변 × 0.3977 (≈207)
+            var surface = TopLeft("Surface", window, 290, 100, 520, 520);
+            surface.pivot = new Vector2(0.5f, 0.5f);
+            surface.anchoredPosition = new Vector2(550, -360);
+            Set(so, "surface", surface);
+            so.FindProperty("liquidRadius").floatValue = 175f / 440f;
+            Image Layer(string name, string file) => AddImage(Stretched(name, surface), S(F, file), Color.clear);
+            Layer("CremaBase", "CremaBase").raycastTarget = false;
+            var tint = Layer("CremaLight", "CremaLight");
+            tint.raycastTarget = false;
+            tint.color = new Color(1, 1, 1, 0);
+            Set(so, "milkTint", tint);
+            // 무늬 묶음: 표면과 같은 크기, 붓는 자리를 따라 움직이고 흔들면 기운다
+            var pattern = Stretched("Pattern", surface);
+            Set(so, "pattern", pattern);
+            Image Art(string name, string file) => AddImage(Stretched(name, pattern), S(F, file), Color.clear);
+            var heart = Art("Heart", "ArtHeart");
+            var leaves = Art("RosettaLeaves", "RosettaLeaves");
+            leaves.type = Image.Type.Filled;
+            leaves.fillMethod = Image.FillMethod.Vertical;
+            leaves.fillOrigin = (int)Image.OriginVertical.Bottom; // 아래 잎부터 드러난다
+            var dot = Art("WhiteDot", "WhiteDot");
+            var stem = Art("RosettaStem", "RosettaStem");
+            stem.type = Image.Type.Filled;
+            stem.fillMethod = Image.FillMethod.Vertical;
+            stem.fillOrigin = (int)Image.OriginVertical.Top; // 끝날 때 위에서 아래로 가른다
+            foreach (var image in new[] { heart, leaves, dot, stem })
             {
-                var rt = TopLeft(name, window, x, 598, 240, 64);
-                AddImage(rt, S(F, name), Cream, true);
-                return rt.gameObject.AddComponent<HoldButton>();
+                image.raycastTarget = false;
+                image.gameObject.SetActive(false);
             }
-            Set(so, "milkHold", Hold("MilkButton", 64));
-            Set(so, "steamHold", Hold("SteamButton", 344));
-            Set(so, "pourHold", Hold("PourButton", 624));
-            Set(so, "emptyButton", Btn(window, "EmptyButton", S(F, "EmptyButton"), 330, 538, 150, 44));
+            Set(so, "heart", heart);
+            Set(so, "rosettaLeaves", leaves);
+            Set(so, "dot", dot);
+            Set(so, "rosettaStem", stem);
+            Layer("CupTopRim", "CupTopRim").raycastTarget = false;
 
+            // 낙하 지점 물튐 (표면과 같은 캔버스, 그림 가운데 = 낙하 지점)
+            var splash = AddImage(TopLeft("Splash", window, 290, 100, 520, 520), null, Color.clear);
+            splash.raycastTarget = false;
+            splash.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            AttachLoop(splash, F, "SurfaceSplash");
+            splash.gameObject.SetActive(false);
+            Set(so, "splash", splash.rectTransform);
+
+            // 우유 줄기: 위끝 가운데 = 주둥이, 아래로 70px = 낙하 지점
+            var stream = AddImage(TopLeft("MilkStream", window, 208, 300, 24, 70), null, Color.clear);
+            stream.raycastTarget = false;
+            stream.rectTransform.pivot = new Vector2(0.5f, 1);
+            AttachLoop(stream, F, "MilkStream");
+            stream.gameObject.SetActive(false);
+            Set(so, "stream", stream.rectTransform);
+            so.FindProperty("streamLength").floatValue = 70f;
+
+            // 피처 (원본 360, 표시 190, 주둥이 원본 (334,230) → 표시 (176.3,121.4) = 피벗). 쉴 때 주둥이 (220,300) = 잔 왼쪽
+            var pitcher = P("Pitcher", "PitcherPour", 43.7f, 178.6f, 190, 190);
+            pitcher.raycastTarget = true;
+            pitcher.rectTransform.pivot = new Vector2(334f / 360f, 1f - 230f / 360f);
+            pitcher.rectTransform.anchoredPosition = new Vector2(220, -300);
+            Set(so, "pitcher", pitcher.rectTransform);
+            Set(so, "pitcherGrab", pitcher.gameObject.AddComponent<PointerDragRelay>());
+            so.FindProperty("pitcherRest").vector2Value = new Vector2(220, 300);
+
+            // 결과 (잔 아래 가운데)
+            GameObject Result(string name, string file, float w, float h)
+            {
+                var go = P(name, file, 550 - w / 2, 628, w, h).gameObject;
+                go.SetActive(false);
+                return go;
+            }
+            Set(so, "heartLabel", Result("ResultHeart", "ResultHeart", 63.5f, 34));
+            Set(so, "rosettaLabel", Result("ResultRosetta", "ResultRosetta", 88, 33));
+            Set(so, "completeButton", Btn(window, "DoneButton", S(F, "DoneButton"), 849, 604, 200, 54));
+
+            Set(so, "closeButton", CloseButton(window, 1000, 36));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return popup;
+        }
+
+        // 시럽 아트 창 (ADR-0059): 우유 든 잔에 카라멜·초코 시럽을 고르면 음료 제조실 위에 열린다.
+        // 좌표는 Art/UI/SyrupArt/Generation.md 배치표 (1100x700, 1.3배 표시)
+        static SyrupArtScreen BuildSyrupArt(Transform canvas)
+        {
+            const string F = "SyrupArt";
+            var (popup, window) = Window<SyrupArtScreen>(canvas, "SyrupArtScreen", S(F, "Panel"), 1100, 700, scale: 1.3f);
+            SetClose(popup, CloseButton(window, 1000, 36));
+            var so = new SerializedObject(popup);
+
+            var title = Label(window, "Title", S(F, "LabelCaramelArt"), 60, 78, PivotLeft);
+            Set(so, "title", title);
+            Set(so, "titleCaramel", S(F, "LabelCaramelArt"));
+            Set(so, "titleChocolate", S(F, "LabelChocolateArt"));
+            Set(so, "hint", Label(window, "Hint", S(F, "HintCaramel"), 60, 130, PivotLeft));
+            Set(so, "hintCaramel", S(F, "HintCaramel"));
+            Set(so, "hintChocolate", S(F, "HintChocolate"));
+
+            // 위에서 본 잔, 그 위에 뿌린 시럽 텍스처, 점선 안내 (모두 같은 자리)
+            var cup = AddImage(TopLeft("CupTop", window, 330, 150, 440, 440), S(F, "CupTopCeramic"), Color.clear);
+            cup.raycastTarget = false;
+            Set(so, "cupTopImage", cup);
+            Set(so, "cupTopCeramic", S(F, "CupTopCeramic"));
+            Set(so, "cupTopPlastic", S(F, "CupTopPlastic"));
+            var guide = TopLeft("Guide", window, 330, 150, 440, 440);
+            Set(so, "guideRoot", guide);
+            var dot = AddImage(Centered("Dot", guide, 0, 0, 14, 14), S(F, "GuideDot"), new Color32(0x38, 0x0F, 0x00, 0x80));
+            dot.raycastTarget = false;
+            Set(so, "guideDot", dot);
+            var draw = TopLeft("Draw", window, 330, 150, 440, 440);
+            var raw = draw.gameObject.AddComponent<RawImage>();
+            raw.raycastTarget = true; // 끌기를 받는다
+            Set(so, "drawImage", raw);
+            Set(so, "drawArea", draw.gameObject.AddComponent<PointerDragRelay>());
+
+            // 소스 병: 피벗 = 노즐 끝 (그림 맨 아래 가운데). 쉴 때는 잔 오른쪽 (그림 왼쪽 위 820,230)
+            var bottle = AddImage(TopLeft("Bottle", window, 890, 510, 140, 280), S(F, "SqueezeCaramel"), Color.clear);
+            bottle.rectTransform.pivot = new Vector2(0.5f, 0);
+            bottle.raycastTarget = false;
+            bottle.preserveAspect = true;
+            Set(so, "bottle", bottle);
+            Set(so, "caramelBottle", S(F, "SqueezeCaramel"));
+            Set(so, "chocolateBottle", S(F, "SqueezeChocolate"));
+
+            Label(window, "LabelAccuracy", S(F, "LabelAccuracy"), 60, 618, PivotLeft);
+            Set(so, "accuracyText", AddText(TopLeft("Accuracy", window, 150, 596, 120, 44), "0%", 30, TextBrown, TextAlignmentOptions.Left));
+            Set(so, "resetButton", Btn(window, "ResetButton", S(F, "ResetButton"), 600, 600, 220, 80));
+            Set(so, "doneButton", Btn(window, "DoneButton", S(F, "DoneButton"), 840, 600, 220, 80));
             so.ApplyModifiedPropertiesWithoutUndo();
             return popup;
         }
@@ -798,6 +1031,21 @@ namespace CafeTime.EditorTools
             rects.arraySize = 2;
             rects.GetArrayElementAtIndex(0).rectValue = new Rect(714, 231, 36, 109);
             rects.GetArrayElementAtIndex(1).rectValue = new Rect(714, 231, 36, 70);
+
+            // 젓기 스푼 (ADR-0059, Art/UI/DrinkTools/Generation.md 2026-12-01 배치): 저울 아래 받침 위에 누워 있고, 끌면 세워서 컵 안에서 돌린다.
+            // 회전하므로 피벗을 그림 가운데로 둔다. stirTip·stirGrip 은 이 크기(300x48) 기준
+            AddImage(TopLeft("StirRest", window, 790, 570, 220, 40), S(F, "StirRest"), Color.clear).raycastTarget = false;
+            var stir = TopLeft("StirSpoon", window, 750 + 150, 558 + 24, 300, 48);
+            stir.pivot = PivotCenter;
+            AddImage(stir, S(F, "StirSpoon"), new Color32(0xC8, 0xCC, 0xD0, 0xFF), true).preserveAspect = true;
+            Set(so, "stirSpoon", stir);
+            Set(so, "stirGrab", stir.gameObject.AddComponent<PointerDragRelay>());
+            so.FindProperty("stirTip").vector2Value = new Vector2(-135, 0);
+            so.FindProperty("stirGrip").vector2Value = new Vector2(120, 0);
+            Set(so, "stirProgress", Progress(window, "StirProgress", 616, 140, 256));
+            var stirHint = Label(window, "HintStir", S(F, "HintStir"), 60, 618, PivotLeft);
+            stirHint.gameObject.SetActive(false);
+            Set(so, "stirHint", stirHint.gameObject);
 
             // 끌기 잡는 자리 (도구 그림 위): 펌프 머리(원본 x130~325 y12~85 → 창 x325~422 y90~127, 여유 포함), 청 병의 숟가락 손잡이, 티백 상자
             Set(so, "pumpGrab", Grab("PumpGrab", 315, 80, 120, 70));
@@ -1007,7 +1255,7 @@ namespace CafeTime.EditorTools
             var blend = Btn(window, "BlendButton", S(F, "BlendButton"), 695, 758, 220, 80);
             blend.transition = Selectable.Transition.SpriteSwap;
             blend.spriteState = new SpriteState { pressedSprite = S(F, "BlendButtonPressed") };
-            Set(so, "blendHold", blend.gameObject.AddComponent<HoldButton>());
+            Set(so, "blendButton", blend); // 한 번 누르면 끝까지 자동으로 간다 (ADR-0059)
             Set(so, "pourButton", Btn(window, "PourButton", S(F, "PourButton"), 945, 758, 220, 80));
             Set(so, "blendProgress", Progress(window, "BlendProgress", 780, 160, 360));
 

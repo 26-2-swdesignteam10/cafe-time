@@ -72,6 +72,22 @@ namespace CafeTime.Cafe
             return true;
         }
 
+        // 스푼으로 다 저음 (ADR-0059)
+        public void Stir()
+        {
+            if (NeedCup()) return;
+            OnScale.Stir();
+            Changed?.Invoke();
+        }
+
+        // 시럽 아트 완성 (ADR-0059): 시럽 id 와 정확도 0~1
+        public void SetSyrupArt(string syrupId, float score)
+        {
+            if (NeedCup()) return;
+            OnScale.SetSyrupArt(syrupId, score);
+            Changed?.Invoke();
+        }
+
         // 손의 샷 컵·얼음 스쿱을 저울 위 잔으로 끌어 놓음 (SFR-048)
         public bool PourFromHand(int hand)
         {
@@ -110,13 +126,12 @@ namespace CafeTime.Cafe
             return true;
         }
 
-        // 스팀 완드를 누르고 있는 동안 데우기. 피처가 비었으면 false
-        public bool Steam(float seconds)
+        // 노즐이 우유에 잠긴 동안 매 프레임 데우기 (ADR-0064: 온도만)
+        public void Steam(float seconds)
         {
-            if (Pitcher.IsEmpty) { Toast.Show(ToastMessage.PitcherEmpty); return false; }
-            Pitcher.Heat(seconds, balance);
+            if (Pitcher.IsEmpty) return;
+            Pitcher.Steam(seconds, balance);
             Changed?.Invoke();
-            return true;
         }
 
         // 피처의 스팀 우유를 저울 위 잔에 붓기. 적정 온도가 아니면 그 잔은 등급 한 단계 하락

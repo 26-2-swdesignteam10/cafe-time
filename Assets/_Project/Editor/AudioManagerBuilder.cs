@@ -39,6 +39,11 @@ namespace CafeTime.EditorTools
             ("steamClip", "SFX/steamsound.mp3", "steamVolume", 0.2f),
             ("pumpClip", "SFX/pumpsound.mp3", "pumpVolume", 0.25f),
             ("cheongClip", "SFX/cheongsound.mp3", "cheongVolume", 1f),
+            ("upgradeClip", "SFX/upgradesound.mp3", "upgradeVolume", 0.3f), // PR #29 장비 업그레이드
+            // 음료 완성 등급별 (Audio/SFX/Generation.md)
+            ("drinkGoodClip", "SFX/drinkgoodsound.wav", "drinkCompleteVolume", 0.4f),
+            ("drinkNormalClip", "SFX/drinknormalsound.wav", "drinkCompleteVolume", 0.4f),
+            ("drinkBadClip", "SFX/drinkbadsound.wav", "drinkCompleteVolume", 0.4f),
         };
 
         [MenuItem("CafeTime/Build Audio Manager")]

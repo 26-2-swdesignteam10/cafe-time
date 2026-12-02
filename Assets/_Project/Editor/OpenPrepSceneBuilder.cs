@@ -10,18 +10,19 @@ using static CafeTime.EditorTools.BuilderUtil;
 namespace CafeTime.EditorTools
 {
     // CafeTime > Build Open Prep Scene : 영업 준비 씬 = 장비 업그레이드 / 알바생 고용 화면 (ADR-0006, ADR-0057).
-    // 배치는 사용자가 준 시안(2026-11-26)을 따른다. 재료 구매 화면은 없앴다 (ADR-0056)
+    // 2026-12-02 사용자 요청으로 부드러운 일러스트(크림 + 세이지 그린)로 개편 (docs/ART_STYLE.md): 장비 탭은 왼쪽 목록 + 오른쪽 상세.
+    // 좌표는 Art/UI/Upgrade/Generation.md "2026-12-02 부드러운 일러스트 개편" 배치표. 재료 구매 화면은 없앴다 (ADR-0056)
     public static class OpenPrepSceneBuilder
     {
         const string ScenePath = "Assets/_Project/Scenes/OpenPrep.unity";
         const string Art = "Assets/_Project/Art/UI/Upgrade";
         const string StaffArt = "Assets/_Project/Art/Sprites/Staff";
-        const string StarFull = "Assets/_Project/Art/UI/Settlement/Star.png";
-        const string StarEmpty = "Assets/_Project/Art/UI/Settlement/StarEmpty.png";
+        const string StarFull = Art + "/StarFull.png";
+        const string StarEmpty = Art + "/StarEmpty.png";
 
         // Equipment 순서
         static readonly string[] EquipmentIcons = { "IconDishwasher", "IconIceMaker", "IconEspresso", "IconPos", "IconTrayReturn", "IconWater" };
-        static readonly Color Orange = new Color32(0xD9, 0x6B, 0x1E, 0xFF);
+        static readonly Color Sage = new Color32(0x4E, 0x7A, 0x4F, 0xFF); // 가격·일당 글자, 그림 없을 때 버튼 색
         static readonly Color Muted = new Color32(0x9A, 0x86, 0x70, 0xFF);
 
         [MenuItem("CafeTime/Build Open Prep Scene")]
@@ -31,7 +32,7 @@ namespace CafeTime.EditorTools
             if (!ConfirmOverwrite(ScenePath, "OpenPrep 씬")) return;
 
             GameBalanceAssetBuilder.CreateOrUpdate();
-            PrepareSprites(Art);
+            PrepareSprites(Art, FilterMode.Bilinear); // 부드러운 일러스트
             PrepareSprites(StaffArt);
 
             var canvas = NewSceneWithCanvas(new Color32(0x2A, 0x1A, 0x12, 0xFF));
@@ -53,7 +54,7 @@ namespace CafeTime.EditorTools
             // 탭 + 오늘 정산 안내
             var tabOn = LoadSprite($"{Art}/TabOn.png");
             var tabOff = LoadSprite($"{Art}/TabOff.png");
-            var upgradeTab = AddButton(TopLeft("UpgradeTab", canvas, 60, 180, 320, 76), tabOn, Orange);
+            var upgradeTab = AddButton(TopLeft("UpgradeTab", canvas, 60, 180, 320, 76), tabOn, Sage);
             CenterLabel(upgradeTab.transform, "Label", LoadSprite($"{Art}/LabelTabUpgrade.png"));
             var staffTab = AddButton(TopLeft("StaffTab", canvas, 400, 180, 320, 76), tabOff, Cream);
             CenterLabel(staffTab.transform, "Label", LoadSprite($"{Art}/LabelTabStaff.png"));
@@ -81,45 +82,45 @@ namespace CafeTime.EditorTools
         }
 
         // ───────── 장비 업그레이드 탭 ─────────
-        // 위: 장비 카드 6장 (260x330). 아래: 고른 장비 설명 + 1·2·3단계 상자 + 업그레이드 버튼
+        // 왼쪽: 장비 목록 6줄 (560x92). 오른쪽: 고른 장비 상세 카드 (큰 아이콘·이름·설명 + 1·2·3단계 상자 + 업그레이드 버튼)
 
         static GameObject BuildUpgradePage(RectTransform panel, SerializedObject so, Sprite buttonNormal, Sprite buttonDisabled, Sprite starFull, Sprite starEmpty)
         {
             var page = NewUI("UpgradePage", panel);
             Stretch(page);
-            var cardNormal = LoadSprite($"{Art}/EquipmentCard.png");
-            var cardSelected = LoadSprite($"{Art}/EquipmentCardSelected.png");
+            var rowNormal = LoadSprite($"{Art}/ListRow.png");
+            var rowSelected = LoadSprite($"{Art}/ListRowSelected.png");
             var icons = EquipmentIcons.Select(n => (Object)LoadSprite($"{Art}/{n}.png")).ToArray();
 
             var cards = new Object[EquipmentIcons.Length];
             for (int i = 0; i < cards.Length; i++)
             {
-                var rt = TopLeft($"Card {(Equipment)i}", page, 60 + i * 284, 36, 260, 330);
-                var button = AddButton(rt, cardNormal, Cream);
+                var rt = TopLeft($"Row {(Equipment)i}", page, 30, 28 + i * 104, 560, 92);
+                var button = AddButton(rt, rowNormal, Cream);
                 var card = rt.gameObject.AddComponent<EquipmentCard>();
                 var c = new SerializedObject(card);
                 Set(c, "button", button);
                 Set(c, "frame", button.image);
-                Set(c, "frameNormal", cardNormal);
-                Set(c, "frameSelected", cardSelected);
-                var icon = AddImage(TopLeft("Icon", rt, 65, 28, 130, 130), (Sprite)icons[i], Color.clear);
+                Set(c, "frameNormal", rowNormal);
+                Set(c, "frameSelected", rowSelected);
+                var icon = AddImage(TopLeft("Icon", rt, 16, 10, 72, 72), (Sprite)icons[i], Color.clear);
                 icon.preserveAspect = true;
-                Set(c, "nameText", AddText(TopLeft("Name", rt, 10, 176, 240, 40), "", 30, DarkCoffee));
-                SetArray(c, "stars", Stars(rt, 130, 238, 40, 48, starEmpty));
-                Set(c, "priceText", AddText(TopLeft("Price", rt, 10, 272, 240, 40), "", 28, Orange));
+                Set(c, "nameText", AddText(TopLeft("Name", rt, 104, 8, 300, 40), "", 28, DarkCoffee, TextAlignmentOptions.Left));
+                SetArray(c, "stars", Stars(rt, 104 + 13, 64, 26, 30, starEmpty, leftAligned: true));
+                Set(c, "priceText", AddText(TopLeft("Price", rt, 380, 26, 160, 40), "", 26, Sage, TextAlignmentOptions.Right));
                 c.ApplyModifiedPropertiesWithoutUndo();
                 cards[i] = card;
             }
             SetArray(so, "equipmentCards", cards);
             SetArray(so, "equipmentIcons", icons);
 
-            // 설명 영역 (y 400 ~ 660)
-            var detailIcon = AddImage(TopLeft("DetailIcon", page, 50, 410, 220, 220), null, Color.clear);
+            // 상세 카드 (620,28,1150,624)
+            AddImage(TopLeft("DetailCard", page, 620, 28, 1150, 624), LoadSprite($"{Art}/DetailCard.png"), Cream).raycastTarget = false;
+            var detailIcon = AddImage(TopLeft("DetailIcon", page, 660, 60, 220, 220), null, Color.clear);
             detailIcon.preserveAspect = true;
             Set(so, "detailIcon", detailIcon);
-            Set(so, "detailName", AddText(TopLeft("DetailName", page, 300, 400, 560, 60), "", 46, DarkCoffee, TextAlignmentOptions.Left));
-            SetArray(so, "detailStars", Stars(page, 300 + 22, 490, 44, 54, starEmpty, leftAligned: true));
-            var description = AddText(TopLeft("DetailDescription", page, 300, 530, 560, 100), "", 27, TextBrown, TextAlignmentOptions.TopLeft);
+            Set(so, "detailName", AddText(TopLeft("DetailName", page, 910, 70, 800, 60), "", 46, DarkCoffee, TextAlignmentOptions.Left));
+            var description = AddText(TopLeft("DetailDescription", page, 910, 140, 820, 110), "", 27, TextBrown, TextAlignmentOptions.TopLeft);
             description.textWrappingMode = TextWrappingModes.Normal;
             Set(so, "detailDescription", description);
 
@@ -128,11 +129,10 @@ namespace CafeTime.EditorTools
             var texts = new Object[3];
             for (int i = 0; i < 3; i++)
             {
-                var box = TopLeft($"Stage {i + 1}", page, 900 + i * 296, 404, 268, 96);
+                var box = TopLeft($"Stage {i + 1}", page, 660 + i * 360, 330, 340, 120);
                 boxes[i] = AddImage(box, LoadSprite($"{Art}/StageBox.png"), Cream);
-                titles[i] = AddText(TopLeft("Title", box, 0, 10, 268, 38), "", 28, TextBrown);
-                texts[i] = AddText(TopLeft("Text", box, 0, 50, 268, 36), "", 24, TextBrown);
-                if (i < 2) AddImage(TopLeft($"Arrow {i + 1}", page, 1172 + i * 296, 432, 20, 40), LoadSprite($"{Art}/StageArrow.png"), Orange);
+                titles[i] = AddText(TopLeft("Title", box, 42, 18, 270, 36), "", 28, TextBrown);
+                texts[i] = AddText(TopLeft("Text", box, 24, 65, 292, 34), "", 24, TextBrown);
             }
             SetArray(so, "stageBoxes", boxes);
             SetArray(so, "stageTitles", titles);
@@ -140,8 +140,7 @@ namespace CafeTime.EditorTools
             Set(so, "stageTodo", LoadSprite($"{Art}/StageBox.png"));
             Set(so, "stageDone", LoadSprite($"{Art}/StageBoxDone.png"));
 
-            Set(so, "nextText", AddText(TopLeft("NextText", page, 900, 530, 540, 44), "", 28, TextBrown, TextAlignmentOptions.Left));
-            var upgrade = AddButton(TopLeft("UpgradeButton", page, 1440, 560, 330, 84), buttonNormal, Orange);
+            var upgrade = AddButton(TopLeft("UpgradeButton", page, 1400, 520, 340, 90), buttonNormal, Sage);
             Set(so, "upgradeButton", upgrade);
             Set(so, "upgradeLabel", StretchText(upgrade.transform, "Label", "", 30, DarkCoffee));
             return page.gameObject;
@@ -184,11 +183,10 @@ namespace CafeTime.EditorTools
                 face.preserveAspect = true;
                 Set(c, "portrait", face);
                 Set(c, "nameText", AddText(TopLeft("Name", rt, 0, 266, 400, 50), "", 40, DarkCoffee));
-                AddText(TopLeft("TaskCaption", rt, 0, 320, 400, 30), "맡는 일", 22, Muted);
-                Set(c, "taskText", AddText(TopLeft("Task", rt, 0, 352, 400, 40), "", 28, TextBrown));
+                Set(c, "taskText", AddText(TopLeft("Task", rt, 0, 336, 400, 40), "", 28, TextBrown)); // '맡는 일' 머리글은 정보를 줄이려고 뺐다
                 Set(c, "noteText", AddText(TopLeft("Note", rt, 0, 398, 400, 36), "", 26, Warning));
-                Set(c, "wageText", AddText(TopLeft("Wage", rt, 0, 440, 400, 46), "", 36, Orange));
-                var hire = AddButton(TopLeft("HireButton", rt, 60, 498, 280, 80), buttonNormal, Orange);
+                Set(c, "wageText", AddText(TopLeft("Wage", rt, 0, 440, 400, 46), "", 36, Sage));
+                var hire = AddButton(TopLeft("HireButton", rt, 60, 498, 280, 80), buttonNormal, Sage);
                 Set(c, "hireButton", hire);
                 Set(c, "hireLabel", StretchText(hire.transform, "Label", "고용하기", 30, DarkCoffee));
                 Set(c, "buttonNormal", buttonNormal);
@@ -216,7 +214,7 @@ namespace CafeTime.EditorTools
                 Set(c, "portrait", face);
                 Set(c, "nameText", AddText(TopLeft("Name", filled, 124, 4, 266, 40), "", 30, DarkCoffee, TextAlignmentOptions.Left));
                 Set(c, "taskText", AddText(TopLeft("Task", filled, 124, 46, 266, 32), "", 22, Muted, TextAlignmentOptions.Left));
-                Set(c, "wageText", AddText(TopLeft("Wage", filled, 124, 80, 266, 32), "", 24, Orange, TextAlignmentOptions.Left));
+                Set(c, "wageText", AddText(TopLeft("Wage", filled, 124, 80, 266, 32), "", 24, Sage, TextAlignmentOptions.Left));
                 var cancel = AddButton(TopLeft("CancelButton", filled, 95, 136, 200, 64), buttonDisabled, Cream);
                 StretchText(cancel.transform, "Label", "고용 취소", 26, DarkCoffee);
                 Set(c, "cancelButton", cancel);

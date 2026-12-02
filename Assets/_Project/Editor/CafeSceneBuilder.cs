@@ -300,7 +300,10 @@ namespace CafeTime.EditorTools
                 so.FindProperty("laneY").floatValue = laneY;
                 Set(so, "gaugePoint", Point("GaugePoint", table.transform, x, y - 0.3f)); // 테이블 앞쪽 (뒤쪽은 포스기 줄과 겹침)
                 // 청소 (SFR-066): 두고 간 쟁반, 청소 요청 아이콘, 행주를 들고 E
-                Set(so, "trayOnTable", Decoration("TrayOnTable", table.transform, LoadSprite($"{MapArtDir}/TrayOnTable.png"), x, y + 0.35f, 1));
+                // 테이블 윗면은 기준점 위 0.81~1.44칸 (Table.png 192px 중 위쪽 80px). 쟁반 바닥을 윗면 앞쪽에 맞추고 윗면 안에 들어가게 줄인다
+                var trayOnTable = Decoration("TrayOnTable", table.transform, LoadSprite($"{MapArtDir}/TrayOnTable.png"), x, y + 0.84f, 1);
+                trayOnTable.transform.localScale = Vector3.one * 0.82f;
+                Set(so, "trayOnTable", trayOnTable);
                 Set(so, "cleanIcon", Decoration("CleanRequest", table.transform, LoadSprite($"{MapArtDir}/CleanRequest.png"), x, y + 1.3f, 5));
                 var cleanSpot = table.AddComponent<TableCleanSpot>();
                 var cso = new SerializedObject(cleanSpot);

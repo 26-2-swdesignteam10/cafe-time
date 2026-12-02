@@ -11,6 +11,7 @@ namespace CafeTime.Cafe
     // 시럽·연유 = 펌프 머리를 아래로 끌어 누르기 (ADR-0035), 청·말차·시나몬 = 숟가락을 컵까지 끌기, 티백 = 상자에서 끌어 물 담긴 컵에 담그기 (1회 투입),
     // 우유·탄산수·콜드브루 = 누르고 있는 동안 붓기. 오른쪽에는 저울 위 잔과 무게를 크게 보여 준다.
     // 그림은 재료마다 전용 그림(IngredientToolArt)이 있으면 그것, 없으면 도구 공용 그림 (ADR-0038)
+    // 컵 옆의 롱 스푼을 끌어 컵 안에서 빙글빙글 돌리면 젓기 (차 마지막 단계, ADR-0059)
     public class IngredientToolScreen : Popup
     {
         enum Tool { Pump, Spoon, TeaBag, Milk, Soda, ColdBrew }
@@ -74,6 +75,19 @@ namespace CafeTime.Cafe
         [SerializeField] Sprite[] steepPlastic;
         [SerializeField] float steepFramesPerSecond = 8f;
 
+        [Header("젓기 스푼 (ADR-0059): 끌면 세워서 컵 안에서 돌린다")]
+        [SerializeField] PointerDragRelay stirGrab;
+        [SerializeField] RectTransform stirSpoon;
+        [Tooltip("드래그하는 동안 세우는 각도. 그림은 스푼 머리가 왼쪽으로 누워 있어 90도 돌리면 머리가 아래를 향한다")]
+        [SerializeField] float stirDragAngle = 90f;
+        [Tooltip("스푼 머리 끝, 커서가 잡는 손잡이 (스푼 중심 기준, 눕힌 그림)")]
+        [SerializeField] Vector2 stirTip = new Vector2(-135, 0);
+        [SerializeField] Vector2 stirGrip = new Vector2(60, 0);
+        [Tooltip("컵 그림 안에서 스푼 머리가 돌아야 하는 영역 (컵 그림 기준 정규화 x·y 최소, 최대)")]
+        [SerializeField] Rect stirArea = new Rect(0.15f, 0.25f, 0.7f, 0.6f);
+        [SerializeField] Image stirProgress;
+        [SerializeField] GameObject stirHint;
+
         IngredientDefinition ingredient;
         IngredientToolArt art; // 이 재료의 전용 그림 (없으면 null)
         Tool tool;
@@ -86,6 +100,10 @@ namespace CafeTime.Cafe
         float pumpStartY;    // 잡은 지점 (창 좌표)
         float pumpProgress;  // 0 = 올라옴, 1 = 끝까지 눌림
         bool pumped;         // 이번 누르기에서 이미 1펌프 넣음 (놓고 다시 눌러야 다음 펌프)
+        bool stirring;
+        Vector2 stirHome;
+        float stirAngle;     // 이번에 돌린 각도 합 (라디안)
+        float lastStirAngle = float.NaN;
 
         static DrinkStation Station => DrinkStation.Instance;
         bool IsPour => tool == Tool.Milk || tool == Tool.Soda || tool == Tool.ColdBrew;
@@ -104,6 +122,10 @@ namespace CafeTime.Cafe
                 grab.Dragging += Drag;
                 grab.Ended += EndDrag;
             }
+            stirHome = stirSpoon.anchoredPosition;
+            stirGrab.Began += BeginStir;
+            stirGrab.Dragging += DragStir;
+            stirGrab.Ended += EndStir;
             Station.Changed += Refresh;
         }
 
@@ -120,6 +142,7 @@ namespace CafeTime.Cafe
             dragging = false;
             steeping = false;
             pumpHeld = false;
+            if (stirring) LayStirSpoon();
             dragImage.enabled = false;
             steepImage.enabled = false;
         }
@@ -277,6 +300,57 @@ namespace CafeTime.Cafe
             Refresh();
         }
 
+        // ── 젓기 (ADR-0059) ──
+
+        void BeginStir(PointerEventData e)
+        {
+            if (dragging || steeping || activeTimer > 0 || Station.OnScale == null || Station.OnScale.IsEmpty) return;
+            stirring = true;
+            stirAngle = 0f;
+            lastStirAngle = float.NaN;
+            // 세워서 머리가 아래를 향하게 하고, 손잡이가 커서 아래에 오도록 옮긴다
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(stirSpoon, e.position, e.pressEventCamera, out Vector2 grab);
+            stirSpoon.localRotation = Quaternion.Euler(0, 0, stirDragAngle);
+            stirSpoon.anchoredPosition += grab - (Vector2)(stirSpoon.localRotation * stirGrip);
+            stirSpoon.SetAsLastSibling();
+        }
+
+        void DragStir(PointerEventData e)
+        {
+            if (!stirring) return;
+            // 손잡이(stirGrip)가 커서 아래에 오도록 옮긴다
+            var parent = (RectTransform)stirSpoon.parent;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, e.position, e.pressEventCamera, out var pointer)
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, RectTransformUtility.WorldToScreenPoint(e.pressEventCamera, stirSpoon.TransformPoint(stirGrip)), e.pressEventCamera, out var grip))
+                stirSpoon.anchoredPosition += pointer - grip;
+
+            // 스푼 머리가 컵 안에 있으면 컵 가운데를 도는 각도를 더한다
+            Vector2 tipScreen = RectTransformUtility.WorldToScreenPoint(e.pressEventCamera, stirSpoon.TransformPoint(stirTip));
+            var cupRt = cupImage.rectTransform;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(cupRt, tipScreen, e.pressEventCamera, out var local)) return;
+            var r = cupRt.rect;
+            var n = new Vector2((local.x - r.xMin) / r.width, (local.y - r.yMin) / r.height);
+            if (!stirArea.Contains(n)) { lastStirAngle = float.NaN; return; }
+            var c = stirArea.center;
+            float angle = Mathf.Atan2(n.y - c.y, (n.x - c.x) * stirArea.width / stirArea.height); // 가로로 납작한 원을 원형으로 보정
+            if (!float.IsNaN(lastStirAngle)) stirAngle += Mathf.Abs(Mathf.DeltaAngle(lastStirAngle * Mathf.Rad2Deg, angle * Mathf.Rad2Deg)) * Mathf.Deg2Rad;
+            lastStirAngle = angle;
+            stirSpoon.localRotation = Quaternion.Euler(0, 0, stirDragAngle + Mathf.Sin(stirAngle * 2f) * 8f); // 돌리는 동안 살짝 기울어짐
+            if (stirAngle >= GameBalance.Instance.StirTurns * Mathf.PI * 2f && !Station.OnScale.Stirred) Station.Stir();
+        }
+
+        void EndStir(PointerEventData e)
+        {
+            if (stirring) LayStirSpoon();
+        }
+
+        void LayStirSpoon()
+        {
+            stirring = false;
+            stirSpoon.localRotation = Quaternion.identity;
+            stirSpoon.anchoredPosition = stirHome;
+        }
+
         // 숟가락 붓기 줄기 위치 (도자기 잔, 플라스틱 컵)
         void PlaceSpoonStream(RectTransform rt, int type)
         {
@@ -302,6 +376,7 @@ namespace CafeTime.Cafe
             }
             steepImage.enabled = steeping;
             ShowTool();
+            ShowStir();
 
             if (AudioManager.Instance != null)
                 AudioManager.Instance.SetWaterPouring(
@@ -310,6 +385,14 @@ namespace CafeTime.Cafe
                 );
 
             pouring = false; // HoldButton 이 매 프레임 다시 켠다
+        }
+
+        void ShowStir()
+        {
+            var cup = Station.OnScale;
+            float progress = cup == null ? -1f : stirring && !cup.Stirred ? Mathf.Clamp01(stirAngle / (GameBalance.Instance.StirTurns * Mathf.PI * 2f)) : cup.Stirred ? 1f : -1f;
+            GaugeBar.Show(stirProgress, progress);
+            if (stirHint != null && stirHint.activeSelf != stirring) stirHint.SetActive(stirring);
         }
 
         void ShowTool()

@@ -7,7 +7,8 @@ using UnityEngine.UI;
 namespace CafeTime.Cafe
 {
     // 음료 제조실 화면 (SFR-044~051): 재료 선반, 전자저울, 비우기, 완성.
-    // 선반 재료를 누르면 재료별 작업 창(시럽 펌프, 청, 티백, 우유·탄산수 붓기)이 열린다 (IngredientToolScreen)
+    // 선반 재료를 누르면 재료별 작업 창(시럽 펌프, 청, 티백, 우유·탄산수 붓기)이 열린다 (IngredientToolScreen).
+    // 우유가 든 잔에 카라멜·초코 시럽을 고르면 시럽 아트 창이 열린다 (SyrupArtScreen, ADR-0059)
     public class DrinkRoomScreen : StationScreen
     {
         // 시럽·청·티 분류 외에 선반에 두는 재료 (콜드브루·말차·시나몬은 ADR-0038)
@@ -29,6 +30,7 @@ namespace CafeTime.Cafe
         [SerializeField] IngredientToolScreen toolScreen;
         [SerializeField] Button steamButton;   // 우유 스티밍 창 열기 (ADR-0046)
         [SerializeField] SteamScreen steamScreen;
+        [SerializeField] SyrupArtScreen syrupArtScreen; // 우유 든 잔에 카라멜·초코 시럽 (ADR-0059)
 
         static DrinkStation Station => DrinkStation.Instance;
 
@@ -70,7 +72,8 @@ namespace CafeTime.Cafe
         {
             if (Station.OnScale == null) { Toast.Show(ToastMessage.CupFirst); return; }
             tooltip.Hide();
-            toolScreen.Open(ingredient);
+            if (SyrupArtScreen.Handles(ingredient, Station.OnScale)) syrupArtScreen.Open(ingredient);
+            else toolScreen.Open(ingredient);
         }
 
         // 작업 창은 음료 제조실 위에 겹쳐 열리므로, 제조실을 닫으면 같이 닫는다
@@ -78,6 +81,7 @@ namespace CafeTime.Cafe
         {
             if (toolScreen != null && toolScreen.gameObject.activeSelf) toolScreen.Close();
             if (steamScreen != null && steamScreen.gameObject.activeSelf) steamScreen.Close();
+            if (syrupArtScreen != null && syrupArtScreen.gameObject.activeSelf) syrupArtScreen.Close();
             base.Close();
         }
 

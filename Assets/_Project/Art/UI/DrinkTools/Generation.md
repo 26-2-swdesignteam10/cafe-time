@@ -350,3 +350,48 @@ IoU는 알파 > 0 영역의 교집합 픽셀 수 / 합집합 픽셀 수다. 아�
 - 검수 자료·실제 전체 프롬프트·후처리 스크립트: 저장소 밖 `C:/Users/k9425/AppData/Local/Temp/claude/bd37fc10698b196c/3c877158-9d17-4156-bff5-e3db1a17f799/scratchpad/lemon/manifest.json`, `build.py`, `Validation.json`, `Preview.png`. `.meta`·코드·씬·프리팹·에셋 직접 생성·수정 없음. 새 ADR 없음.
 - Unity 6000.6.4f1에서 자동 임포트해 `.meta`를 생성한다. Sprite / Single / **Bilinear** / Mip Maps 끔 / Alpha Is Transparency 켬 / Max Size2048. 기존 캔버스·좌표·피벗으로 연결한 뒤 Play에서 병 전환·잡기·붓기를 확인한다. 코드 연결은 포함하지 않는다.
 - 작업 종료 시 Unity 자동 임포트로 새 PNG 옆 .meta가 생성된 것을 관찰했다. 에이전트는 .meta를 직접 생성·수정하지 않았다.
+
+
+## 2026-12-01 젓기 스푼
+
+- 도구: OpenAI 내장 `image_gen.imagegen` 파일별 원화 생성, Python 3 / Pillow 알파 경계 크롭·Lanczos 정렬·Jua 조판·합성 검수. CLI/API 대체 사용 없음.
+- 스타일 참조: 이 폴더 `Panel.png`, `SpoonFull.png`, `PumpBottleSyrupCaramel.png`, `PumpBottleSyrupChocolate.png`, `../DrinkRoom/BigCupCeramic.png`, `BigCupPlastic.png`, `CompleteButton.png`, `EmptyButton.png`. 기기 창 예외의 부드러운 비도트 일러스트·Bilinear를 적용했다.
+- 공통 프롬프트: “Production Unity isolated sprite for cozy Korean cafe; premium soft painted 2D illustration, smooth non-pixel contours, soft upper left light, neutral stainless steel, warm cream and pale oak; not photo, not pixel art; true transparent background.”
+
+| 파일 | 원본 PNG 크기 | 파일별 프롬프트 / 후처리 |
+|---|---|---|
+| StirSpoon.png | 600×96 | “ONLY ONE stainless steel long bar stirring spoon / muddler, lying perfectly horizontal. Small oval empty spoon bowl at LEFT end, thin long straight silver handle extending RIGHT, rounded terminal at far RIGHT. Entire object visible. Soft brushed steel reflections matching SpoonFull. No contents, hands, surface, text or other utensils.” 원화 알파 경계 크롭, 584×80으로 정렬, 사방 8px 여백. 스푼 머리 왼쪽·손잡이 끝 오른쪽. |
+| StirRest.png | 440×80 | “ONLY ONE small low elongated wooden spoon rest, pale warm oak, one shallow long groove, horizontal, low elevated perspective matching cafe countertop, rounded edges, refined soft painted wood grain. No spoon, text or objects.” 알파 경계 크롭, 428×68 정렬, 사방 6px 여백. |
+| HintStir.png | 904×72 | 저장소 Jua 폰트로 “스푼을 끌어 컵 안에서 빙글빙글 저어요”. 다크 커피 #380F00 + 크림 #FAEAC2 외곽선. S 라벨 글자·외곽선 영역 높이56px(채움52px·외곽선각2px), 사방 여백8px. 철자 육안 확인. |
+
+모두 RGBA, 표시 크기 2배. 알파12 미만 헤이즈와 완전 투명 픽셀 RGB를 정리했다. 기존 PNG 수정 없음.
+
+### 최종 배치 (1100×700, 왼쪽 위 기준)
+
+요청한 (890,520)에 300×48 스푼을 놓으면 오른쪽이 창 밖으로 90px 나가므로 아래 위치로 조정했다. 컵·저울 위치는 기존 그대로다. 빌더를 읽기 전용으로 확인했으며 현재 재료 작업 창에는 하단 완성/비우기 버튼이 없고 닫기 버튼만 있다. 상위 음료 제조실 버튼은 팝업 뒤에 위치한다.
+
+| 요소 | x | y | 표시 w×h | 비고 |
+|---|---:|---:|---|---|
+| Panel (기존) | 0 | 0 | 1100×700 | 기존 작업대 |
+| Tool (기존) | 260 | 84 | 500×400 | 미리보기는 TeaBox |
+| Cup (기존) | 616 | 164 | 256×320 | HOT/ICE 각각 검수 |
+| WeightPlate (기존) | 594 | 445 | 300×105 | 저울 영역 하단 y550 |
+| StirRest | 790 | 570 | 220×40 | 스푼 손잡이를 받침; 의도한 겹침 |
+| StirSpoon | 750 | 558 | 300×48 | 저울 영역과 8px 간격, 오른쪽 끝1050 |
+| HintStir | 60 | 600 | 452×36 | 스푼·받침과 가로 분리 |
+| Close 예약 (기존) | 1000 | 36 | 64×64 | 교차 없음 |
+
+레이어: Panel → WeightPlate → Tool → Cup → StirRest → StirSpoon → HintStir → 기존 Close. 창 전체 1.3배 변환 시 표의 위치·크기도 함께 변환한다. 눕힌 스푼의 손잡이 잡기 권장점은 이미지 표시 로컬 (270,24), 원본 (540,48). 왼쪽 머리가 아래로 가도록 화면 좌표 기준 **반시계 90도** 회전하면 세워진다. 이는 아트 연결 안내이며 코드·동작을 구현하지 않았다.
+
+### 원화·미리보기·검수
+
+- 원화 폴더: `C:/Users/k9425/.codex/generated_images/01a22fbe-5c35-7922-b565-87ebc1fe26a5/`.
+- StirSpoon: `exec-ad95faf5-ff90-4980-a08d-37970fea6fdc.png`.
+- StirRest: `exec-059bc563-08e9-4cad-810e-8ebfd755720e.png`.
+- 저장소 밖 임시 폴더: `C:/Users/k9425/AppData/Local/Temp/CafeTimeSyrupArt20261201/`.
+- `PreviewStirCeramic.png`, `PreviewStirPlastic.png`: 각각1100×700, 기존 Tool/Cup/WeightPlate/Close 영역 + 새 스푼·받침·안내 합성. 컵·저울·닫기와 교차하지 않고 창 안에 들어옴을 확인했다. 스푼과 받침은 의도적으로 겹친다.
+- `LabelsCheck.png`: 한글 검수. `build_assets.py`: 후처리·미리보기 합성. `Validation.json`: 새 PNG 전체 크기·RGBA·해시.
+- 코드·씬·프리팹·.meta·docs 및 SteamRoom 수정 없음. 새 ADR 없음.
+- Unity **6000.6.4f1**에서 새 PNG를 임포트해 `.meta`를 자동 생성한다. Sprite / Single / **Bilinear** / Mip Maps 끔 / Alpha Is Transparency 켬 / Max Size2048 / Mesh Full Rect. 연결 담당자가 표의 좌표를 적용하고 머리가 아래로 가는 회전과 HOT/ICE 컵 안의 젓기를 Play에서 확인한다.
+
+- ?? ??: `bash .github/scripts/check-repo.sh` ?? ?? 0, ?? ?? 2,700? ?? ??. ?? PNG 16? ?? ??(RGBA, ?? ??255??? ?? ??, ? ? ?? ???????, HOT ? ?? #FFE8C4, ?? RGB0, ????4? 1100?700)? ????. ? ??? `.meta`? Unity ????? ????.
