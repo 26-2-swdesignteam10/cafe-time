@@ -35,6 +35,7 @@ namespace CafeTime.Core
         [SerializeField] AudioClip steamClip;
         [SerializeField] AudioClip pumpClip;
         [SerializeField] AudioClip cheongClip;
+        [SerializeField] AudioClip upgradeClip;
 
 
         [Header("기본 볼륨")]
@@ -97,6 +98,9 @@ namespace CafeTime.Core
 
         [Range(0f, 1f)]
         [SerializeField] float cheongVolume = 0.25f;
+
+        [Range(0f, 1f)]
+        [SerializeField] float upgradeVolume = 0.3f;
 
         AudioSource uiSource;
         AudioSource waterPourSource;
@@ -214,6 +218,11 @@ namespace CafeTime.Core
         public void PlayPump()
         {
             PlaySfx(pumpClip, pumpVolume);
+        }
+
+        public void PlayUpgrade()
+        {
+            PlaySfx(upgradeClip, upgradeVolume);
         }
 
         public void PlayCheong()

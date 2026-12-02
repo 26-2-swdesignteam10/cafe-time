@@ -163,6 +163,9 @@ namespace CafeTime.OpenPrep
             if (price > Save.money) return;
             Save.money -= price;
             Save.SetLevel(selected, level + 1);
+            // SFR-010: 장비 업그레이드 성공 시 효과음 재생
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUpgrade();
             // 저장은 하루 정산 때만 한다 (ADR-0005). 영업 도중 종료하면 업그레이드도 취소된다
             Refresh();
         }
