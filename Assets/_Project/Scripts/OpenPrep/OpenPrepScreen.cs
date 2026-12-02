@@ -32,14 +32,12 @@ namespace CafeTime.OpenPrep
         [SerializeField] Sprite[] equipmentIcons;
         [SerializeField] Image detailIcon;
         [SerializeField] TMP_Text detailName;
-        [SerializeField] Image[] detailStars;
         [SerializeField] TMP_Text detailDescription;
         [SerializeField] Image[] stageBoxes;
         [SerializeField] TMP_Text[] stageTitles;   // "1단계" / "1단계 완료"
         [SerializeField] TMP_Text[] stageTexts;
         [SerializeField] Sprite stageTodo;
         [SerializeField] Sprite stageDone;
-        [SerializeField] TMP_Text nextText;        // "다음 단계: 2단계 (한 번에 2개)"
         [SerializeField] Button upgradeButton;
         [SerializeField] TMP_Text upgradeLabel;    // "업그레이드 18,000원"
         [SerializeField] Sprite buttonNormal;
@@ -57,7 +55,7 @@ namespace CafeTime.OpenPrep
 
         [SerializeField] Button startButton;
         [SerializeField] Color normalTextColor = new Color32(0x5A, 0x35, 0x20, 0xFF);
-        [SerializeField] Color priceColor = new Color32(0xD9, 0x6B, 0x1E, 0xFF);
+        [SerializeField] Color priceColor = new Color32(0x4E, 0x7A, 0x4F, 0xFF); // 세이지 그린 (2026-12-02 개편)
         [SerializeField] Color mutedColor = new Color32(0x9A, 0x86, 0x70, 0xFF);
         [SerializeField] Color warningColor = new Color32(0xC0, 0x39, 0x2B, 0xFF);
 
@@ -135,7 +133,6 @@ namespace CafeTime.OpenPrep
             detailIcon.sprite = equipmentIcons[(int)selected];
             detailName.text = equipment.DisplayName;
             detailDescription.text = equipment.Description;
-            for (int i = 0; i < detailStars.Length; i++) detailStars[i].sprite = i < level ? starFull : starEmpty;
             for (int i = 0; i < stageBoxes.Length; i++)
             {
                 bool done = i < level;
@@ -149,7 +146,6 @@ namespace CafeTime.OpenPrep
             bool max = level >= EquipmentDefinition.MaxLevel;
             int price = max ? 0 : equipment.PriceOf(level + 1);
             bool affordable = price <= Save.money;
-            nextText.text = max ? "최고 단계예요" : $"다음 단계: {level + 1}단계 ({equipment.StageText(level + 1)})";
             upgradeLabel.text = max ? "최고 단계" : $"업그레이드 {price:N0}원";
             upgradeButton.interactable = !max && affordable;
             upgradeButton.image.sprite = upgradeButton.interactable ? buttonNormal : buttonDisabled;

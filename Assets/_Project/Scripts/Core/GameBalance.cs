@@ -128,6 +128,25 @@ namespace CafeTime.Core
         [SerializeField] float teabagWeight = 2f;
         [SerializeField] float blendSeconds = 5f;
 
+        [Header("스팀 소용돌이 연출 (ADR-0062, ADR-0064: 판정에는 쓰지 않음) — 임시값")]
+        [Tooltip("노즐이 피처 가운데에서 비켜난 정도(0 = 가운데, 1 = 가장자리)가 이 범위면 소용돌이가 잘 돈다")]
+        [SerializeField] Vector2 whirlSweetSpot = new Vector2(0.25f, 0.65f);
+        [Tooltip("이보다 가장자리면 우유가 튄다 (소용돌이 없음)")]
+        [SerializeField] float splashOffset = 0.85f;
+        [Tooltip("소용돌이 세기(0~1)가 목표값으로 따라가는 초당 속도")]
+        [SerializeField] float whirlBuildPerSecond = 1.5f;
+
+        [Header("라떼아트·시럽 아트·젓기 (ADR-0059) — 임시값")]
+        [Tooltip("로제타가 되려면 붓는 동안 좌우로 흔들어야 하는 횟수")]
+        [SerializeField] int rosettaWiggles = 4;
+        [Tooltip("라떼아트 만족도 보너스: 하트, 로제타 (음료 1잔 기준, 주문 잔 수로 나눔)")]
+        [SerializeField] float heartBonus = 10f;
+        [SerializeField] float rosettaBonus = 20f;
+        [Tooltip("시럽 아트 정확도가 이 값 이상이어야 감점 없음 (0~1)")]
+        [SerializeField] float syrupArtPass = 0.6f;
+        [Tooltip("젓기 완료에 필요한 바퀴 수")]
+        [SerializeField] float stirTurns = 3f;
+
         [Header("퇴식구·설거지 (SFR-060, 064, 065) — 임시값")]
         [SerializeField] int trayReturnSlots = 4;
         [Range(0f, 1f)] [SerializeField] float napkinChance = 0.5f;
@@ -236,9 +255,12 @@ namespace CafeTime.Core
             {
                 int index = recipes.FindIndex(r => r.MenuId == recipe.MenuId && r.Temperature == recipe.Temperature);
                 if (index < 0) recipes.Add(recipe);
-                // 재료 구성이 코드와 다르면(재료가 바뀌었거나 에셋이 깨진 경우) 코드 기본값으로. 같은 구성이면 정량은 보존. 샷 누락 복구(ADR-0043)도 여기에 포함된다
-                else if (!SameKeys(recipes[index], recipe)) recipes[index] = recipe;
+                // 재료 구성이 코드와 다르면(재료가 바뀌었거나 에셋이 깨진 경우) 코드 기본값으로. 샷 누락 복구(ADR-0043)도 여기에 포함된다.
+                // 같은 구성이면 정량만 보존하고, 넣는 순서·마무리는 늘 코드 값 (ADR-0059)
+                else recipes[index] = SameKeys(recipes[index], recipe) ? recipe.WithAmountsFrom(recipes[index]) : recipe;
             }
+            // 카푸치노 시나몬은 토핑까지 두 번 넣어 10g → 20g (ADR-0059)
+            MigrateRecipeAmount("cappuccino", Temperature.Hot, "cinnamon", 10f, 20f);
 
             var orderedIngredients = new List<IngredientDefinition>();
             foreach (var ingredient in DefaultIngredients())
@@ -315,6 +337,13 @@ namespace CafeTime.Core
         public float IceScoopWeight => iceScoopWeight;
         public float TeabagWeight => teabagWeight;
         public float BlendSeconds => blendSeconds;
+        public Vector2 WhirlSweetSpot => whirlSweetSpot;
+        public float SplashOffset => splashOffset;
+        public float WhirlBuildPerSecond => whirlBuildPerSecond;
+        public int RosettaWiggles => rosettaWiggles;
+        public float LatteArtBonus(LatteArt art) => art == LatteArt.Rosetta ? rosettaBonus : art == LatteArt.Heart ? heartBonus : 0f;
+        public float SyrupArtPass => syrupArtPass;
+        public float StirTurns => stirTurns;
         public int TrayReturnSlots => Upgrades.Has(Equipment.TrayReturn, 3) ? Mathf.Max(trayReturnSlots, trayReturnSlotsLevel3)
             : Upgrades.Has(Equipment.TrayReturn, 1) ? Mathf.Max(trayReturnSlots, trayReturnSlotsLevel1) : trayReturnSlots;
         public int MaxTrayReturnSlots => Mathf.Max(trayReturnSlots, trayReturnSlotsLevel1, trayReturnSlotsLevel3); // 퇴식구 화면이 미리 만들어 두는 칸 수
@@ -486,7 +515,7 @@ namespace CafeTime.Core
                 new("hazelnut_latte", "헤이즐넛라떼", coffee, 5000, true, true),
                 new("caramel_macchiato", "카라멜마키아또", coffee, 5500, true, true),
                 new("cafe_mocha", "카페모카", coffee, 5500, true, true),
-                new("cappuccino", "카푸치노", coffee, 4500, true, true),
+                new("cappuccino", "카푸치노", coffee, 4500, true, false), // ICE 삭제 (2026-12-01 사용자 요청, ADR-0059)
                 new("cold_brew", "콜드브루", coffee, 4500, true, true),
                 new("cold_brew_latte", "콜드브루라떼", coffee, 5000, true, true),
                 // 음료: 온도 고정 (차 HOT, 라떼·에이드 ICE)
@@ -517,64 +546,87 @@ namespace CafeTime.Core
         }
 
         // 메뉴별 레시피 (SFR-051, 정량 임시). HOT = HOT 컵, ICE = ICE 컵 + 얼음 1스쿱
+        // 넣는 순서는 2026-12-01 사용자 지정 (ADR-0059). A(..., 단계): 같은 단계끼리는 순서 상관없음
         static List<RecipeDefinition> DefaultRecipes()
         {
             const Temperature hot = Temperature.Hot;
             const Temperature ice = Temperature.Ice;
-            static RecipeAmount A(string key, float amount) => new RecipeAmount(key, amount);
-            var shot = A(RecipeKeys.Shot, 1);
-            var cube = A(RecipeKeys.Ice, 1);
-            var hotWater = A(RecipeKeys.HotWater, 200);
-            var coldWater = A(RecipeKeys.ColdWater, 200);
-            var milk = A("milk", 200);
-            var steamed = A(RecipeKeys.SteamedMilk, 200); // HOT 우유 메뉴는 스팀 우유 (ADR-0046)
-            var soda = A("soda", 200);
+            static RecipeAmount A(string key, float amount, int step) => new RecipeAmount(key, amount, step);
+            static RecipeAmount Shot(int step) => A(RecipeKeys.Shot, 1, step);
+            static RecipeAmount Cube(int step) => A(RecipeKeys.Ice, 1, step);
+            static RecipeAmount Milk(int step) => A("milk", 200, step);
+            static RecipeAmount Steamed(int step, float grams = 200) => A(RecipeKeys.SteamedMilk, grams, step); // HOT 우유 메뉴는 스팀 우유 (ADR-0046)
+            static RecipeAmount HotWater(int step, float grams = 200) => A(RecipeKeys.HotWater, grams, step);
+            static RecipeAmount ColdWater(int step, float grams = 200) => A(RecipeKeys.ColdWater, grams, step);
+            static RecipeAmount Soda(int step) => A("soda", 200, step);
+
             var list = new List<RecipeDefinition>
             {
-                new("americano", hot, shot, hotWater),
-                new("americano", ice, shot, coldWater, cube),
+                // 아메리카노: HOT 뜨거운 물 → 샷, ICE 얼음 → 차가운 물 → 샷
+                new("americano", hot, HotWater(0), Shot(1)),
+                new("americano", ice, Cube(0), ColdWater(1), Shot(2)),
+                // 카페라떼: HOT 샷 → 스팀 우유, ICE 얼음 → 우유 → 샷
+                new("cafe_latte", hot, Shot(0), Steamed(1)),
+                new("cafe_latte", ice, Cube(0), Milk(1), Shot(2)),
             };
-            // 라떼류: 샷 + (시럽) + 우유
-            foreach (var (id, syrup, grams) in new[]
+            // 시럽 라떼: 시럽 + 샷(순서 상관없음) → HOT 스팀 우유 / ICE 얼음 → 우유. 카라멜마키아또·카페모카는 마지막에 시럽 아트
+            foreach (var (id, syrup, grams, art) in new[]
                      {
-                         ("cafe_latte", "", 0f), ("vanilla_latte", "syrup_vanilla", 20f), ("caramel_macchiato", "syrup_caramel", 20f),
-                         ("hazelnut_latte", "syrup_hazelnut", 20f), ("cafe_mocha", "syrup_chocolate", 30f),
+                         ("vanilla_latte", "syrup_vanilla", 20f, false), ("hazelnut_latte", "syrup_hazelnut", 20f, false),
+                         ("caramel_macchiato", "syrup_caramel", 20f, true), ("cafe_mocha", "syrup_chocolate", 30f, true),
                      })
             {
-                var parts = new List<RecipeAmount> { shot };
-                if (syrup != "") parts.Add(A(syrup, grams));
-                list.Add(new RecipeDefinition(id, hot, parts.Append(steamed).ToArray()));
-                list.Add(new RecipeDefinition(id, ice, parts.Append(milk).Append(cube).ToArray()));
+                var hotRecipe = new RecipeDefinition(id, hot, A(syrup, grams, 0), Shot(0), Steamed(1));
+                var iceRecipe = new RecipeDefinition(id, ice, A(syrup, grams, 0), Shot(0), Cube(1), Milk(2));
+                if (art)
+                {
+                    hotRecipe.WithSyrupArt(syrup);
+                    iceRecipe.WithSyrupArt(syrup);
+                }
+                list.Add(hotRecipe);
+                list.Add(iceRecipe);
             }
-            // 카푸치노: 우유를 덜 넣고 시나몬 (2026-11-17 사용자 선택)
-            list.Add(new("cappuccino", hot, shot, A(RecipeKeys.SteamedMilk, 150), A("cinnamon", 10)));
-            list.Add(new("cappuccino", ice, shot, A("milk", 150), A("cinnamon", 10), cube));
-            // 콜드브루: HOT 은 뜨거운 물, ICE 는 차가운 물 + 얼음 (2026-11-18 사용자 요청으로 HOT 추가)
-            list.Add(new("cold_brew", hot, A("cold_brew", 100), A(RecipeKeys.HotWater, 150)));
-            list.Add(new("cold_brew", ice, A("cold_brew", 100), A(RecipeKeys.ColdWater, 150), cube));
-            list.Add(new("cold_brew_latte", hot, A("cold_brew", 100), A(RecipeKeys.SteamedMilk, 150)));
-            list.Add(new("cold_brew_latte", ice, A("cold_brew", 100), A("milk", 150), cube));
-            list.Add(new("strawberry_latte", ice, A("cheong_strawberry", 40), milk, cube));
-            list.Add(new("chocolate_latte", ice, A("syrup_chocolate", 30), milk, cube));
-            list.Add(new("matcha_latte", ice, A("matcha", 20), milk, cube));
-            list.Add(new("grapefruit_ade", ice, A("cheong_grapefruit", 40), soda, cube));
-            list.Add(new("blue_lemon_ade", ice, A("syrup_blue", 20), A("cheong_lemon", 30), soda, cube)); // 2026-11-18 사용자 요청으로 레몬청
-            list.Add(new("yuja_tea", hot, A("cheong_yuja", 40), hotWater));
-            list.Add(new("grapefruit_tea", hot, A("cheong_grapefruit", 40), hotWater));
+            // 카푸치노 (HOT 만, 2026-12-01 사용자 요청으로 ICE 삭제): 샷 + 시나몬(순서 상관없음) → 스팀 우유 → 시나몬 토핑. 스팀 우유는 라떼와 같다 (ADR-0064)
+            // 시나몬은 숟가락 1번(10g)씩 두 번 = 20g
+            list.Add(new RecipeDefinition("cappuccino", hot, Shot(0), A("cinnamon", 20, 0), Steamed(1, 150)).WithTopping("cinnamon"));
+            // 콜드브루: HOT 뜨거운 물 → 원액, ICE 얼음 → 차가운 물 → 원액
+            list.Add(new("cold_brew", hot, HotWater(0, 150), A("cold_brew", 100, 1)));
+            list.Add(new("cold_brew", ice, Cube(0), ColdWater(1, 150), A("cold_brew", 100, 2)));
+            // 콜드브루라떼: HOT 원액 → 스팀 우유, ICE 얼음 → 우유 → 원액
+            list.Add(new("cold_brew_latte", hot, A("cold_brew", 100, 0), Steamed(1, 150)));
+            list.Add(new("cold_brew_latte", ice, Cube(0), A("milk", 150, 1), A("cold_brew", 100, 2)));
+            // 음료
+            list.Add(new("strawberry_latte", ice, Cube(0), Milk(1), A("cheong_strawberry", 40, 2)));
+            list.Add(new("chocolate_latte", ice, A("syrup_chocolate", 30, 0), Milk(1), Cube(2)));
+            list.Add(new("matcha_latte", ice, A("matcha", 20, 0), Milk(1), Cube(2)));
+            list.Add(new("grapefruit_ade", ice, A("cheong_grapefruit", 40, 0), Cube(1), Soda(2)));
+            list.Add(new("blue_lemon_ade", ice, A("cheong_lemon", 30, 0), A("syrup_blue", 20, 0), Cube(1), Soda(2))); // 2026-11-18 사용자 요청으로 레몬청
+            // 차: 뜨거운 물 → 청·티백 → 젓기
+            list.Add(new RecipeDefinition("yuja_tea", hot, HotWater(0), A("cheong_yuja", 40, 1)).WithStir());
+            list.Add(new RecipeDefinition("grapefruit_tea", hot, HotWater(0), A("cheong_grapefruit", 40, 1)).WithStir());
             foreach (var (id, bag) in new[] { ("chamomile", "tea_chamomile"), ("earl_grey", "tea_earlgrey") })
-            {
-                list.Add(new RecipeDefinition(id, hot, A(bag, 1), hotWater));
-            }
-            // 스무디·쉐이크 (믹서기): 원액 + 우유 + 얼음 1스쿱
+                list.Add(new RecipeDefinition(id, hot, HotWater(0), A(bag, 1, 1)).WithStir());
+            // 스무디·쉐이크 (믹서기에서 섞으므로 순서 없음): 원액 + 우유 + 얼음 1스쿱
             foreach (var (id, fruit) in new[]
                      {
                          ("strawberry_smoothie", "smoothie_strawberry"), ("mango_smoothie", "smoothie_mango"),
                          ("hallabong_smoothie", "smoothie_hallabong"), ("melon_smoothie", "smoothie_melon"),
                      })
-                list.Add(new RecipeDefinition(id, ice, A(fruit, 150), A("milk", 100), cube));
-            list.Add(new("cookie_shake", ice, A("smoothie_cookie", 150), A("milk", 150), cube));
-            list.Add(new("milk_shake", ice, A("vanilla_ice_cream", 150), A("milk", 150), cube));
+                list.Add(new RecipeDefinition(id, ice, A(fruit, 150, 0), A("milk", 100, 0), Cube(0)));
+            list.Add(new("cookie_shake", ice, A("smoothie_cookie", 150, 0), A("milk", 150, 0), Cube(0)));
+            list.Add(new("milk_shake", ice, A("vanilla_ice_cream", 150, 0), A("milk", 150, 0), Cube(0)));
             return list;
+        }
+
+        // 기존 에셋의 레시피 정량이 예전 기본값이면 새 기본값으로 (GameBalanceAssetBuilder). 따로 고친 값은 그대로
+        public void MigrateRecipeAmount(string menuId, Temperature temperature, string key, float from, float to)
+        {
+            int index = recipes.FindIndex(r => r.MenuId == menuId && r.Temperature == temperature);
+            if (index < 0) return;
+            var amounts = recipes[index].Amounts;
+            for (int i = 0; i < amounts.Count; i++)
+                if (amounts[i].Key == key && Mathf.Approximately(amounts[i].Amount, from))
+                    recipes[index] = recipes[index].WithAmount(key, to);
         }
 
         static List<IngredientDefinition> DefaultIngredients()

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace CafeTime.Cafe
 {
     // 쉐이크 제조실 화면 (SFR-052~055, ADR-0029). 원액은 통의 국자를, 우유는 팩을 믹서기로 끌어 넣고, 얼음은 손의 스쿱을 끌어 놓는다.
-    // 뚜껑을 끌어다 덮은 뒤(ADR-0036) 갈기 버튼을 누르고 있는 동안 믹서기가 흔들리며 갈리고,
+    // 뚜껑을 끌어다 덮은 뒤(ADR-0036) 갈기 버튼을 한 번 누르면 다 갈릴 때까지 믹서기가 흔들리며 갈리고(ADR-0059),
     // 뚜껑을 다시 끌어내 연 뒤 붓기 버튼을 누르면 용기가 컵 위로 기울어져 부은 뒤 판정한다
     public class ShakeRoomScreen : StationScreen
     {
@@ -55,7 +55,7 @@ namespace CafeTime.Cafe
         [SerializeField] GameObject lid;           // 용기에 덮인 뚜껑 그림
         [SerializeField] Image whirl;              // 내용물과 같은 영역, 같은 높이로 자름
         [SerializeField] TMP_Text weightText;
-        [SerializeField] HoldButton blendHold;
+        [SerializeField] Button blendButton;
         [SerializeField] Image blendProgress;
         [SerializeField] float shakePixels = 4f;
         [SerializeField] float shakeDegrees = 1.5f;
@@ -99,7 +99,6 @@ namespace CafeTime.Cafe
         bool draggingLid;
         Vector2 pointer;            // 마지막 마우스 위치 (화면 좌표)
         Camera pointerCamera;
-        int lastBlendFrame = -10;
         float fill;                 // 보이는 내용물 높이 0~1
         float pourStartFill;        // 붓기 시작할 때 용기 내용물 높이
         float pourWeight;           // 붓는 양 (g)
@@ -108,7 +107,7 @@ namespace CafeTime.Cafe
         Vector2 shakerRestPosition;
         int pourFlavor;
 
-        bool Blending => Time.frameCount - lastBlendFrame <= 1;
+        static bool Blending => Mixer.Running;
 
         protected override void Awake()
         {
@@ -150,12 +149,10 @@ namespace CafeTime.Cafe
                 int hand = DropZone.HandOf(e);
                 if (hand >= 0 && pourTime < 0) Mixer.AddIceFromHand(hand);
             };
-            blendHold.Holding = seconds =>
+            blendButton.onClick.AddListener(() =>
             {
-                if (pourTime >= 0 || IsDragging || !Mixer.BlendHold(seconds)) return false;
-                lastBlendFrame = Time.frameCount;
-                return true;
-            };
+                if (pourTime < 0 && !IsDragging) Mixer.StartBlend();
+            });
             BindSpot(cupSpot, Mixer.PlaceCup, Mixer.TakeCup, () => Mixer.CupSpot != null);
             pourButton.onClick.AddListener(StartPour);
         }
@@ -201,6 +198,7 @@ namespace CafeTime.Cafe
 
         void Update()
         {
+            if (Mixer.Done) Mixer.ClearDone(); // 창을 연 채로 다 갈렸으면 완료 아이콘이 필요 없다
             ShowProgress(blendProgress, Mixer.Progress);
             UpdateMilk();
             UpdatePour();

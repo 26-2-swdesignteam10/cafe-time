@@ -33,6 +33,8 @@ namespace CafeTime.Cafe
             balance = GameBalance.Instance;
         }
 
+        void Start() => DishCarryOver.Restore(SaveSystem.Current); // 전날 못 씻은 설거지 거리 (ADR-0061)
+
         void OnDestroy()
         {
             if (Instance == this) Instance = null;

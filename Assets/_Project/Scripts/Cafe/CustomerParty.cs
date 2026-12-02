@@ -91,8 +91,17 @@ namespace CafeTime.Cafe
         public float Satisfaction(IReadOnlyList<HeldItem> received, float servePatience)
         {
             float score = MatchScore(Wanted, received);
+            score += LatteArtBonus(Wanted, received);
             score -= 30f * Mathf.Clamp01(WaitedSeconds / servePatience);
             return Mathf.Clamp(score, 0f, 100f);
+        }
+
+        // 라떼아트(하트·로제타) 만족도 보너스. 주문한 음료 잔 수로 나눈다 (ADR-0059). 기다리게 한 감점을 메워 준다
+        static float LatteArtBonus(IEnumerable<OrderLine> wanted, IReadOnlyList<HeldItem> received)
+        {
+            int total = Mathf.Max(1, wanted.Where(l => !l.Menu.IsDessert).Sum(l => l.Quantity));
+            var balance = GameBalance.Instance;
+            return received.Sum(item => balance.LatteArtBonus(item.LatteArt)) / total;
         }
 
         // 원한 음료와 받은 물건을 비교한 점수 (0~100, 대기 시간 제외). 단체 주문도 같은 기준을 쓴다 (ADR-0042)

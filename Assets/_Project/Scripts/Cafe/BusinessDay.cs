@@ -41,6 +41,7 @@ namespace CafeTime.Cafe
             customers.CloseAll();
             if (GroupOrderManager.Instance != null) GroupOrderManager.Instance.Expire(); // 서빙 못 한 단체 주문 취소 (ADR-0042)
             if (InfluencerManager.Instance != null) InfluencerManager.Instance.Expire(showReaction: false); // 받지 못한 인플루언서 촬영 실패 (ADR-0048)
+            if (SaveSystem.Current != null) DishCarryOver.Save(SaveSystem.Current); // 못 씻은 설거지 거리는 다음 날로 (ADR-0061)
             closedBanner.SetActive(true);
             yield return new WaitForSecondsRealtime(bannerSeconds);
             var result = DayResult.Today;

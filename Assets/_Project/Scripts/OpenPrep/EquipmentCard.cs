@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace CafeTime.OpenPrep
 {
-    // 장비 업그레이드 탭의 장비 카드 하나 (ADR-0057): 아이콘, 이름, 단계 별, 다음 단계 가격
+    // 장비 업그레이드 탭 왼쪽 목록의 장비 한 줄 (ADR-0057): 아이콘, 이름, 단계 별, 다음 단계 가격
     public class EquipmentCard : MonoBehaviour
     {
         [SerializeField] Button button;

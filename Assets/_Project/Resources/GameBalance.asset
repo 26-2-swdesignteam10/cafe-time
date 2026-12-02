@@ -320,7 +320,7 @@ MonoBehaviour:
     category: 0
     price: 4500
     hot: 1
-    ice: 1
+    ice: 0
     stockId: 
   - id: cold_brew
     displayName: "\uCF5C\uB4DC\uBE0C\uB8E8"
@@ -666,296 +666,474 @@ MonoBehaviour:
   - menuId: americano
     temperature: 1
     amounts:
-    - key: shot
-      amount: 1
     - key: water_hot
       amount: 200
+      step: 0
+    - key: shot
+      amount: 1
+      step: 1
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: americano
     temperature: 2
     amounts:
-    - key: shot
+    - key: ice
       amount: 1
+      step: 0
     - key: water_cold
       amount: 200
-    - key: ice
+      step: 1
+    - key: shot
       amount: 1
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: cafe_latte
     temperature: 1
     amounts:
     - key: shot
       amount: 1
+      step: 0
     - key: milk_steamed
       amount: 200
+      step: 1
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: cafe_latte
     temperature: 2
     amounts:
-    - key: shot
-      amount: 1
-    - key: milk
-      amount: 200
     - key: ice
       amount: 1
+      step: 0
+    - key: milk
+      amount: 200
+      step: 1
+    - key: shot
+      amount: 1
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: vanilla_latte
     temperature: 1
     amounts:
-    - key: shot
-      amount: 1
     - key: syrup_vanilla
       amount: 20
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
     - key: milk_steamed
       amount: 200
+      step: 1
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: vanilla_latte
     temperature: 2
     amounts:
-    - key: shot
-      amount: 1
     - key: syrup_vanilla
       amount: 20
-    - key: milk
-      amount: 200
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
     - key: ice
       amount: 1
+      step: 1
+    - key: milk
+      amount: 200
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: caramel_macchiato
     temperature: 1
     amounts:
-    - key: shot
-      amount: 1
     - key: syrup_caramel
       amount: 20
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
     - key: milk_steamed
       amount: 200
+      step: 1
+    topping: 
+    stir: 0
+    syrupArt: syrup_caramel
   - menuId: caramel_macchiato
     temperature: 2
     amounts:
-    - key: shot
-      amount: 1
     - key: syrup_caramel
       amount: 20
-    - key: milk
-      amount: 200
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
     - key: ice
       amount: 1
+      step: 1
+    - key: milk
+      amount: 200
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: syrup_caramel
   - menuId: hazelnut_latte
     temperature: 1
     amounts:
-    - key: shot
-      amount: 1
     - key: syrup_hazelnut
       amount: 20
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
     - key: milk_steamed
       amount: 200
+      step: 1
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: hazelnut_latte
     temperature: 2
     amounts:
-    - key: shot
-      amount: 1
     - key: syrup_hazelnut
       amount: 20
-    - key: milk
-      amount: 200
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
     - key: ice
       amount: 1
+      step: 1
+    - key: milk
+      amount: 200
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: cafe_mocha
     temperature: 1
     amounts:
-    - key: shot
-      amount: 1
     - key: syrup_chocolate
       amount: 30
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
     - key: milk_steamed
       amount: 200
+      step: 1
+    topping: 
+    stir: 0
+    syrupArt: syrup_chocolate
   - menuId: cafe_mocha
     temperature: 2
     amounts:
-    - key: shot
-      amount: 1
     - key: syrup_chocolate
       amount: 30
-    - key: milk
-      amount: 200
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
     - key: ice
       amount: 1
+      step: 1
+    - key: milk
+      amount: 200
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: syrup_chocolate
   - menuId: strawberry_latte
     temperature: 2
     amounts:
-    - key: cheong_strawberry
-      amount: 40
-    - key: milk
-      amount: 200
     - key: ice
       amount: 1
+      step: 0
+    - key: milk
+      amount: 200
+      step: 1
+    - key: cheong_strawberry
+      amount: 40
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: grapefruit_ade
     temperature: 2
     amounts:
     - key: cheong_grapefruit
       amount: 40
-    - key: soda
-      amount: 200
+      step: 0
     - key: ice
       amount: 1
+      step: 1
+    - key: soda
+      amount: 200
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: blue_lemon_ade
     temperature: 2
     amounts:
-    - key: syrup_blue
-      amount: 20
     - key: cheong_lemon
       amount: 30
-    - key: soda
-      amount: 200
+      step: 0
+    - key: syrup_blue
+      amount: 20
+      step: 0
     - key: ice
       amount: 1
+      step: 1
+    - key: soda
+      amount: 200
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: yuja_tea
     temperature: 1
     amounts:
-    - key: cheong_yuja
-      amount: 40
     - key: water_hot
       amount: 200
+      step: 0
+    - key: cheong_yuja
+      amount: 40
+      step: 1
+    topping: 
+    stir: 1
+    syrupArt: 
   - menuId: grapefruit_tea
     temperature: 1
     amounts:
-    - key: cheong_grapefruit
-      amount: 40
     - key: water_hot
       amount: 200
+      step: 0
+    - key: cheong_grapefruit
+      amount: 40
+      step: 1
+    topping: 
+    stir: 1
+    syrupArt: 
   - menuId: chamomile
     temperature: 1
     amounts:
-    - key: tea_chamomile
-      amount: 1
     - key: water_hot
       amount: 200
+      step: 0
+    - key: tea_chamomile
+      amount: 1
+      step: 1
+    topping: 
+    stir: 1
+    syrupArt: 
   - menuId: earl_grey
     temperature: 1
     amounts:
-    - key: tea_earlgrey
-      amount: 1
     - key: water_hot
       amount: 200
+      step: 0
+    - key: tea_earlgrey
+      amount: 1
+      step: 1
+    topping: 
+    stir: 1
+    syrupArt: 
   - menuId: strawberry_smoothie
     temperature: 2
     amounts:
     - key: smoothie_strawberry
       amount: 150
+      step: 0
     - key: milk
       amount: 100
+      step: 0
     - key: ice
       amount: 1
+      step: 0
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: mango_smoothie
     temperature: 2
     amounts:
     - key: smoothie_mango
       amount: 150
+      step: 0
     - key: milk
       amount: 100
+      step: 0
     - key: ice
       amount: 1
+      step: 0
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: hallabong_smoothie
     temperature: 2
     amounts:
     - key: smoothie_hallabong
       amount: 150
+      step: 0
     - key: milk
       amount: 100
+      step: 0
     - key: ice
       amount: 1
+      step: 0
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: melon_smoothie
     temperature: 2
     amounts:
     - key: smoothie_melon
       amount: 150
+      step: 0
     - key: milk
       amount: 100
+      step: 0
     - key: ice
       amount: 1
+      step: 0
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: cookie_shake
     temperature: 2
     amounts:
     - key: smoothie_cookie
       amount: 150
+      step: 0
     - key: milk
       amount: 150
+      step: 0
     - key: ice
       amount: 1
+      step: 0
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: cappuccino
     temperature: 1
     amounts:
     - key: shot
       amount: 1
+      step: 0
+    - key: cinnamon
+      amount: 20
+      step: 0
     - key: milk_steamed
       amount: 150
-    - key: cinnamon
-      amount: 10
-  - menuId: cappuccino
-    temperature: 2
-    amounts:
-    - key: shot
-      amount: 1
-    - key: milk
-      amount: 150
-    - key: cinnamon
-      amount: 10
-    - key: ice
-      amount: 1
+      step: 1
+    topping: cinnamon
+    stir: 0
+    syrupArt: 
   - menuId: cold_brew
     temperature: 2
     amounts:
-    - key: cold_brew
-      amount: 100
-    - key: water_cold
-      amount: 150
     - key: ice
       amount: 1
+      step: 0
+    - key: water_cold
+      amount: 150
+      step: 1
+    - key: cold_brew
+      amount: 100
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: cold_brew_latte
     temperature: 2
     amounts:
-    - key: cold_brew
-      amount: 100
-    - key: milk
-      amount: 150
     - key: ice
       amount: 1
+      step: 0
+    - key: milk
+      amount: 150
+      step: 1
+    - key: cold_brew
+      amount: 100
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: chocolate_latte
     temperature: 2
     amounts:
     - key: syrup_chocolate
       amount: 30
+      step: 0
     - key: milk
       amount: 200
+      step: 1
     - key: ice
       amount: 1
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: matcha_latte
     temperature: 2
     amounts:
     - key: matcha
       amount: 20
+      step: 0
     - key: milk
       amount: 200
+      step: 1
     - key: ice
       amount: 1
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: milk_shake
     temperature: 2
     amounts:
     - key: vanilla_ice_cream
       amount: 150
+      step: 0
     - key: milk
       amount: 150
+      step: 0
     - key: ice
       amount: 1
+      step: 0
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: cold_brew
     temperature: 1
     amounts:
-    - key: cold_brew
-      amount: 100
     - key: water_hot
       amount: 150
+      step: 0
+    - key: cold_brew
+      amount: 100
+      step: 1
+    topping: 
+    stir: 0
+    syrupArt: 
   - menuId: cold_brew_latte
     temperature: 1
     amounts:
     - key: cold_brew
       amount: 100
+      step: 0
     - key: milk_steamed
       amount: 150
+      step: 1
+    topping: 
+    stir: 0
+    syrupArt: 
   perfectTolerance: 0.1
   goodTolerance: 0.25
   ceramicCups: 16
@@ -982,6 +1160,14 @@ MonoBehaviour:
   iceScoopWeight: 100
   teabagWeight: 2
   blendSeconds: 5
+  whirlSweetSpot: {x: 0.25, y: 0.65}
+  splashOffset: 0.85
+  whirlBuildPerSecond: 1.5
+  rosettaWiggles: 4
+  heartBonus: 10
+  rosettaBonus: 20
+  syrupArtPass: 0.6
+  stirTurns: 3
   trayReturnSlots: 4
   napkinChance: 0.5
   scrubDistance: 1200

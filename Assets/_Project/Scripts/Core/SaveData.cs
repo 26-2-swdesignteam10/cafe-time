@@ -16,6 +16,9 @@ namespace CafeTime.Core
         public List<RegularVisit> regulars = new List<RegularVisit>(); // 단골손님 방문 횟수 (SFR-009, ADR-0049)
         public int[] equipmentLevels = new int[0]; // 장비 업그레이드 단계, Equipment 순서 (ADR-0057)
         public List<string> hiredStaff = new List<string>(); // 오늘 고용한 알바생 id. 하루 정산에서 일당을 내고 비운다 (ADR-0057)
+        // 전날 못 끝낸 설거지 거리 (ADR-0061). 값은 CafeTime.Cafe.TrayItemKind 의 정수, 쓰레기는 남기지 않는다
+        public List<TrayRecord> returnTrays = new List<TrayRecord>(); // 퇴식구 쟁반별 잔·접시
+        public List<int> dirtyDishes = new List<int>();               // 설거지 대기 (싱크대·손에 든 것·테이블 쟁반 포함)
 
         public int GetLevel(Equipment equipment)
         {

@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace CafeTime.Cafe
 {
-    // 쉐이크 제조실 믹서기 (SFR-052~055). 갈기 버튼을 누르고 있는 동안만 갈린다 (ADR-0029, 떼면 멈추고 진행은 유지)
+    // 쉐이크 제조실 믹서기 (SFR-052~055). 갈기 버튼을 한 번 누르면 다 갈릴 때까지 자동으로 간다 (ADR-0059, ADR-0029 의 누르고 있기 대체).
+    // 창을 닫아도 계속 갈리고, 다 갈리면 맵에 완료 아이콘이 뜬다
     public class Blender : MonoBehaviour, IWorkStatus
     {
         public static Blender Instance { get; private set; }
@@ -15,13 +16,15 @@ namespace CafeTime.Cafe
 
         float blendTime; // 지금까지 간 시간
         bool blended;
+        bool done;       // 다 갈렸고 아직 창을 열어 보지 않음
+        public bool Running { get; private set; } // 자동으로 가는 중
         GameBalance balance;
 
         public event Action Changed;
         public event Action<Cup> Judged;
 
         public BlenderState State =>
-            blended ? BlenderState.Blended : blendTime > 0 ? BlenderState.Blending : Jar.IsEmpty ? BlenderState.Empty : BlenderState.Filled;
+            blended ? BlenderState.Blended : Running ? BlenderState.Blending : Jar.IsEmpty ? BlenderState.Empty : BlenderState.Filled;
 
         public float Weight => Jar.Weight(balance);
 
@@ -49,7 +52,7 @@ namespace CafeTime.Cafe
 
         public void SetLid(bool on)
         {
-            if (LidOn == on) return;
+            if (LidOn == on || Running) return; // 가는 동안은 뚜껑을 열 수 없다
             LidOn = on;
             Changed?.Invoke();
         }
@@ -86,22 +89,26 @@ namespace CafeTime.Cafe
             return true;
         }
 
-        // 누르고 있는 동안 매 프레임 호출 (SFR-054, ADR-0029). false 면 갈 수 없음
-        public bool BlendHold(float seconds)
+        // 갈기 버튼 (SFR-054, ADR-0059): 한 번 누르면 다 갈릴 때까지 Update 가 간다
+        public void StartBlend()
         {
-            if (blended) return false;
-            if (Jar.IsEmpty) { Toast.Show(ToastMessage.BlenderEmpty); return false; }
-            if (!LidOn) { Toast.Show(ToastMessage.CloseLid); return false; } // ADR-0036
-            bool started = blendTime <= 0;
-            blendTime += seconds;
-            if (blendTime >= balance.BlendSeconds)
-            {
-                blendTime = 0;
-                blended = true;
-                Changed?.Invoke();
-            }
-            else if (started) Changed?.Invoke(); // 재료를 더 못 넣는 상태로 바뀜
-            return true;
+            if (blended || Running) return;
+            if (Jar.IsEmpty) { Toast.Show(ToastMessage.BlenderEmpty); return; }
+            if (!LidOn) { Toast.Show(ToastMessage.CloseLid); return; } // ADR-0036
+            Running = true;
+            Changed?.Invoke(); // 재료를 더 못 넣는 상태로 바뀜
+        }
+
+        void Update()
+        {
+            if (!Running) return;
+            blendTime += Time.deltaTime;
+            if (blendTime < balance.BlendSeconds) return;
+            blendTime = 0;
+            Running = false;
+            blended = true;
+            done = true;
+            Changed?.Invoke();
         }
 
         // 커피잔 자리에는 빈 커피잔만 (SFR-055)
@@ -132,6 +139,7 @@ namespace CafeTime.Cafe
             Jar.Clear();
             blended = false;
             blendTime = 0;
+            done = false;
             DrinkJudge.Finish(cup, balance);
             if (HandInventory.Instance.TryAdd(cup)) CupSpot = null;
             else Toast.Show(ToastMessage.HandsFull);
@@ -142,8 +150,8 @@ namespace CafeTime.Cafe
         // 붓기 버튼: 잔이 있고 다 갈렸을 때만 붓는 연출을 한다 (아니면 PourOut 이 안내를 띄움)
         public bool CanPour => CupSpot != null && State == BlenderState.Blended && !LidOn;
 
-        public float Progress => !blended && blendTime > 0 ? blendTime / balance.BlendSeconds : -1f;
-        public bool Done => false; // 화면을 연 채로 갈기 때문에 완료 알림이 필요 없다
-        public void ClearDone() { }
+        public float Progress => Running ? blendTime / balance.BlendSeconds : -1f;
+        public bool Done => done;
+        public void ClearDone() => done = false;
     }
 }

@@ -470,6 +470,15 @@ namespace CafeTime.Story
                 return;
             }
 
+            // 게임 첫날(DAY 1)은 장비·알바생을 고를 것이 없어 오픈 준비를 건너뛰고 바로 영업한다 (2026-12-02 사용자 요청)
+            if (SaveSystem.Current != null && SaveSystem.Current.day == 1 &&
+                Application.CanStreamedLevelBeLoaded(SceneNames.Cafe))
+            {
+                DayResult.StartNewDay();
+                SceneLoader.Load(SceneNames.Cafe);
+                return;
+            }
+
             if (Application.CanStreamedLevelBeLoaded(
                 SceneNames.OpenPrep))
             {

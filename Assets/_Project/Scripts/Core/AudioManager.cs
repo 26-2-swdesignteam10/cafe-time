@@ -36,6 +36,9 @@ namespace CafeTime.Core
         [SerializeField] AudioClip pumpClip;
         [SerializeField] AudioClip cheongClip;
         [SerializeField] AudioClip upgradeClip;
+        [SerializeField] AudioClip drinkGoodClip;   // 음료 완성 등급별 (2026-12-02 사용자 요청)
+        [SerializeField] AudioClip drinkNormalClip;
+        [SerializeField] AudioClip drinkBadClip;
 
 
         [Header("기본 볼륨")]
@@ -101,6 +104,9 @@ namespace CafeTime.Core
 
         [Range(0f, 1f)]
         [SerializeField] float upgradeVolume = 0.3f;
+
+        [Range(0f, 1f)]
+        [SerializeField] float drinkCompleteVolume = 0.4f;
 
         AudioSource uiSource;
         AudioSource waterPourSource;
@@ -224,6 +230,11 @@ namespace CafeTime.Core
         {
             PlaySfx(upgradeClip, upgradeVolume);
         }
+
+        // 음료 완성 효과음: 좋음(완벽)·보통(좋음)·나쁨(나쁨·실패)
+        public void PlayDrinkGood() => PlaySfx(drinkGoodClip, drinkCompleteVolume);
+        public void PlayDrinkNormal() => PlaySfx(drinkNormalClip, drinkCompleteVolume);
+        public void PlayDrinkBad() => PlaySfx(drinkBadClip, drinkCompleteVolume);
 
         public void PlayCheong()
         {

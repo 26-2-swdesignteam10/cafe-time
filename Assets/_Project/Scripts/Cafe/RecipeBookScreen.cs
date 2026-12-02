@@ -139,16 +139,40 @@ namespace CafeTime.Cafe
             if (noRecipe != null) noRecipe.SetActive(menu != null && menu.IsDessert);
         }
 
+        // 넣는 순서대로 "1. 얼음" 처럼 단계 번호를 붙인다. 같은 단계 재료는 같은 번호 (순서 상관없음).
+        // 토핑·시럽 아트·젓기는 마지막 단계 다음 번호 (ADR-0059)
         void Fill(RecipeDefinition recipe)
         {
             card.gameObject.SetActive(recipe != null);
             if (recipe == null) return;
+            var balance = GameBalance.Instance;
+            var rows = new List<(int step, Sprite icon, string label, string amount)>();
+            foreach (var part in recipe.Amounts.OrderBy(a => a.Step))
+            {
+                var shown = part;
+                // 토핑 재료는 우유 전에 넣는 양과 위에 뿌리는 양(숟가락 1번)을 나눠 보여 준다
+                if (part.Key == recipe.Topping) shown = part.WithAmount(part.Amount - balance.SyrupPerClick);
+                var (icon, label, amount) = Describe(shown);
+                rows.Add((part.Step, icon, label, amount));
+            }
+            int last = recipe.Amounts.Count > 0 ? recipe.Amounts.Max(a => a.Step) + 1 : 0;
+            if (!string.IsNullOrEmpty(recipe.Topping))
+            {
+                var (icon, label, amount) = Describe(new RecipeAmount(recipe.Topping, balance.SyrupPerClick));
+                rows.Add((last, icon, $"{label} 토핑", amount));
+            }
+            if (!string.IsNullOrEmpty(recipe.SyrupArt))
+            {
+                var syrup = balance.FindIngredient(recipe.SyrupArt);
+                rows.Add((last, syrup?.Icon, recipe.SyrupArt == "syrup_caramel" ? "카라멜 드리즐" : "초코 드리즐", ""));
+            }
+            if (recipe.Stir) rows.Add((last, null, "스푼으로 젓기", ""));
+
             for (int row = 0; row < card.Rows; row++)
             {
-                if (row >= recipe.Amounts.Count) { card.ShowRow(row, false); continue; }
-                var part = recipe.Amounts[row];
-                var (icon, label, amount) = Describe(part);
-                card.SetRow(row, icon, label, amount);
+                if (row >= rows.Count) { card.ShowRow(row, false); continue; }
+                var r = rows[row];
+                card.SetRow(row, r.icon, $"{r.step + 1}. {r.label}", r.amount);
             }
         }
 

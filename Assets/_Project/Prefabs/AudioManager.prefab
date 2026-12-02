@@ -68,6 +68,10 @@ MonoBehaviour:
   steamClip: {fileID: 8300000, guid: 274be4b420d9a644aa97c8af34f19b88, type: 3}
   pumpClip: {fileID: 8300000, guid: b1ecf7c85f13df449a160c609f4f4588, type: 3}
   cheongClip: {fileID: 8300000, guid: b10e587e168d60b478b4d2b7664c50f1, type: 3}
+  upgradeClip: {fileID: 8300000, guid: 9c065c01c537af2448003b14c8c90412, type: 3}
+  drinkGoodClip: {fileID: 8300000, guid: 0670a6adc097a884599a9a770ae171c8, type: 3}
+  drinkNormalClip: {fileID: 8300000, guid: 5b2a2404d168c904985ddce54b592065, type: 3}
+  drinkBadClip: {fileID: 8300000, guid: fad96bcb3dbf4124384281f5270522a5, type: 3}
   bgmVolume: 0.1
   paymentVolume: 0.3
   buttonClickVolume: 1
@@ -88,6 +92,8 @@ MonoBehaviour:
   steamVolume: 0.2
   pumpVolume: 0.25
   cheongVolume: 1
+  upgradeVolume: 0.3
+  drinkCompleteVolume: 0.4
 --- !u!1 &3713599465838489925
 GameObject:
   m_ObjectHideFlags: 0
