@@ -49,6 +49,9 @@ namespace CafeTime.Cafe
         LunchRushEvent rush;   // 오늘의 점심시간 러시. 없으면 null (ADR-0050)
         MenuDefinition rushMenu;
         bool rushStarted;
+        ComplaintEvent complaint;   // 오늘의 진상 손님. 없거나 이미 들어왔으면 null (ADR-0058)
+        float complaintMinutes;     // 진상 손님이 들어오는 게임 시각 (분)
+        ComplaintManager complaints;
 
         static DayResult Result => DayResult.Today;
         static SaveData Save => SaveSystem.Current;
@@ -72,6 +75,50 @@ namespace CafeTime.Cafe
             visitorRate = Mathf.Max(0.1f, Save.visitorRate);
             ScheduleRegulars();
             SetUpLunchRush();
+            SetUpComplaint();
+        }
+
+        // 오늘 진상 손님이 오면 들어올 시각을 정하고 대응을 맡을 ComplaintManager 를 붙인다 (SFR-009 DAY 8, ADR-0058)
+        void SetUpComplaint()
+        {
+            complaint = balance.ComplaintFor(Save.day);
+            if (complaint == null || looks.Length == 0)
+            {
+                complaint = null;
+                return;
+            }
+            complaintMinutes = Random.Range(complaint.visitHours.x, complaint.visitHours.y) * 60f;
+            complaints = gameObject.AddComponent<ComplaintManager>();
+            complaints.Init(complaint, ComplainerLook.portrait, this);
+        }
+
+        CustomerLook ComplainerLook => looks[Mathf.Clamp(complaint.lookIndex, 0, looks.Length - 1)];
+
+        // 진상 손님은 혼자 와서 음료 한 잔을 주문한다. 들어오면 true (ADR-0058)
+        bool TrySpawnComplainer()
+        {
+            if (!CanSpawn(out var free)) return false;
+            var wants = CustomerParty.RandomWants(1, balance).Where(l => !l.Menu.IsDessert).ToList();
+            var party = Spawn(free, wants, new List<CustomerLook> { ComplainerLook });
+            party.Complaint = complaint;
+            return true;
+        }
+
+        // '거절하기': 진상 손님이 마시던 것을 두고 바로 떠난다. 결제는 그대로 (ADR-0058)
+        public void SendAway(CustomerParty party)
+        {
+            if (party.Current != CustomerParty.State.Leaving) Leave(party, lost: false);
+        }
+
+        // '다시 만들기': 앉은 채로 다시 만든 음료를 기다린다. 받은 음료는 치우고(쟁반에는 남음) 기다림 게이지를 다시 채운다 (ADR-0058)
+        public void WaitForRemake(CustomerParty party, float patience)
+        {
+            if (party.MealShown) party.Table.ClearMeal();
+            party.MealShown = false;
+            party.Current = CustomerParty.State.Waiting;
+            party.MaxPatience = party.Patience = patience;
+            party.Gauge.transform.position = party.Table.GaugePoint.position;
+            party.Gauge.Show(true);
         }
 
         // 오늘 점심시간 러시가 있으면 메뉴를 확인해 둔다 (SFR-009 DAY 11, ADR-0050)
@@ -141,6 +188,8 @@ namespace CafeTime.Cafe
                     if (GameClock.Instance.Minutes >= dueRegulars[i].minutes && TrySpawnRegular(dueRegulars[i].regular))
                         dueRegulars.RemoveAt(i);
                 UpdateLunchRush();
+                // 진상 손님도 단골처럼 자리가 날 때까지 기다렸다 들어온다 (ADR-0058)
+                if (complaint != null && GameClock.Instance.Minutes >= complaintMinutes && TrySpawnComplainer()) complaint = null;
                 nextArrival -= dt;
                 if (nextArrival <= 0)
                 {
@@ -348,6 +397,7 @@ namespace CafeTime.Cafe
             // 실물 베이커리 재고는 진열장에서 집을 때 이미 차감했으므로 여기서 다시 차감하지 않는다.
             int total = lines.Sum(l => l.Price);
             Save.money += total; // 결제 금액만큼 보유 자금 증가
+            party.Paid = total;
             Result.revenue += total;
             var order = OrderBoard.Instance.Register(lines, total, party);
             party.Order = order;
@@ -383,6 +433,11 @@ namespace CafeTime.Cafe
             var party = order.Party;
             OrderBoard.Instance.Remove(order);
             if (party == null || party.Current == CustomerParty.State.Leaving) return;
+            if (party.Remaking)
+            {
+                ServeRemake(party, items);
+                return;
+            }
 
             float satisfaction = party.Satisfaction(items, Difficulty.servePatience);
             Result.ordersCompleted++;
@@ -407,6 +462,19 @@ namespace CafeTime.Cafe
             party.StayLeft = balance.StayDuration * (party.LunchRush ? rush.stayMultiplier : 1f); // 러시 손님은 금방 회사로 돌아감 (ADR-0050)
             party.StayTotal = party.StayLeft; // 먹는 진행률 기준 (ADR-0053)
             party.Current = CustomerParty.State.Drinking;
+        }
+
+        // 진상 손님에게 다시 만든 음료 (ADR-0058). 주문 완료·만족도·팁은 처음 서빙 때 이미 셌으므로 다시 세지 않는다.
+        // 처음 받은 음료도 쟁반에 함께 돌려줘야 컵 수가 맞는다
+        void ServeRemake(CustomerParty party, IReadOnlyList<HeldItem> items)
+        {
+            Result.drinksSold += items.Count(i => !(i is DessertItem));
+            party.Served = (party.Served ?? new List<HeldItem>()).Concat(items).ToList();
+            party.Order = null;
+            party.Gauge.Show(false);
+            party.StayLeft = party.StayTotal = balance.StayDuration;
+            party.Current = CustomerParty.State.Drinking;
+            complaints.FinishRemake(party, items);
         }
 
         // 진동벨 호출 (ADR-0040): 일행 중 1명이 픽업대로 걸어와 호출 때 트레이에 있던 물건을 받아 자리로 돌아간다.
@@ -472,6 +540,7 @@ namespace CafeTime.Cafe
         void Leave(CustomerParty party, bool lost)
         {
             if (lost) Result.customersLost++;
+            if (party.Remaking) complaints.RemakeExpired(party); // 다시 만든 음료를 못 받고 떠남 (ADR-0058)
             party.CollectedBakery.Clear();
             if (party.QueueIndex >= 0) LeaveQueue(party);
             if (party.Table.Party == party) party.Table.Party = null;
@@ -623,6 +692,8 @@ namespace CafeTime.Cafe
                     foreach (var m in party.Members) if (!m.IsMoving) m.Sit();
                     if (!party.Arrived) break;
                     if (!party.MealShown) ShowMeal(party);
+                    // 진상 손님은 조금 마신 뒤 불만을 말한다 (ADR-0058). 대화창이 열리면 시간이 멈춘다
+                    if (complaints != null && complaints.ShouldRaise(party)) complaints.Raise(party);
                     if (party.Table.Eat(1f - party.StayLeft / Mathf.Max(0.01f, party.StayTotal)))
                         foreach (var m in party.Members) m.Bob();
                     party.StayLeft -= dt;

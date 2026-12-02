@@ -53,6 +53,7 @@ namespace CafeTime.EditorTools
         const string CloseIcon = "Assets/_Project/Art/UI/Stations/Close.png"; // 기기 작업 창 공용 닫기 (일러스트)
         const string QuitPanel = "Assets/_Project/Art/UI/Quit/Panel.png";
         const string GroupOrderArt = "Assets/_Project/Art/UI/GroupOrder"; // 단체 주문 이벤트 (ADR-0042)
+        const string ComplaintArt = "Assets/_Project/Art/UI/Complaint"; // 진상 손님 대응 버튼 (ADR-0058)
 
         public class Screens
         {
@@ -72,7 +73,7 @@ namespace CafeTime.EditorTools
 
         public static Screens Build(CafeSceneBuilder.Managers managers)
         {
-            foreach (var folder in new[] { Hud, OpenPrep, Settlement, GroupOrderArt }) PrepareSprites(folder);
+            foreach (var folder in new[] { Hud, OpenPrep, Settlement, GroupOrderArt, ComplaintArt }) PrepareSprites(folder);
             // 기기 작업 창은 도트가 아닌 일러스트라 부드럽게 표시한다 (docs/ART_STYLE.md 1장)
             foreach (var folder in new[] { Pos, Stations }) PrepareSprites(folder, FilterMode.Bilinear);
             StationUiBuilder.PrepareAll();
@@ -345,6 +346,7 @@ namespace CafeTime.EditorTools
 
         // ───────── 영업 중 이벤트 대화창 (SFR-008, 009, ADR-0042) ─────────
         // Quit/Panel.png 창: 왼쪽 손님 그림, 오른쪽 화자 이름·대사, 마지막 대사 뒤 수락/거절 버튼 (Art/UI/GroupOrder)
+        // 또는 진상 손님 대응 버튼 셋 (Art/UI/Complaint, ADR-0058)
 
         static EventDialog BuildEventDialog(Transform overlay)
         {
@@ -363,6 +365,17 @@ namespace CafeTime.EditorTools
             Set(so, "acceptButton", AddButton(TopLeft("AcceptButton", choices, 30, 0, 280, 104), LoadSprite($"{GroupOrderArt}/AcceptButton.png"), Cream));
             Set(so, "declineButton", AddButton(TopLeft("DeclineButton", choices, 350, 0, 280, 104), LoadSprite($"{GroupOrderArt}/DeclineButton.png"), Cream));
             choices.gameObject.SetActive(false);
+
+            // 진상 손님 대응 선택지 셋: 다시 만들기 / 사과하기 / 거절하기 (ADR-0058). 수락/거절과 같은 자리에 겹쳐 두고 대화마다 하나만 켠다
+            var three = TopLeft("ThreeChoices", window, 330, 476, 660, 84);
+            Set(so, "threeChoicePanel", three.gameObject);
+            var names = new[] { "Remake", "Apologize", "Refuse" };
+            var buttons = so.FindProperty("threeChoiceButtons");
+            buttons.arraySize = names.Length;
+            for (int i = 0; i < names.Length; i++)
+                buttons.GetArrayElementAtIndex(i).objectReferenceValue =
+                    AddButton(TopLeft($"{names[i]}Button", three, i * 222, 0, 216, 80), LoadSprite($"{ComplaintArt}/{names[i]}Button.png"), Cream);
+            three.gameObject.SetActive(false);
             so.ApplyModifiedPropertiesWithoutUndo();
             return popup;
         }

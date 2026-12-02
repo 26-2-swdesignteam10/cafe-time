@@ -20,6 +20,8 @@ namespace CafeTime.Cafe
         public bool IsInfluencer => Influencer != null;
         // 손님 일행 없이 이벤트가 직접 처리하는 주문: 픽업대 앞에서 기다리다 바로 받아 가고, 선입선출 판정에서 빠진다
         public bool IsEvent => IsGroup || IsInfluencer;
+        // 진상 손님이 불만을 말해 다시 만드는 주문 (ADR-0058). 손님 일행이 받으러 오지만 선입선출 판정에서 빠진다
+        public bool IsRemake => Party != null && Party.Remaking;
 
         public Order(int number, List<OrderLine> lines, int paid, CustomerParty party, GroupOrder group = null, InfluencerVisit influencer = null)
         {

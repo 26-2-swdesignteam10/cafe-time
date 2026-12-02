@@ -69,3 +69,4 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0055](0055-close-after-last-customer.md) | 영업은 21시 마감, 20시 입장 마감으로 하고, 남은 손님을 다 보내야 하루가 끝나며 마감을 넘기면 감점한다 | 승인 |
 | [0056](0056-remove-ingredient-stock.md) | 재료 재고를 없애고 오픈 준비의 재료 구매를 장비·알바생 화면으로 바꾼다 | 승인 |
 | [0057](0057-equipment-upgrades-and-staff.md) | 장비 업그레이드와 하루 단위 알바생 고용을 도입한다 | 승인 |
+| [0058](0058-complaint-customer-event.md) | DAY 8 진상 손님은 음료를 받은 뒤 대접 결과에 맞는 불만을 말하고, 다시 만들기·사과하기·거절하기 중 대응을 고른다 | 제안 |

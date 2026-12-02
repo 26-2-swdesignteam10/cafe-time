@@ -649,6 +649,19 @@ MonoBehaviour:
     temperature: 2
     menuChance: 1
     stayMultiplier: 0.5
+  complaintEvents:
+  - day: 8
+    visitHours: {x: 11, y: 15}
+    lookIndex: 1
+    choiceId: day8_complaint
+    complainAfter: 0.3
+    slowServeRatio: 0.5
+    remakePatience: 120
+    remakeSuccessReputation: 0.1
+    remakeFailReputation: -0.3
+    apologizeReputation: -0.05
+    refuseJustifiedReputation: -0.3
+    refuseUnjustReputation: -0.1
   recipes:
   - menuId: americano
     temperature: 1

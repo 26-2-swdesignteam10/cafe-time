@@ -72,6 +72,10 @@ namespace CafeTime.Core
         [Tooltip("DAY별 점심시간 러시. 해당 DAY가 없으면 이벤트 없음")]
         [SerializeField] List<LunchRushEvent> lunchRushes = DefaultLunchRushes();
 
+        [Header("진상 손님 이벤트 (SFR-009, ADR-0058) — 임시값")]
+        [Tooltip("DAY별 진상 손님. 해당 DAY가 없으면 이벤트 없음")]
+        [SerializeField] List<ComplaintEvent> complaintEvents = DefaultComplaintEvents();
+
         [Header("레시피 (SFR-051) — 정량 임시값")]
         [SerializeField] List<RecipeDefinition> recipes = DefaultRecipes();
         [Tooltip("재료별 오차 비율이 이 값 이하면 '완벽'")]
@@ -277,6 +281,7 @@ namespace CafeTime.Core
         public Vector2 RegularVisitHours => regularVisitHours;
         public InfluencerEvent InfluencerFor(int day) => influencerEvents?.Find(e => e.day == day);
         public LunchRushEvent LunchRushFor(int day) => lunchRushes?.Find(e => e.day == day);
+        public ComplaintEvent ComplaintFor(int day) => complaintEvents?.Find(e => e.day == day);
 
         public IReadOnlyList<RecipeDefinition> Recipes => recipes;
         public float PerfectTolerance => perfectTolerance;
@@ -415,6 +420,12 @@ namespace CafeTime.Core
         static List<LunchRushEvent> DefaultLunchRushes() => new List<LunchRushEvent>
         {
             new LunchRushEvent(11, 11.5f, 13.5f, 6f, 10f, new[] { 5, 4, 1, 0 }, "americano", Temperature.Ice, 1f, 0.5f),
+        };
+
+        // DAY 8 진상 손님 (SFR-009, docs/GAME_DATA.md 9장): 11:00~15:00 사이에 혼자 와서 음료를 받은 뒤 불만을 말한다
+        static List<ComplaintEvent> DefaultComplaintEvents() => new List<ComplaintEvent>
+        {
+            new ComplaintEvent(8, new Vector2(11f, 15f), 1, "day8_complaint"),
         };
 
         static List<InfluencerEvent> DefaultInfluencerEvents() => new List<InfluencerEvent>
