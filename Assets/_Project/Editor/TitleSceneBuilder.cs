@@ -216,6 +216,7 @@ namespace CafeTime.EditorTools
             bgImage.color = bgImage.sprite == null ? WarmBg : Color.white;
             bgImage.preserveAspect = true;
             bgImage.raycastTarget = false;
+            TitleBackgroundFxBuilder.Add(canvas); // 김·먼지·꽃잎·덩굴·조명 애니메이션 (2026-12-03 사용자 요청)
 
             var sign = NewUI("TitleSign", canvas);
             sign.anchorMin = sign.anchorMax = new Vector2(0.5f, 0.824f);

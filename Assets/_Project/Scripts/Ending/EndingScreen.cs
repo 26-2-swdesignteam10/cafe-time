@@ -22,8 +22,23 @@ namespace CafeTime.Ending
             background.sprite = backgrounds[index];
             SetLabel(title, titles[index]);
             SetLabel(line, lines[index]);
+            SubmitRanking();
             if (!SaveSystem.IsPreview) SaveSystem.Delete(); // 이어하기 대상 없음
             mainMenuButton.onClick.AddListener(() => SceneLoader.Load(SceneNames.Title));
+        }
+
+        // 랭킹 등록 (SFR-069, ADR-0068): 파산 엔딩은 수익이 없으므로 올리지 않는다. 점수 = 최종 보유금 - 시작 자금
+        static void SubmitRanking()
+        {
+            var data = SaveSystem.Current;
+            if (SaveSystem.IsPreview || data == null || Endings.Pending == EndingType.ClosedCafe) return;
+            RankingApi.Submit(new RankingSubmission
+            {
+                nickname = data.nickname,
+                profit = data.money - GameBalance.Instance.StartingMoney,
+                ending = Endings.Pending.ToString(),
+                reputation = data.reputation,
+            });
         }
 
         static void SetLabel(Image image, Sprite sprite)

@@ -111,6 +111,7 @@ namespace CafeTime.EditorTools
             AddImage(banner, LoadSprite($"{Hud}/BannerClosed.png"), Cream);
             screens.Dialog = BuildEventDialog(overlay); // 영업 중 이벤트 대화창은 기기 화면·HUD 위 (SFR-008)
             screens.Pause = StationUiBuilder.BuildPause(overlay); // HUD 위
+            TutorialOverlayBuilder.Create(overlay); // 연습 튜토리얼 안내 패널, HUD 아래 (ADR-0067)
 
             var day = new SerializedObject(managers.Day);
             Set(day, "clock", managers.Clock);

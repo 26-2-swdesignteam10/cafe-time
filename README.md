@@ -68,6 +68,20 @@ docs/              기여 가이드, ADR, 게임 데이터, 아트 스타일
   일시정지 메뉴는 Title 씬이 만든 설정·확인 창 프리팹을 쓰므로 Build Title Scene 을 먼저 실행한다.
 - **Build Score Scene / Build Ending Scene**: 득점 결과(SFR-067)·엔딩(SFR-073) 씬 생성. 그림은 `Art/UI/Score`, `Art/UI/Ending`.
 
+## 랭킹 서버
+
+`server/` (Node 24 이상, ADR-0068, ADR-0069)
+
+```bash
+cd server
+npm install         # 처음 한 번 (@libsql/client)
+npm start           # http://localhost:3000, 기록은 server/data/ranking.db (git 제외)
+npm test            # 서버 테스트
+```
+
+원격 배포: Render 무료 웹 서비스(저장소 루트 `render.yaml`) + Turso DB. Render 환경 변수 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` 을 넣으면 Turso 에 저장한다.
+게임이 접속할 주소는 `GameBalance` 에셋의 `Ranking Server Url` (로컬 `http://localhost:3000`, 원격 `https://<서비스>.onrender.com`).
+
 빌더를 다시 실행하면 에디터에서 수정한 내용을 덮어쓰므로, 빌더로 만든 뒤의 수정은 씬/프리팹에서 직접 하거나 빌더 코드를 고친다.
 
 ## 라이선스

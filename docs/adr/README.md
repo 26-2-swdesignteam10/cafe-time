@@ -78,3 +78,6 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0064](0064-remove-steam-foam.md) | 스팀 우유의 거품량·거품 결을 없애고 온도만 판정하며, 카푸치노 스팀 우유는 라떼와 같게 한다 | 승인 |
 | [0065](0065-simple-latte-art-window.md) | 라떼아트 창을 위에서 본 잔 하나로 단순화하고, 붓는 동안 흔들었는지로만 하트·로제타를 정한다 | 대체됨 (ADR-0066 안내 글자·무늬 위치 부분) |
 | [0066](0066-free-pitcher-latte-guide.md) | 스팀 피처는 창 어디든 끌고 우유팩은 겹치면 붓고, 라떼아트는 오른쪽 예시 가이드와 붓는 자리를 따라 자라는 무늬로 보여 준다 | 승인 |
+| [0067](0067-guidebook-and-practice-tutorial.md) | 게임 설명을 넘겨 보는 가이드북으로 바꾸고, 저장하지 않는 연습 튜토리얼을 둔다 | 제안 |
+| [0068](0068-ranking-server.md) | 랭킹은 직접 만든 Node 서버에 엔딩 최종 수익을 기기별 최고 기록으로 올린다 | 제안 |
+| [0069](0069-ranking-server-deploy.md) | 랭킹 서버를 Render 무료 웹 서비스와 Turso DB 로 원격 배포한다 | 승인 |

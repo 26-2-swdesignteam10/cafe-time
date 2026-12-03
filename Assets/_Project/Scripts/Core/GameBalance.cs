@@ -220,6 +220,10 @@ namespace CafeTime.Core
         [SerializeField] int ending04Profit = 600000;
         [SerializeField] float ending04Reputation = 4f;
 
+        [Header("랭킹 서버 (SFR-069, 070, ADR-0068)")]
+        [Tooltip("server/ 폴더의 랭킹 서버 주소. 다른 PC 에서 돌리면 그 PC 의 IP (예: http://192.168.0.10:3000)")]
+        [SerializeField] string rankingServerUrl = "http://localhost:3000";
+
         static GameBalance instance;
 
         public static GameBalance Instance
@@ -380,6 +384,7 @@ namespace CafeTime.Core
         public float Ending03Reputation => ending03Reputation;
         public int Ending04Profit => ending04Profit;
         public float Ending04Reputation => ending04Reputation;
+        public string RankingServerUrl => rankingServerUrl.TrimEnd('/');
 
         // 재료 클릭 1회 투입량 (SFR-046, 053). 티백은 1개
         public float AmountPerClick(IngredientDefinition ingredient) =>

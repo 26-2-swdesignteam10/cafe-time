@@ -153,3 +153,35 @@ Prompt set: Production Unity sprites for a cozy Korean pixel art cafe game. Cris
 - 생성 원본: `C:\Users\k9425\.codex\generated_images\01a1e973-6339-7b70-be7b-7bae3b8f6f20\exec-bf84ecc5-3548-46fd-94dd-ebe238d55c16.png`
 
 > Use case: precise-object-edit. EDIT provided empty stainless espresso shot pitcher, changing ONLY the interior inside the open rim. Fill with rich dark brown espresso up near rim, visibly show horizontal espresso surface covered with warm golden tan crema with subtle mottled foam and dark coffee ring. Preserve EXACT same opaque silver metal body, spout, handle, tick engravings, lighting, size, position, silhouette, transparent background. Metal walls remain fully silver opaque, NEVER glass or transparent and NEVER show coffee through sides. Preserve all pixels outside opening. Smooth modern soft painted game illustration, no pixel art. NO steam, text, hands, watermark, checkerboard, ground shadows. Real alpha transparent background.
+
+
+## 2026-12-03 알 수 없는 음료 HOT·ICE 아이콘 추가
+
+- 도구: OpenAI 내장 `image_gen.imagegen`의 `precise-object-edit`로 컵별 원화 생성, PowerShell / System.Drawing으로 내용물 영역 합성·공통 배지 추출·256×256 크기 정리. 검수는 Pillow 읽기 및 76px 미리보기 육안 확인.
+- 필수 스타일 참조: 같은 폴더의 `CupCeramic.png`, `CupCeramicMixing.png`, `CupPlastic.png`, `CupPlasticMixing.png`. `docs/ART_STYLE.md` 1장 커피잔 아이콘 예외에 따른 부드러운 현대 일러스트이며 도트가 아니다.
+- 원본 폴더: `C:/Users/k9425/.codex/generated_images/01a23a50-df8c-7241-b1bd-d729996182cb/`.
+- HOT 생성 원본: `exec-1f74151f-b122-43c9-8018-501b5ea21f89.png`. ICE 생성 원본: `exec-528167fe-85cb-47be-b66f-d1169e986e8a.png`.
+
+### 파일별 생성 프롬프트
+
+**CupCeramicFailed.png**
+
+> Use case: precise-object-edit. Asset: CupCeramicFailed.png, one transparent Unity cafe inventory icon. Input image 1 CupCeramicMixing is the EDIT TARGET. Images 2 CupCeramic, 3 CupPlastic, 4 CupPlasticMixing are compulsory style/scale references. Edit image 1 minimally, keep its exact 256x256 composition at any output resolution: same white ceramic cup, handle to right, saucer, soft modern smooth painted highlights and contours, same size position and transparent padding. Change ONLY liquid inside oval opening into murky unappetizing gray-brown with muted olive mottled curdled lumps and irregular dark patches; no beautiful latte swirl. Ceramic body, right handle and saucer unchanged as precisely as possible. Add ONE small round cream (#FAEAC2) badge with thick dark coffee (#380F00) border in empty upper-right area, center at (202,65) on 256 square, diameter 46px, with one bold dark coffee Jua-style question mark "?". Badge must be clean circular and clearly readable at 76px downscale. No other text or marks. Preserve original ceramic cup silhouette. No steam, no additional objects, no ground shadow, no checkerboard or opaque background. True transparent RGBA background. Smooth modern illustration, NEVER pixel art.
+
+**CupPlasticFailed.png**
+
+> Use case: precise-object-edit. Asset: CupPlasticFailed.png, one transparent Unity cafe inventory icon. Input image 1 CupPlasticMixing is EDIT TARGET; input 2 CupPlastic, input 3 CupCeramic, input 4 CupCeramicMixing compulsory style and size references; input 5 CupCeramicFailed is required reference for the murky liquid and matching question-mark badge. Preserve exact composition of image 1 on square canvas, cup body contour, elliptical rolled rim, molded clear base, wall highlights, viewpoint size position and padding. Change ONLY drink seen through clear plastic walls: opaque unappetizing dull gray-brown and muted olive cloudy mixture, irregular curdled clumps dark sediment patches, NO beautiful caramel or tan swirl. Keep a few clearly visible pale translucent ice cubes at liquid surface. Plastic remains visibly transparent with original bright wall highlights. Add the EXACT SAME round cream badge with dark coffee outline and ONE bold question mark "?" as image 5, SAME scale and SAME position in upper right as image 5. No other text. True transparent RGBA background, soft smooth modern painted cafe game illustration, NOT pixel art, no steam no straw no lid no shadows no additional objects. Maintain original cup body pixels as closely as possible.
+
+### 최종 파일·검수 결과
+
+| 파일 | 픽셀 크기·형식 | 투명 배경 | 76px 축소 육안 확인 |
+|---|---|---|---|
+| `CupCeramicFailed.png` | 256×256, RGBA PNG | 완전한 알파 투명 배경, 부드러운 가장자리 | 흰 도자기 잔의 오른쪽 손잡이·받침으로 HOT 식별. 탁한 회갈색·올리브빛 덩어리와 `?` 배지로 Mixing과 구별 |
+| `CupPlasticFailed.png` | 256×256, RGBA PNG | 완전한 알파 투명 배경, 부드러운 가장자리 | 길쭉한 투명 컵·얼음으로 ICE 식별. 벽 너머 탁한 음료와 `?` 배지로 Mixing과 구별 |
+
+- 원본 Mixing 컵 위에 생성된 내용물 영역만 합성했다. HOT 내용물 변경 범위는 `(68,98)-(178,142)` 안의 타원이며 몸체·손잡이·받침의 나머지 RGBA는 원본과 동일하다. ICE는 생성 컵을 원본 경계 `(62,71)-(194,236)`에 맞춘 뒤 내부만 합성해 원본 테두리·윗입구·바닥을 유지했다. 배지 외 컵 알파는 원본과 완전히 동일하다.
+- HOT 원화에서 추출한 배지 한 장을 두 파일에 공통 사용했다. 배치 사각형은 `(178,27)-(226,75)`, 48×48이며 두 파일의 해당 영역 RGBA가 픽셀 단위로 일치한다. 크림 바탕·다크 커피 외곽선·굵은 물음표 하나이며 다른 글자는 없다.
+- 알파 범위 0~255, 네 모서리와 하단 20px 완전 투명 확인. 불투명 배경·체커보드 무늬 없음. 76×76 축소본을 회색 바탕에서 Mixing과 나란히 육안 검수했다.
+- 참조 PNG 4장과 `FailedDrink.png`의 SHA-256이 작업 전과 일치한다. 기존 생성 기록은 보존하고 이 절만 추가했다. 새 ADR 및 게임 데이터 변경 없음.
+- Unity 6000.6.4f1에서 돌아와 새 PNG 2장을 임포트하고 `.meta`가 자동 생성되는지 확인한다. Texture Type Sprite (2D and UI), Single, Bilinear, Mip Maps 끔, Alpha Is Transparency 켬을 확인한다. 이번 작업에서는 `.meta`·코드·씬·프리팹·`.asset`·`docs/`를 수정하지 않았다. 런타임 연결 및 Unity Play 검증은 이번 에셋 추가 범위에 포함되지 않는다.
+- `git diff --check` 대상 파일 통과. `bash .github/scripts/check-repo.sh`는 수 분간 출력 없이 실행되어 중단했으며 전체 검사 통과 여부는 확인하지 못했다. 위 이미지별 검증 결과와 구분한다.
