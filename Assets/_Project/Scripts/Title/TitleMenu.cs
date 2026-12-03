@@ -26,6 +26,9 @@ namespace CafeTime.Title
         void Awake()
         {
             GameSettings.Apply();
+            TutorialSession.End(); // 연습 튜토리얼에서 (일시정지 메뉴 등으로) 돌아온 경우 (ADR-0067)
+            RankingApi.WakeUp(); // 원격 무료 서버 미리 깨우기 (ADR-0069)
+            RankingApi.SubmitPending(); // 서버가 꺼져 있어 못 보낸 엔딩 기록 다시 보내기 (ADR-0068)
 
             startButton.onClick.AddListener(gameStartPopup.Open);
             howToButton.onClick.AddListener(howToPopup.Open);

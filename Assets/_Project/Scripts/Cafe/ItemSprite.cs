@@ -27,5 +27,8 @@ namespace CafeTime.Cafe
         DirtyCeramic,
         DirtyPlastic,
         DirtyPlate,
+        // 알 수 없는(실패한) 음료를 컵 종류대로 (2026-12-03). 기존 씬의 아이콘 배열 순서가 밀리지 않도록 맨 뒤에 둔다
+        CupCeramicFailed,
+        CupPlasticFailed,
     }
 }

@@ -494,8 +494,7 @@ namespace CafeTime.EditorTools
 
             // 물건 아이콘: ItemSprite 순서, 파일 이름 = 값 이름
             var icons = new SerializedObject(go.AddComponent<ItemIcons>());
-            SetArray(icons, "sprites", System.Enum.GetNames(typeof(ItemSprite))
-                .Select(n => (Object)LoadSprite($"{ItemIconDir}/{n}.png")).ToArray());
+            SetItemSprites(icons);
             var pictureIds = icons.FindProperty("menuPictureIds");
             pictureIds.arraySize = CafeUiBuilder.MenuPictures.Length;
             for (int i = 0; i < CafeUiBuilder.MenuPictures.Length; i++) pictureIds.GetArrayElementAtIndex(i).stringValue = CafeUiBuilder.MenuPictures[i].id;
@@ -766,6 +765,34 @@ namespace CafeTime.EditorTools
         }
 
         // 커피잔·샷 컵 아이콘은 도트가 아닌 일러스트라 Bilinear (docs/ART_STYLE.md 1장, 샷 컵은 2026-11-17 스테인리스 일러스트로 교체)
+        static void SetItemSprites(SerializedObject icons) =>
+            SetArray(icons, "sprites", System.Enum.GetNames(typeof(ItemSprite))
+                .Select(n => (Object)LoadSprite($"{ItemIconDir}/{n}.png")).ToArray());
+
+        // 씬을 다시 만들지 않고 물건 아이콘 배열만 ItemSprite 순서대로 다시 채운다 (새 아이콘 추가 시)
+        [MenuItem("CafeTime/Update Item Icons")]
+        public static void UpdateItemIcons()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (EditorApplication.isPlaying || scene.path != ScenePath)
+            {
+                Debug.LogWarning("Play를 멈추고 Cafe 씬을 연 뒤 실행하세요.");
+                return;
+            }
+            var itemIcons = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<ItemIcons>(true)).FirstOrDefault();
+            if (itemIcons == null)
+            {
+                Debug.LogWarning("Cafe 씬에 ItemIcons 가 없습니다. 변경하지 않았습니다.");
+                return;
+            }
+            PrepareCupIcons();
+            var icons = new SerializedObject(itemIcons);
+            SetItemSprites(icons);
+            icons.ApplyModifiedProperties();
+            EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log("물건 아이콘 배열을 갱신했습니다. 씬을 저장하세요.");
+        }
+
         static void PrepareCupIcons()
         {
             foreach (var path in Directory.GetFiles(ItemIconDir, "*.png").Select(p => p.Replace('\\', '/')))

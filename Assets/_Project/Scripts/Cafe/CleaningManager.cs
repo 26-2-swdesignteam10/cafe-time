@@ -44,7 +44,8 @@ namespace CafeTime.Cafe
         void Update()
         {
             float dt = GameClock.Delta;
-            if (GameClock.Instance != null && !GameClock.Instance.IsClosed)
+            // 연습 튜토리얼은 돌발 청소 요청 없이 튜토리얼 단계가 직접 요청한다 (ADR-0067)
+            if (GameClock.Instance != null && !GameClock.Instance.IsClosed && !TutorialSession.Active)
             {
                 nextRandom -= dt;
                 if (nextRandom <= 0)

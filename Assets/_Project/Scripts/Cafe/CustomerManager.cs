@@ -181,7 +181,8 @@ namespace CafeTime.Cafe
         void Update()
         {
             float dt = GameClock.Delta;
-            if (!closed && !GameClock.Instance.IsEntryClosed)
+            // 연습 튜토리얼은 무작위 손님·이벤트 손님 없이 SpawnTutorial 로 부른 손님만 온다 (ADR-0067)
+            if (!closed && !GameClock.Instance.IsEntryClosed && !TutorialSession.Active)
             {
                 // 방문 시각이 된 단골. 만석·줄이 가득 차면 자리가 날 때까지 기다렸다 들어온다 (ADR-0049)
                 for (int i = dueRegulars.Count - 1; i >= 0; i--)
@@ -249,6 +250,13 @@ namespace CafeTime.Cafe
                 }
             }
             return lines;
+        }
+
+        // 연습 튜토리얼 손님: 정해진 메뉴를 주문하는 1명. 자리가 없으면 null (ADR-0067)
+        public CustomerParty SpawnTutorial(List<OrderLine> wants)
+        {
+            if (!CanSpawn(out var free) || looks.Length == 0) return null;
+            return Spawn(free, wants, new List<CustomerLook> { looks[Random.Range(0, looks.Length)] });
         }
 
         // 단골은 혼자 와서 늘 마시는 메뉴 한 잔을 주문한다. 들어오면 true (ADR-0049)
@@ -636,7 +644,8 @@ namespace CafeTime.Cafe
                     bool front = party.QueueIndex == 0 && party.Arrived;
                     party.Gauge.Show(front);
                     if (!front) break;
-                    if (!PosStation.TakingOrder) party.Patience -= dt; // 주문받는 중에는 기다림 멈춤
+                    // 주문받는 중에는 기다림 멈춤. 연습 튜토리얼 손님은 떠나지 않는다 (ADR-0067)
+                    if (!PosStation.TakingOrder && !TutorialSession.Active) party.Patience -= dt;
                     party.Gauge.transform.position = party.Leader.transform.position + Vector3.up * headHeight;
                     party.Gauge.Set(party.Patience / party.MaxPatience);
                     if (party.Patience <= 0) { Leave(party, lost: true); break; } // 주문하지 않고 떠남
@@ -662,7 +671,7 @@ namespace CafeTime.Cafe
 
                 case CustomerParty.State.Waiting:
                     party.WaitedSeconds += dt;
-                    party.Patience -= dt;
+                    if (!TutorialSession.Active) party.Patience -= dt; // 연습 튜토리얼 손님은 떠나지 않는다 (ADR-0067)
                     party.Gauge.Set(party.Patience / party.MaxPatience);
                     if (party.Patience <= 0)
                     {

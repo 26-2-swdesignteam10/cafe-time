@@ -1,0 +1,16 @@
+{
+  "name": "cafetime-ranking-server",
+  "private": true,
+  "type": "module",
+  "description": "카페타임 랭킹 서버 (Node 24 이상, DB는 Turso 또는 SQLite 파일)",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
+  }
+}

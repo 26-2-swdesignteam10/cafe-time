@@ -64,6 +64,13 @@ namespace CafeTime.Core
             IsPreview = true;
         }
 
+        // 연습 튜토리얼 (ADR-0067): DAY 1 임시 데이터. 미리보기처럼 파일에 저장하지 않고 기존 저장 파일도 건드리지 않는다
+        public static void StartTutorial()
+        {
+            Current = CreateNewData("연습");
+            IsPreview = true;
+        }
+
         static SaveData CreateNewData(string nickname)
         {
             var data = new SaveData { nickname = nickname };

@@ -114,7 +114,12 @@ namespace CafeTime.Cafe
             {
                 bool ceramic = Type == CupType.Ceramic;
                 if (IsFinished)
-                    return menu != null ? ItemIcons.ForMenu(menu, temperature) : ItemIcons.Get(ItemSprite.FailedDrink);
+                {
+                    if (menu != null) return ItemIcons.ForMenu(menu, temperature);
+                    // 알 수 없는 음료도 HOT 컵·ICE 컵이 구별되게. 아이콘 배열이 아직 갱신되지 않은 씬이면 예전 그림
+                    var failed = ItemIcons.Get(ceramic ? ItemSprite.CupCeramicFailed : ItemSprite.CupPlasticFailed);
+                    return failed != null ? failed : ItemIcons.Get(ItemSprite.FailedDrink);
+                }
                 if (IsEmpty) return ItemIcons.Get(ceramic ? ItemSprite.CupCeramic : ItemSprite.CupPlastic);
                 if (Contents.OnlyWater) return ItemIcons.Get(ceramic ? ItemSprite.CupCeramicWater : ItemSprite.CupPlasticWater);
                 return ItemIcons.Get(ceramic ? ItemSprite.CupCeramicMixing : ItemSprite.CupPlasticMixing);

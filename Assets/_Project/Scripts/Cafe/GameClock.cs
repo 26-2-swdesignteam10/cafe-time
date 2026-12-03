@@ -57,8 +57,9 @@ namespace CafeTime.Cafe
 
         void Update()
         {
-            if (IsClosed) return;
-            minutes += Delta * 60f / balance.SecondsPerGameHour;
+            // 연습 튜토리얼은 시각이 09:00 에 멈춰 있다. 손님 걸음·설거지 같은 진행(Delta)은 그대로 흐른다 (ADR-0067)
+            if (IsClosed || TutorialSession.Active) return;
+            minutes +=Delta * 60f / balance.SecondsPerGameHour;
 
             if (!IsEntryClosed && minutes >= balance.EntryCloseHour * 60f)
             {
