@@ -513,3 +513,127 @@ Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pi
 Unity 확인: Unity **6000.6.4f1**로 돌아가 세 PNG를 임포트하고 Unity가 `.meta`를 생성하도록 한다. Sprite (2D and UI), Single, PPU 128, Point (no filter), Mip Maps 끔, Alpha Is Transparency 켬을 원본과 맞추고 Pivot도 원본과 동일하게 설정한다. 이후 기존 시간대 전환 코드에 연결한 상태에서 창문 6개의 교차 페이드와 노을 끝 캐릭터 가독성을 Play로 확인한다.
 
 마무리 검증: 저장된 PNG를 다시 읽어 모두 256×160 / Format32bppArgb, 알파 차이 0픽셀, 보호 영역 차이 0픽셀을 확인했다. 낮은 전체 차이 0픽셀이며 아침·노을은 각각 마스크 내부 32,020픽셀만 바뀌었다. 원본 SHA-256 동일. `git diff --check` 통과. `bash .github/scripts/check-repo.sh` 통과 (추적 파일 2,281개). 저장소 검사는 추적 파일 기준이므로 새 PNG 세 장의 `.meta` 생성 확인을 대신하지 않는다.
+
+
+## 2026-12-07 빈티지 레트로 리디자인 (타일·가구·창문)
+
+- 도구: OpenAI 내장 `image_gen.imagegen` (파일별 개별 생성·시간대 색감 시안), PowerShell / .NET System.Drawing (최근접 규격 조정, 제한 팔레트 양자화, 연결 경계·정확한 띠 높이 정리, 반전·동일본 복사, 창문 마스크 색 치환), Python / Pillow (저장 PNG 읽기·픽셀 검증 및 메모리상의 반복 배치 검수). 생성 CLI/API는 사용하지 않았다.
+- 스타일 참조: `Assets/_Project/Art/Title/CafeInterior.png`는 색·분위기만, 기존 `StationEspresso.png`는 외곽선·3/4 시점만 참고했다. 가구는 작업 전 같은 이름의 Table, ChairLeft, Booth, BarSegment, PlanterSegment, StationPickup을 구도 참조로 읽었다. 제작 중 완성한 Table·ChairLeft·Counter는 같은 묶음의 재질 참조로 사용했다.
+- 이번 사용자의 명시 요청에 따라 기존 모던 맵의 색 대신 아래 빈티지 팔레트를 적용했다. 본 작업에서는 지정 PNG 21개와 이 기록만 썼으며 코드·씬·프리팹·.asset·.meta·docs/는 쓰지 않았다. ADR은 추가·수정하지 않았다. 작업 중 별도로 생긴 코드·docs/ 등의 변경은 건드리지 않았다.
+- 생성 원본은 `C:\Users\k9425\.codex\generated_images\01a24f2b-a6d1-7530-8be7-a09e35bbb370\`에 있다. 보고서·검수 스크립트·미리보기 파일을 저장소에 추가하지 않았다.
+- 각 파일을 생성 → 규격 조정 → 저장 → 재열기·육안 및 픽셀 검수 순서로 처리했다. 정확한 띠·경계 조건은 같은 파일을 저장한 단계에서 추가 보정했다.
+
+### 공통 프롬프트
+
+```text
+Production Unity sprites for a cozy Korean pixel art cafe game.
+Use case: style-transfer / stylized-concept. ONE vintage retro cafe asset.
+Crisp stepped pixel outlines, dark coffee #380F00 about 3–4px at final scale.
+Walnut #5D2608 #90471B #B5652B; cream #FAEAC2 #FCF0CA #F7DCA5;
+deep green #2F5D46 #3E7A5A #5E9B78; burgundy #6E1E24 #8E2E33 #B04A4A;
+brass #B8892E #E3B65A. Two or three flat shade blocks per material.
+No blur, smooth gradients, dithering, text, logos, ground shadows or extra props.
+Orthographic front-facing 3/4 top-down RPG camera, top-left light,
+horizontal front edges horizontal, not isometric diamond.
+One tile = 128px. Objects bottom-centered, four final pixels of safe padding.
+Repeat-connection edges override padding. Tiles opaque and full bleed.
+Preserve existing canvas, object direction, tabletop height and arrangement.
+```
+
+### 파일별 프롬프트·최종 규격
+
+아래 개별 지시를 공통 프롬프트에 더했다. 모든 PNG는 RGBA이다. 좌표는 왼쪽 위 원점이며 범위 끝을 포함한다.
+
+| 파일 | 크기 | 개별 프롬프트·후처리 | 알파·검수 결과 |
+|---|---|---|---|
+| Floor.png | 128×128 | Dark walnut/cherry herringbone parquet, diagonal interlocking V planks; sparse stepped grain, seamless both axes, no outside outline. 최근접 축소 후 목재 4색으로 정리, 양 방향 끝 경계 정렬. | 완전 불투명. 좌우/상하 차이 0/0픽셀. |
+| FloorKitchen.png | 128×128 | Exactly 2×2 checkerboard, 64px squares, cream #F3E3BE and dark brown #4A2A18, a few worn flecks. 3색으로 정리해 생성본의 부드러운 명암 제거. | 완전 불투명. 좌우/상하 차이 128/128픽셀은 정상적인 교대 색. 64px 칸 중심 크림/갈색/갈색/크림 검사 통과. |
+| Wall.png | 128×128 | Lower hall wall front elevation: small vertical deep-green glazed tiles with cream grout; bottom exactly22px walnut baseboard plus thin brass line; no top trim. y106~127 걸레받이, y106~107 황동. | 완전 불투명. 좌우 차이 0픽셀. 위쪽은 WallPlain 아래 경계와 동일. |
+| WallPlain.png | 128×128 | Upper hall wall: same vertical green tiles; top exactly26px walnut crown moulding; no bottom trim; horizontal seamless. 하단 타일의 16px 폭·32px 높이 패턴을 맞추고 y0~25 몰딩 정리. | 완전 불투명. 좌우 차이 0픽셀. Wall과 수직 접합 차이 0픽셀. |
+| WallKitchen.png | 128×128 | Cream horizontal subway bricks64×32, pale beige grout, staggered bond; green14px band at y40, bottom18px walnut baseboard; no top trim. 띠 y40~53, 걸레받이 y110~127로 정리. | 완전 불투명. 좌우 차이 0픽셀. |
+| WallKitchenUpper.png | 128×128 | Upper kitchen cream subway wall, top26px crown moulding exactly matching WallPlain, no green band or bottom trim; lower edge continues lower kitchen wall. 최종 몰딩26개 행을 WallPlain에서 동일 복사. | 완전 불투명. 좌우 차이 0픽셀. WallKitchen과 수직 접합 차이 0픽셀. 새 파일이며 .meta는 만들지 않음. |
+| WallTop.png | 128×128 | Top surface only of dark walnut beam, subtle sparse horizontal grain, no front face/bevel/border, seamless four edges. #5D2608 #663010 #48200C의 낮은 대비 3색. | 완전 불투명. 좌우/상하 차이 0/0픽셀. |
+| Counter.png | 128×128 | Upper exactly30px light walnut top with front-edge highlight, dark walnut vertical grooved lower panels, thin brass bands below top and near bottom; horizontal repeat; no endcaps or props. 상판 y0~29로 구간 보정. | 완전 불투명. 좌우 차이 0픽셀. |
+| Door.png | 128×128 | One single walnut entrance leaf, upper two-thirds gridded pale teal glass, one brass vertical handle on right, two identical leaves form entrance. 생성본 바깥 크림 여백을 잘라 문틀이 캔버스를 채우게 조정. | 완전 불투명. 좌우/상하 차이 36/2픽셀. 문은 별도 문짝·문틀 경계가 있는 타일이며 연속 표면처럼 양끝 색을 같게 처리하지 않음. |
+| Table.png | 256×192 | Empty square four-person walnut tabletop, black iron legs with brass collars; broad trapezoid top like original, top inside first80px. 상판을 y4~79에 맞추고 다리 구간 조정. | 투명 배경, 알파 0/255. 내용 경계 (4,4,252,188), 사방4px. |
+| ChairLeft.png | 96×128 | Right-facing bentwood cafe chair, curved loop walnut backrest on LEFT, burgundy leather seat projects RIGHT; no table or props. | 투명 배경, 알파 0/255. 내용 경계 (4,4,92,124), 사방4px. |
+| ChairRight.png | 96×128 | Exact horizontal mirror of final ChairLeft; left-facing. 별도 생성 없이 System.Drawing RotateNoneFlipX. 조명 명암도 요청대로 함께 반전됨. | 투명 배경, 사방4px. ChairLeft 좌우 반전과 전체 RGBA 차이 0픽셀. |
+| Booth.png | 336×256 | LEFT small round empty walnut table on brass pedestal; RIGHT burgundy leather booth sofa facing left, tall backrest along right edge with vertical channel tufting, walnut frame. | 투명 배경, 알파 0/255. 내용 경계 (4,4,332,252), 사방4px. |
+| Stool.png | 96×128 | Round burgundy leather cushion, brass legs and circular footrest, no backrest, same chair family. | 투명 배경, 알파 0/255. 내용 경계 (4,4,92,124), 사방4px. |
+| BarSegment.png | 128×160 | Continuous full-width walnut bar top plus thin brass band and closed vertically grooved lower apron, no legs/endcaps; original tabletop height. 상판 y4~59, 앞모서리 y60~67, 패널 y68~155. | 투명 배경, 알파 0/255. 내용 경계 (0,4,128,156). 좌우 여백0은 반복 연결, 위·아래4px. 좌우 차이 0픽셀. |
+| PlanterSegment.png | 128×128 | Top-down square segment of vertical walnut planter, two side rails, no top/bottom endcaps; broad green leaves and a few small cream/dusty-pink flowers. 상하 끝 행 정렬, 상하 반사 패턴은 사용하지 않음. | 투명 배경, 알파 0/255. 내용 경계 (4,0,124,128). 좌우4px, 상하0은 반복 연결. 상하 차이 0픽셀. |
+| StationPickup.png | 608×128 | Very wide low walnut open pickup shelf, three open bays, thin brass strip, one brass call bell on LEFT; same original composition, top empty except bell; no trays. | 투명 배경, 알파 0/255. 내용 경계 (4,4,604,124), 사방4px. |
+| WindowHall.png | 256×160 | Full-bleed walnut rectangular frame, SIX panes = THREE columns × TWO rows, small center cream pot on sill; flat daytime blue sky, simple clouds, green trees below; no outside margin. 색·재질별 제한 팔레트 정리. | 전체 불투명. 기준 창틀·화분·외부 풍경 좌표 확정. |
+| WindowHallMorning.png | 256×160 | Lighting-weather: change only sky/cloud/tree colors to vivid cyan morning #66CBE8 #A2E2EC, cream-white #FFFDF0 clouds, bright green #2E6447 #4C8E55 #80AF63 trees; all geometry fixed. 시안 색감 참고 후 기준본 마스크에서 치환. | 전체 불투명. 보호 영역 18,034픽셀 차이 0, 외부 풍경 22,926픽셀만 변경. |
+| WindowHallNoon.png | 256×160 | Exactly identical to WindowHall daytime baseline. 기준 PNG를 그대로 복사, 별도 생성 없음. | 전체 불투명. 전체 40,960픽셀 RGBA·파일 바이트 동일. |
+| WindowHallSunset.png | 256×160 | Lighting-weather: only sky/cloud/tree colors; stepped purple→mauve→pink→orange bands, cream clouds with golden lower rim, warm dark olive trees; no sun or new silhouettes. 시안 색감 참고 후 기준본 마스크에서 치환. | 전체 불투명. 보호 영역 18,034픽셀 차이 0, 외부 풍경 22,926픽셀만 변경. |
+
+### 창문 좌표·교차 페이드 검사
+
+- 창틀·창살은 3열×2행으로 네 장이 같다. 이미지 바깥 투명 여백이 없으며 네 장의 알파는 모두 255이다.
+- 기준본의 하늘 #84BED0 / #AAD5DD, 나무 #2F5D46 / #3E7A5A / #5E9B78, y111 미만의 구름 #FFF9E4만 색 치환했다. 작은 실내 화분은 x106~151, y111~159 사각형을 보호해 나무색 치환에서 제외했다.
+- 바뀔 수 있는 마스크는 22,926픽셀, 창틀·창살·화분 등을 포함하는 보호 영역은 18,034픽셀이다. 네 장에서 보호 영역의 모든 RGBA를 비교해 차이 0픽셀을 확인했다. 이동·리샘플링·새 실루엣 추가 없이 동일 좌표에서만 색을 바꿨다.
+- 아침 하늘은 두 청록색, 구름은 #FFFDF0, 외부 나무는 밝은 초록 3색이다. 기준 낮의 반사·구름·나무 모양을 유지한다.
+- 노을 하늘은 y36 미만 #8E79AA, y36~59 #B18AB5, y60~83 #D695AC, y84~107 #E8A19E, y108 이상 #F3B37F의 불연속 색 띠이다. 구름은 #F7DCA5이며 기존 구름의 아래쪽2px에만 #E3B65A 가장자리를 넣었다. 해·새 구름은 없다. 나무는 #363E35 / #4D5942 / #6B7450.
+- 실내 창틀·화분에는 시간대 색을 굽지 않았다. Global Light 설정과 교차 페이드 코드는 이번 작업에서 수정하지 않았다.
+
+### 검수 방법·한계
+
+- 저장 PNG를 다시 열어 21개 모두 지정 크기·RGBA·알파 0/255를 검사했다. 불투명 타일9개와 창문4개는 전체 알파255, 일반 가구6개는 사방 정확히4px, 반복 가구2개는 연결면을 제외한 방향4px이다.
+- 반복 대상의 끝 열·끝 행은 RGBA 튜플로 비교했다. Floor·WallTop 양 방향, Wall·WallPlain·WallKitchen·WallKitchenUpper·Counter·BarSegment 좌우, PlanterSegment 상하 차이0. 상·하 벽 접합 및 두 윗벽 몰딩26개 행도 차이0이다.
+- FloorKitchen은 반대편 경계가 같은 색이어야 하는 패턴이 아니다. 같은 열/행의 맞은편 경계 차이128은 정확한 2×2 체커보드에 필요한 교대 관계이며, 모서리·64px 칸 중심·3×3 반복 배치를 함께 확인했다. 반대편 경계를 64px 위상 이동하여 비교하면 좌우/상하 차이가 모두 0픽셀이다. 한 타일에 두 칸씩 있으므로 다음 타일에서도 64px 간격 색 교대가 지속된다.
+- 전체 파일은 최종 크기에서 육안으로 열어 구도·방향·여백·벨·빈 상판·단계식 노을을 확인했다. 바닥 반복 미리보기는 메모리에서만 만들었다. 헤링본·화분은 의도된 규칙 패턴이므로 넓은 영역에서 반복감은 남는다.
+- ChairRight 정확한 좌우 반전, 기준/낮 창문 전체 동일, 아침/노을 보호 영역 동일 검사는 모두 통과했다.
+- Unity에서 실제 배치·앉는 위치·광원·교차 페이드·출입문 두 장 조합은 실행하지 않았다. 이미지 색·경계 검사가 Unity의 최종 화면 검증을 대신하지 않는다.
+
+Unity 확인 순서:
+
+1. Unity **6000.6.4f1**로 돌아가 PNG 재임포트를 기다린다. 새 WallKitchenUpper.png의 .meta는 Unity가 생성하게 한다.
+2. 새 윗벽은 Sprite (2D and UI), Single, PPU128, Point(no filter), Mip Maps 끔, 가운데 Pivot을 확인한다. 기존 PNG의 .meta는 그대로 보존했다.
+3. 새 주방 윗벽의 타일 에셋 생성·씬 연결은 이 작업에 포함하지 않았다. 연결한 뒤 홀/주방 벽 두 줄의 접합, 가구 크기·착석, 바·화분 연결, 문 두 짝, 네 시간대 창틀 교차 페이드를 Play에서 확인한다.
+
+마무리 검사: PNG 전용 검수 전체 통과, `git diff --check -- Assets/_Project/Art/Sprites/Cafe/Generation.md` 통과. `bash .github/scripts/check-repo.sh`는 약 10분 동안 완료 결과나 오류를 반환하지 않아 Ctrl+C로 종료했다(종료 코드 1은 중단 결과). 공통 저장소 검사는 통과로 기록하지 않으며 재실행이 필요하다. 새 WallKitchenUpper.png의 .meta 생성과 실제 Unity 배치는 별도 에디터 확인 항목이다.
+
+## 2026-12-07 빈티지 레트로 2차 (바닥 밝기·기기·진열대·퇴식구)
+
+- 도구: OpenAI 내장 `image_gen.imagegen` (파일별 편집), PowerShell/.NET System.Drawing (원본 좌표·알파 보존, 최근접 크기 조정, 제한 팔레트 정리), Python/Pillow (읽기 전용 픽셀 검수).
+- 스타일 참조: 1차 `Table.png`, `Counter.png`, `Booth.png`, `StationPickup.png`, `BarSegment.png`의 재질·외곽선·명암. 기기별 원본은 물건·소품·구도·실루엣 참조다. 생성 호출에는 해당 원본과 Table·Counter를 직접 전달했다.
+- 공통 프롬프트: Production Unity sprite for cozy Korean pixel art cafe. Style-transfer; preserve target silhouette, component layout, bottom-center anchor and original canvas. Orthographic 3/4 top-down RPG, top-left light. Dark coffee #380F00 stepped 3–4px outlines; 2–3 flat shade blocks; walnut #5D2608 #90471B #B5652B, cream #FAEAC2 #FCF0CA #F7DCA5, green #2F5D46 #3E7A5A #5E9B78, brass #B8892E #E3B65A, burgundy #6E1E24 #8E2E33 #B04A4A. No blur, gradients, dithering, text, numerals, logos, scenery or extra props. Transparent background except floor.
+- 파일별 생성 후 규격 정리·저장·재열기 검수를 마친 뒤 다음 파일을 작업한다. 코드·씬·프리팹·.asset·.meta·docs/·Outlines/는 수정하지 않는다. 기존 동시 작업 변경도 보존한다.
+
+| 파일 | 크기 | 개별 프롬프트·처리 | 저장본 검수 |
+|---|---|---|---|
+| Floor.png | 128×128 | Change ONLY colors one tone lighter, bright honey caramel walnut #B5652B #C77B3C #D9965A, grain #9A5422; preserve every original herringbone/joint/grain coordinate, reduce contrast. 생성 시안의 색감만 참고해 원본 4색을 #380F00→#9A5422, #5D2608→#B5652B, #90471B→#C77B3C, #B5652B→#D9965A로 일대일 치환했다. | RGBA, 전체 알파255, 여백0. 원본 무늬의 4개 색 영역 좌표 보존. 좌우·상하 경계 RGBA 차이 각각0픽셀. 밝은 바닥과 진한 가구 구분 육안 확인. |
+| StationEspresso.png | 256×192 | LEFT grinder with bean hopper; RIGHT cream/brass two-group espresso machine, steam wands, blank pressure gauge, two cups; deep green recess; same walnut two-door base. | RGBA, 알파0/255, 여백 좌/상/우/하 4/2/4/2px. 원본 알파≥128 실루엣 차이0픽셀. 그라인더·그룹헤드2·스팀봉·압력계·컵 육안 확인. |
+| StationDrinkBar.png | 160×192 | Preserve three syrup pump bottles upper left, one blank milk carton upper right, low scale lower left, two short jars lower right; walnut cabinet, brass handle, cream/green enamel. | RGBA, 알파0/255, 여백12/4/12/4px. 원본 알파≥128 실루엣 차이0. 소품 개수·배치와 글자 없음 육안 확인. |
+| StationShakeBar.png | 160×192 | Preserve left blender and three fruit bottles on right, low two-door cabinet; green motor/handles, cream glass highlights, walnut doors, brass details. | RGBA, 알파0/255, 여백3/40/3/1px. 원본 알파≥128 실루엣 차이0. 낮은 본체·소품 위치 유지 육안 확인. 원본 크기 유지 요청에 따라 아래 여백1px 보존. |
+| StationIceMaker.png | 128×192 | Same tall ice maker: cream beveled top, green control band and lower vents, brass window frame/feet, upper glass bin with pale blue ice cubes. 얼음 식별용 #EFF8FA/#D9EEF7/#9BC9E0만 보조색으로 허용. 생성본의 반투명 갈색 후광은 제거했다. | RGBA, 알파0/255, 여백10/4/10/3px. 원본 알파≥128 실루엣 차이0. 얼음창·하단 환기구6개·크림 법랑 육안 확인. |
+| StationWater.png | 128×192 | Same two-tap dispenser; cream upper body, three indicator dots, green recessed bay/pedestal, brass twin taps, cream/brass drip tray. | RGBA, 알파0/255, 여백6/4/6/4px. 원본 알파≥128 실루엣 차이0. 수도꼭지 2개·물받이 위치 유지, 글자 없음 육안 확인. |
+| StationCupShelf.png | 128×192 | Tall narrow three-level walnut cup shelf, brass lips; top two stacks of small cream mugs, middle two stacks of larger mugs, bottom two stacks of pale teal plastic cups; preserve elevations. | RGBA, 알파0/255, 여백22/5/22/5px. 원본 알파≥128 실루엣 차이0. 선반3단·각 단 좌우 컵 묶음 유지 육안 확인. |
+| StationDessertCase.png | 128×128 | Same two-level glass case, one cream cake slice with orange garnish above and three golden cookies below; walnut frame/base, thin brass trim, pale teal glass and hard cream reflections. | RGBA, 알파0/255, 여백13/11/13/8px. 원본 알파≥128 실루엣 차이0. 케이크·쿠키3개·유리2단 유지 육안 확인. |
+| StationDishwash.png | 192×192 | Preserve left basin/gooseneck faucet/lever, right rack with three inverted cream cups, low wide two-door cabinet; cream enamel sink, brass taps/rack/handles, walnut doors. | RGBA, 알파0/255, 여백4/35/4/3px. 원본 알파≥128 실루엣 차이0. 싱크·수도꼭지·컵3개·받침장 구성 육안 확인. |
+| StationPos.png | 160×128 | Same left blank monitor on short pedestal, separate narrow right payment terminal; cream enamel casing, brass inner bezel and blank keys, dark green screens/terminal. No cash drawer, text, numerals or logos. 생성본 화면 중심의 투명 부분은 불투명 짙은 초록으로 채웠다. | RGBA, 알파0/255, 여백5/25/5/6px. 원본 알파≥128 실루엣 차이0. 모니터·별도 단말기·무인쇄 키 육안 확인. |
+| StationTowel.png | 128×128 | Same left rail with two posts/feet and folded cream towel, separate green spray bottle on right with cream trigger; brass fittings and walnut feet. | RGBA, 알파0/255, 여백3/46/5/4px. 원본 알파≥128 실루엣 차이0. 행주·거치대·분무기 구성 육안 확인. |
+| StationTrayReturn.png | 128×448 | Long narrow dark walnut tray-return counter with brass rim/apron band, four empty shallow inset positions at y84/164/244/324, same lower apron/two feet. 생성본 첫 칸을 기준으로 86×64px 블록(x22,y52)을 y52/132/212/292로 정렬했다. | RGBA, 알파0/255, 여백9/9/9/5px. 원본 알파≥128 실루엣 차이0. 빈 칸4개·세로 상판·황동 띠·아래 받침 육안 확인. |
+| StationTrayReturn1.png | 128×448 | Same new counter, only front slot y324 filled: coffee-stained handled mug left, pale plastic drink cup right, diagonal burgundy straw, crumpled cream napkin. 생성 시안은 재질·색 참고로 사용하고, 원본 빈 카운터와 상태1의 차분 마스크를 같은 좌표에서 제한 팔레트로 치환해 완성 카운터에 합성했다. | RGBA, 알파0/255, 여백9/9/9/5px. 빈 상태와 전체 알파 차이0픽셀. 앞쪽1칸 내용·배치 유지 육안 확인. |
+| StationTrayReturn2.png | 128×448 | State1 plus next slot y244: cream plate/crumbs/fork left, coffee-stained mug right, crumpled napkin upper-left. Same new counter and original coordinates; 생성 시안의 재질을 참고해 원본 상태2 차분 마스크를 제한 팔레트로 합성. | RGBA, 알파0/255, 여백9/9/9/5px. 빈 상태와 전체 알파 차이0픽셀. 앞쪽2칸·내용 순서 유지 육안 확인. |
+| StationTrayReturn3.png | 128×448 | State2 plus slot y164: two pale plastic cups, diagonal burgundy straw behind left cup, brown tea bag and cream hanging tag at right; top y84 empty. 생성 시안은 색·재질 참고, 원본 상태3 차분 마스크를 같은 좌표에 제한 팔레트로 합성. | RGBA, 알파0/255, 여백9/9/9/5px. 빈 상태와 전체 알파 차이0픽셀. 앞쪽3칸·컵2개·빨대·티백 유지 육안 확인. |
+| StationTrayReturn4.png | 128×448 | State3 plus top slot y84: coffee-stained cream mug left, crumb plate/fork right, diagonal burgundy straw upper-right. All four slots full, original sequence preserved. 생성 시안은 재질 참고, 원본 상태4 차분 마스크를 같은 좌표에 제한 팔레트로 합성. | RGBA, 알파0/255, 여백9/9/9/5px. 빈 상태 대비 1~4의 전체 알파 차이 각각0/0/0/0픽셀. 4칸 내용 순서 육안 확인. |
+| BreadShelf.png | 336×640 | Preserve two columns/four empty shallow compartments, dark walnut frame/center post and brass trim, cream backs and light walnut floor. Eight placement rectangles x30/178, top-left y88/230/372/514, each128×64, must be flat opaque #C77B3C. 생성본 첫 칸140×142(x24,y36)을 원본 간격 x24/172,y36/178/320/462로 정렬하고, 구조 프레임을 진한 호두나무로 정리했다. | RGBA, 알파0/255, 사방 정확히4px, 하단 중앙. 왼쪽 아래 기준 x30/178,y488/346/204/62의 8영역 모두 알파255·단색 #C77B3C·픽셀 내용 완전 일치. 빈 칸8개·크림 뒤판·음식/글자 없음 육안 확인. |
+
+### 2차 최종 검수
+
+- 지정 PNG 19장을 저장본에서 다시 열어 크기·RGBA·알파를 검사했다. Floor는 전체 알파255이며 나머지18장은 알파0/255만 사용한다. 투명 픽셀 RGB는0이다.
+- 기기10종은 생성본을 원본의 알파≥128 경계에 최근접 정렬하고 그 마스크로 저장했다. 각 파일에서 이 마스크와 최종 알파의 차이는0픽셀이다. 원본의 흐린 가장자리만 이진화했으며 원본 전체 크기·하단 기준·소품 구성을 유지했다. 여백 수치는 표의 좌/상/우/하 순서다.
+- Floor의 좌우128픽셀·상하128픽셀 RGBA 비교는 각각 차이0. 원본4색의 영역을 일대일 치환했으므로 무늬·결·이음매 좌표는 변하지 않았다. 가장 어두운 결도 #9A5422로 밝게 조정했다.
+- 퇴식구는 다섯 장 모두128×448, 동일한 여백9/9/9/5px. 빈 상태의 알파와 상태1~4의 차이가 각각0픽셀이다. 차분 검사에서 채워진 칸 중심은 상태0 [], 상태1 [324], 상태2 [244,324], 상태3 [164,244,324], 상태4 [84,164,244,324]로 일치한다. 원본 차분 마스크를 이동 없이 합성해 쟁반·잔·접시·컵·냅킨·티백의 순서를 유지했다.
+- BreadShelf의 왼쪽 아래 기준 x30/178,y488/346/204/62, 각128×64의 여덟 영역을 직접 잘라 비교했다. 모두 알파255, 단색 RGBA(199,123,60,255), 영역 간 모든 픽셀 내용 일치. 사방4px·하단 중앙 배치도 통과했다.
+- 펜던트 두 장96×224, 갓·소켓·전구66×68, 여백15/0/15/10px. 전체 알파 차이0, RGB 변경은 갓 안쪽·전구의 [24,73)×[196,212)로 한정된다. 전구 중심은 캔버스 바닥에서19px. 상세 프롬프트·검수는 `Decor/Generation.md`의 같은 날짜 절에 있다.
+- 19장 모두 최종 크기에서 직접 열어 재질·물건 식별·빈 칸·소품 순서·점등을 육안 확인했다. 별도 보고서·검수 스크립트·미리보기를 저장소에 만들지 않았다. 생성 원본은 `C:\Users\k9425\.codex\generated_images\01a24f6e-fcd3-7a21-9a18-03c7a55a17ca\`에 남겨 두었다.
+- `bash .github/scripts/check-repo.sh`: 통과(파일3161개), 종료 코드0. Generation.md의 `git diff --check`도 통과했다. 코드·씬·프리팹·.asset·.meta·docs/·Outlines/는 이 작업에서 수정하지 않았고, 기존 동시 작업 변경은 보존했다. ADR 추가·변경 없음. 커밋·push 없음.
+
+Unity 확인 순서:
+
+1. Unity6000.6.4f1로 돌아가 변경 PNG의 재임포트를 기다린다. 파일 이름과 기존 .meta를 유지했으므로 GUID도 유지된다.
+2. Cafe 씬에서 바닥과 가구의 밝기 구분, 기기 실루엣·소품, 퇴식구5상태의 공용 강조선, 빵8칸 배치를 확인한다. Outlines는 기존 빌더가 다시 만들게 한다.
+3. 펜던트의 확대 크기·상단 줄·하단 위치와 Off/On 전환 시 움직임 없음·실제 광원과의 정렬을 확인한다. Unity Play·실제 조명 검증은 실행하지 않았다.

@@ -27,7 +27,7 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0013](0013-business-loop-structure.md) | 영업 루프 구조와 임시 제조실 | 제안 |
 | [0014](0014-device-stations-and-item-model.md) | 기기 화면, 물건 모델, 레시피 판정 구조 | 제안 |
 | [0015](0015-espresso-shot-integration.md) | 에스프레소 머신은 팀원의 EspressoShot 구현으로 통합한다 | 제안 |
-| [0016](0016-cafe-map-layout-and-modern-style.md) | 카페 맵을 주방 축소 배치와 모던 스타일로 바꾼다 | 제안 |
+| [0016](0016-cafe-map-layout-and-modern-style.md) | 카페 맵을 주방 축소 배치와 모던 스타일로 바꾼다 | 대체됨 (ADR-0070 스타일 부분) |
 | [0017](0017-order-list-modal-and-recipe-book.md) | 상단 주문표를 주문 내역 버튼·모달로 바꾸고 레시피북을 둔다 | 대체됨 (ADR-0018 픽업대 배정 부분, ADR-0019 레시피 카드 배치 부분) |
 | [0018](0018-pickup-trays-per-order.md) | 픽업대는 주문마다 트레이를 두고 서빙 버튼으로 내보낸다 | 대체됨 (ADR-0030 베이커리 부분, ADR-0040 서빙 버튼 부분) |
 | [0019](0019-recipe-toggle-scoop-return-station-headers.md) | 레시피북 온도 선택, 빈 스쿱 자동 반납, 기기 창 제목·안내 문구 제거 | 승인 |
@@ -81,3 +81,4 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0067](0067-guidebook-and-practice-tutorial.md) | 게임 설명을 넘겨 보는 가이드북으로 바꾸고, 저장하지 않는 연습 튜토리얼을 둔다 | 제안 |
 | [0068](0068-ranking-server.md) | 랭킹은 직접 만든 Node 서버에 엔딩 최종 수익을 기기별 최고 기록으로 올린다 | 제안 |
 | [0069](0069-ranking-server-deploy.md) | 랭킹 서버를 Render 무료 웹 서비스와 Turso DB 로 원격 배포한다 | 승인 |
+| [0070](0070-cafe-map-vintage-retro.md) | 카페 맵을 빈티지 레트로 스타일로 다시 그리고 벽 장식과 저녁 조명을 더한다 | 승인 |

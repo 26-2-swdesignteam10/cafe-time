@@ -16,6 +16,14 @@ namespace CafeTime.Cafe
         [SerializeField] Sprite noonWindow;
         [SerializeField] Sprite sunsetWindow;
 
+        [Header("실내 조명·창빛 (ADR-0070)")]
+        [SerializeField] CafeLamp[] lamps;
+        [Tooltip("이 시각 전후 blendHours 동안 조명이 서서히 켜진다")]
+        [SerializeField] float lampsOnHour = 16.5f;
+        [Tooltip("창문 아래 바닥에 떨어지는 햇빛. 노을이 짙어질수록 약해진다")]
+        [SerializeField] Light2D[] windowLights;
+        [SerializeField] float windowLightIntensity = 0.35f;
+
         [Header("조명 (색, 강도)")]
         [SerializeField] Color morningLight = Color.white;
         [SerializeField] float morningIntensity = 1f;
@@ -49,6 +57,15 @@ namespace CafeTime.Cafe
             // 두 경계는 겹치지 않으므로 노을로 넘어가기 시작하면 아래 그림은 낮
             bool late = toSunset > 0f;
             ShowWindows(late ? noonWindow : morningWindow, late ? sunsetWindow : noonWindow, late ? toSunset : toNoon);
+
+            float lampsOn = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(lampsOnHour - half, lampsOnHour + half, hour));
+            foreach (var lamp in lamps) lamp.SetOn(lampsOn);
+            float sun = windowLightIntensity * Mathf.Lerp(1f, 0.5f, toSunset) * (1f - deepen * 0.8f);
+            foreach (var light in windowLights)
+            {
+                light.color = globalLight.color;
+                light.intensity = sun;
+            }
         }
 
         void ShowWindows(Sprite under, Sprite over, float alpha)
