@@ -380,6 +380,10 @@ namespace CafeTime.EditorTools
                 return light;
             }).ToArray();
 
+            // 제빙기 창의 파란 LED 빛: 항상 은은하게 켜 둔다. 창 가운데 = 그림 왼쪽 아래에서 (52.5, 124)px (Art/Sprites/Cafe/Generation.md)
+            var iceMaker = Stations.First(s => s.sprite == "StationIceMaker");
+            PointLight(root, "제빙기 파란빛", new Vector3(iceMaker.x - 0.5f + 52.5f / 128f, iceMaker.y + 124f / 128f, 0), 1.3f, 0.45f, new Color(0.55f, 0.78f, 1f));
+
             return new DecorResult { Windows = windows, Lamps = lamps.ToArray(), WindowLights = windowLights };
         }
 

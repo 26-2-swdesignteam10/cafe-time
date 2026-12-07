@@ -637,3 +637,23 @@ Unity 확인 순서:
 1. Unity6000.6.4f1로 돌아가 변경 PNG의 재임포트를 기다린다. 파일 이름과 기존 .meta를 유지했으므로 GUID도 유지된다.
 2. Cafe 씬에서 바닥과 가구의 밝기 구분, 기기 실루엣·소품, 퇴식구5상태의 공용 강조선, 빵8칸 배치를 확인한다. Outlines는 기존 빌더가 다시 만들게 한다.
 3. 펜던트의 확대 크기·상단 줄·하단 위치와 Off/On 전환 시 움직임 없음·실제 광원과의 정렬을 확인한다. Unity Play·실제 조명 검증은 실행하지 않았다.
+
+
+## 2026-12-07 제빙기 맵 그림 교체
+
+- 도구: OpenAI 내장 `image_gen`, Python 3 / Pillow / NumPy(최근접 규격 정렬, 고정 팔레트·알파 정리, 외곽선 보강, 확대 검수).
+- 스타일 참조: 맵1차 레트로 `StationWater.png`, `StationEspresso.png`(직접 열어 계단 외곽선·명암·시점 확인), `../../UI/IceMaker/IceBin.png`(제빙기 형태·재질만 참조), `docs/ART_STYLE.md` 5장·12장.
+- 생성 원본: `C:/Users/k9425/.codex/generated_images/01a24fd5-0cc6-7c20-ae51-1b0667d5bfc5/exec-cd1f4c1b-68d5-4360-b9f0-db71d328a975.png`.
+
+| 파일 | 최종 크기 | 파일별 프롬프트·후처리·검수 |
+|---|---|---|
+| StationIceMaker.png | 128×192 | Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped #380F00 outlines3~4px, 2~3 flat shade blocks, top-left light, front-facing orthographic3/4 top-down RPG view. 왼쪽에 폭약100px 스테인리스 업소용 제빙기, #C9CDD1/#A3A9AF/#7C838A 은색 몸체와 #24262A 검정 상판·창틀. 파란 LED #5FA8FF/#9FD2FF와 흰 얼음이 든 큰 유리창, 아래 작은 파란 눈꽃 표시등 하나, 하단 가로 그릴과 짧은 검정 다리. 오른쪽 옆면 위에 폭약20px 넓은 립의 원통 컵이 납작한 고리로 걸리고, 그 안에 세운 스쿱 손잡이가 오른쪽 위로 기울어 나옴. No text, logo, buttons, display, background, ground shadow, blur, gradients, dither or noise. 생성 알파>128 실루엣을118×182 최근접 정렬해(5,5)에 배치하고 바깥쪽1px 다크커피 외곽선 보강. 11색 고정 팔레트·디더링 없음. 최종 RGBA·알파0/255·투명 RGB0, 바운딩 박스[4,124)×[4,188), 사방4px 여백·아래 가운데 기준. 저장본과4배 확대본에서 창·얼음·눈꽃1개·그릴·다리·걸이 컵·기울어진 스쿱을 육안 확인. |
+
+- **맵 창 가운데: 캔버스 왼쪽 아래 기준(x52.5,y124)px.** 파란 창·얼음 영역의 왼쪽 위 기준 경계[16,89)×[41,95), 중심(52.5,68)이다. 창 아래 눈꽃 표시등은 제외했다.
+- 관련 팝업 크기: Panel2200×1400, IceBin820×1128, ScoopSpot·ScoopSpotFront 각460×600, ScoopEmpty·ScoopIce 각320×520. 모두 RGBA, 패널은 원본 프레임·알파 유지(차이0), 나머지는 투명 배경·부분 알파 가장자리. 완전 투명 RGB0.
+- 팝업은1100×700 창의 왼쪽 위 기준 Panel→IceBin(280,40,410,564)→ScoopSpot(680,230,230,300)→Scoop(720,210,160,260)→ScoopSpotFront(680,230,230,300) 순서로 합성했다. 고리가 본체 오른쪽 가장자리에 걸리고 손잡이·얼음이 컵 위로 보이며 그릇 하단이 전면에 가려지는 것을 두 상태에서 직접 확인했다. 전면은 같은 컵 픽셀에서 분리했고 스쿱 두 장은 얼음 합성 영역 밖 픽셀 차이0·위치 이동0이다. 상세 파일별 프롬프트는 `../../UI/IceMaker/Generation.md` 같은 날짜 절에 있다.
+- 저장소 밖 scratchpad: `C:/Users/k9425/AppData/Local/Temp/cafe-ice-20261207/PreviewEmpty.png`, `PreviewIce.png`, `DetailIce.png`, `Map4x.png`(모두 같은 폴더).
+- 코드·씬·프리팹·.asset·.meta·docs/·Outlines/는 직접 수정하지 않았다. 기존 동시 작업 변경 보존, 새 ADR 없음, 커밋·push 없음. Unity6000.6.4f1에서 새 ScoopSpotFront.png 임포트와 팝업Bilinear·맵Point/PPU128/Bottom Center를 확인한다. 실제 씬 연결·Play 검증은 실행하지 않았다.
+
+- 최종 검사: `bash .github/scripts/check-repo.sh` 통과(파일3193개, 종료 코드0). `git diff --check` 통과. 파일별 크기·RGBA·투명 RGB0, 프레임·알파 보존, 스쿱 두 상태 위치, 컵 전면 원본 픽셀 일치, 맵 여백 검사를 통과했다.
+- 작업 중 `UI/IceMaker/ScoopSpotFront.png.meta`가 외부에서 생성되어 나타났다. 직접 생성·수정·삭제하지 않고 보존했다. 기존 다른 변경도 보존했다.
