@@ -101,3 +101,36 @@ Unity: 에디터에서 임포트해 .meta 자동 생성. Sprite (2D and UI), Sin
 - 검수: 모든 글자 PNG 의 한글 철자·문장부호를 눈으로 확인했다. 9-slice 테두리는 `TitlePopupsBuilder` 가 임포트 설정에 넣는다.
 
 - 저장소 검사: `git diff --check -- Assets/_Project/Art/UI/Ranking/Generation.md` 통과. `bash .github/scripts/check-repo.sh`는 8분 넘게 출력 없이 실행되어 종료했으며 통과 여부는 미확인이다. 이 공통 검사는 추적 파일 기준이므로 새 PNG의 `.meta` 생성 여부를 보장하지 않는다. `.meta`는 Unity 자동 임포트 후 확인한다.
+
+
+## 2026-12-07 랭킹 팝업 개선
+
+- 도구: OpenAI imagegen 내장 도구(이미지별 개별 생성), Pillow(정확한 크기, 팔레트 정리, 알파 이진화, Jua 고정 문구 조판 및 단순 목록 바탕), NumPy(픽셀 검증).
+- 스타일 참조: `Assets/_Project/Art/UI/Settings/Panel.png`, `Assets/_Project/Art/UI/Quit/Panel.png`, `Assets/_Project/Art/UI/Ranking/MedalGold.png`. Panel 생성에는 기존 Ranking/Panel.png도 참조했다.
+- 공통 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. Dark coffee #380F00 outlines; hard stepped edges, 2–3 shade blocks, no blur, no glow, no watermark. No text or numbers except the separately typeset panel title.
+- 원본 생성물은 내장 도구 기본 출력 위치에 보존하고 최종 PNG만 이 폴더에 저장한다. PNG는 하나씩 완성·저장한 다음 다음 파일을 생성한다. 명시된 PNG 3개 이외 기존 파일을 덮어쓰지 않는다.
+
+### 파일별 프롬프트·규격·검수
+
+| 파일 | PNG 크기 | 파일별 프롬프트 및 후처리 | 투명 배경 | 한글·육안 검수 |
+|---|---|---|---|---|
+| Panel.png | 1800×1400 | Beveled walnut frame, honey gold inset, opaque plain cream interior; compact blank wooden title plaque with small gold trophies, white flowers and green leaves, entirely inside y40–280; bare top-right close area x1640–1760/y40–160. 생성 결과의 투명 내부를 #FCF0CA 불투명 크림으로 채우고 팔레트 양자화·NEAREST 처리 및 알파 0/255 정리. Jua-Regular.ttf 112px로 “랭킹”, #FCF0CA 채움과 #380F00 6px 외곽선, 글자 마스크 이진화(안티앨리어싱 없음). 표시 1080×840(0.6배). | 외부만 투명, 내부 불투명 | “랭킹” 철자 확인, 제목과 장식 잘림 없음 |
+| PodiumFirst.png | 500×440 | Gold #E8B33A beveled cream card, tiny top-centered crown, blank upper 60%, tall walnut podium below, blank front, no medal/text/number. 250×220 중간 격자에서 NEAREST 2배 확대, 18색 정리, 크림 단색·알파 이진화. | 외부 투명, 카드·단 불투명 | 글자·숫자 없음, 왕관·높은 단 확인 |
+| PodiumSecond.png | 460×380 | Match PodiumFirst; silver #B9C3CC bevel, no crown, plain opaque light cream card, medium walnut podium, blank front. 230×190 중간 격자에서 NEAREST 2배, 크림 단색·18색 정리·알파 이진화. | 외부 투명, 카드·단 불투명 | 글자·숫자 없음, 은색·중간 단 확인 |
+| PodiumThird.png | 460×340 | Match PodiumSecond; bronze #C98A4B bevel, opaque plain cream upper card, low walnut podium below, blank front; no crown/medal/text/numbers. 230×170 중간 격자에서 NEAREST 2배, 크림 단색·18색 정리·알파 이진화. | 외부 투명, 카드·단 불투명 | 글자·숫자 없음, 동색·낮은 단 확인 |
+| EndingBarelyKept.png | 64×64 | Light lime green round badge, dark coffee stepped outline, small two-leaf sprout, no text/ribbon. 32×32 표시용, NEAREST 크기 맞춤·연두 7색 팔레트·알파 이진화. 엔딩 의미: 가까스로 지킨 꿈. | 외부 투명, 배지 불투명 | 한글 없음, 새싹 확인 |
+| EndingSettled.png | 64×64 | Match sprout badge shape; honey gold #E8B33A/#F1C97D/#C57D1F round badge, tiny cream coffee cup with right handle, dark coffee and two rising steam curls. NEAREST 크기 맞춤·7색 팔레트·알파 이진화. 엔딩 의미: 자리를 잡은 카페. | 외부 투명, 배지 불투명 | 한글 없음, 김 나는 커피잔 확인 |
+| EndingBelovedCafe.png | 64×64 | Match badge references; soft pink #F4A1B3 round badge, pale pink #FBE0DB highlight, rose shadow #DB6A86, single rose-red heart with cream shine, dark coffee outline. NEAREST 크기 맞춤·7색 팔레트·알파 이진화. 엔딩 의미: 모두가 사랑하는 카페. | 외부 투명, 배지 불투명 | 한글 없음, 하트 확인 |
+| RowBg.png | 1880×96 | Pillow 픽셀 조판: #FCF0CA 밝은 크림 바탕, #E9C98F 2px 테두리, 반경 20px 계단식 픽셀 모서리. 좌우 24px 이내에만 모서리가 있고 중앙 열은 동일. 글자 없음. | 모서리 외부 투명, 내부 불투명 | 한글 없음, 밝은 크림·얇은 테두리 확인 |
+| RowMine.png | 1880×96 | RowBg와 동일한 윤곽. #F6D9A0 연한 골드 바탕, #C57D1F 허니 골드 2px 테두리. 좌우 24px 9-slice, 글자 없음. | 모서리 외부 투명, 내부 불투명 | 한글 없음, 골드 강조 확인 |
+
+### 완료 검수 결과
+
+- 요청한 PNG 9개를 모두 저장했다. 생성 도구 출력 뒤의 후처리는 크기 맞춤, 크림 영역 불투명화, 고정 팔레트/색 수 정리, 외곽선 색 보정과 글자 조판이다. 시상대의 어두운 외곽선은 #380F00으로 정규화했다. 원본 생성 과정에서 생긴 카드 내부의 작은 투명 점과 어두운 얼룩을 제거했다.
+- 픽셀 검사 통과: 9개 모두 명시한 크기, PNG RGBA, 알파 값은 0/255만 포함(반투명 번짐 없음), 완전 투명 픽셀 RGB는 0. Panel의 콘텐츠 영역 x110–1689/y280–1289는 전부 #FCF0CA/알파 255로 동일하다. 제목 장식은 y44–275 안에 있고 X 버튼 영역에는 별도 장식을 넣지 않았다.
+- RowBg·RowMine은 x24–1855의 중앙 열이 픽셀 단위로 동일하다. 좌우·상하 대칭, 두 PNG의 알파 윤곽 완전 일치도 검사했다. PNG 기준 테두리 2px, 모서리 반경 20px, 좌우 9-slice Border 24px.
+- 육안 확인: 최종 PNG의 “랭킹” 두 글자는 Jua이며 철자가 정확하고 잘림이 없다. 나머지 8개에는 한글·숫자·닉네임이 없다. 금색 왕관과 금·은·동 카드, 높이가 다른 나무 단, 새싹·김 나는 커피잔·하트 배지, 두 목록 바탕을 각각 확인했다. 배지 안에 엔딩 이름은 넣지 않았다.
+- 기존 Generation.md의 앞 14,264바이트는 SHA-256 `5700636acf5214d81544a125a85cf9035b38559bfca5945da95f98bb202bf77a`로 작업 전과 동일함을 확인했다. 이 날짜 절만 끝에 추가했다. 다른 보고 파일은 만들지 않았다.
+- `bash .github/scripts/check-repo.sh` 통과(추적 파일 3,149개). `git diff --check -- Assets/_Project/Art/UI/Ranking/Generation.md`도 통과했다. 저장소 검사는 추적 파일 기준이므로 새 PNG 메타의 임포트 완료를 보장하지는 않는다.
+- 이 작업에서 직접 쓴 파일은 요청한 PNG 9개와 Generation.md뿐이다. 코드·씬·프리팹·.asset·.meta·docs/를 직접 수정하지 않았다. 작업 중 Unity가 새 PNG 일부의 .meta를 생성한 상태 및 별도 TitlePopupsBuilder.cs 변경이 관찰되어, 작업 전 전체 파일 해시와의 일치 검사는 통과로 기록하지 않는다. 이 외부 변경은 되돌리지 않았다. ADR 추가·변경 없음.
+- Unity 후속 확인: Unity 6000.6.4f1로 돌아가 남은 PNG도 자동 임포트한다(.meta 직접 생성 금지). Sprite (2D and UI), Single, Point (no filter), Mip Maps 끔, Alpha Is Transparency 켬, Max Size 2048을 확인한다. RowBg·RowMine은 Sprite Editor Border Left/Right 24px, Top/Bottom 0으로 사용한다. Panel은 1080×840(0.6배), 시상대는 각각 250×220 / 230×190 / 230×170, 배지는 32×32로 표시해 확인한다. 이번 작업은 에셋 제작이며 씬 연결·Play 검증은 수행하지 않았다.

@@ -222,7 +222,7 @@ namespace CafeTime.Core
 
         [Header("랭킹 서버 (SFR-069, 070, ADR-0068)")]
         [Tooltip("server/ 폴더의 랭킹 서버 주소. 다른 PC 에서 돌리면 그 PC 의 IP (예: http://192.168.0.10:3000)")]
-        [SerializeField] string rankingServerUrl = "http://localhost:3000";
+        [SerializeField] string rankingServerUrl = "https://cafetime-ranking.onrender.com"; // 내 PC 서버로 시험할 때는 http://localhost:3000 (ADR-0069)
 
         static GameBalance instance;
 

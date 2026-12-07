@@ -29,7 +29,7 @@ namespace CafeTime.Core
             }
         }
 
-        static string BaseUrl => GameBalance.Instance != null ? GameBalance.Instance.RankingServerUrl : "http://localhost:3000";
+        static string BaseUrl => GameBalance.Instance != null ? GameBalance.Instance.RankingServerUrl : "https://cafetime-ranking.onrender.com";
 
         // 시작 화면에서 미리 서버를 깨워 둔다. 랭킹 창을 열 때 기다리는 시간을 줄이려는 것이라 결과는 보지 않는다
         public static void WakeUp()
