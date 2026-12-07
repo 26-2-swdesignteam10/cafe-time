@@ -402,16 +402,20 @@ namespace CafeTime.EditorTools
         public static IceMakerScreen BuildIceMaker(Transform canvas)
         {
             const string F = "IceMaker";
-            // 좌표는 Art/UI/IceMaker/Generation.md "배치 (2026-11-12)" 표 (창 1100x700 왼쪽 위 기준)
-            // 제빙기와 스쿱 트레이는 작업대 윗면(창 y 448~494)에 선다. 얼음 수·제빙 속도·스쿱 글자는 표시하지 않는다 (2026-11-12 사용자 요청)
+            // 좌표는 Art/UI/IceMaker/Generation.md "2026-12-07 스테인리스 제빙기 + 걸이 스쿱 컵" (창 1100x700 왼쪽 위 기준)
+            // 제빙기는 가운데 작업대 윗면(창 y 600)에 서고, 스쿱 컵은 제빙기 오른쪽 옆면에 걸린다. 얼음 수·제빙 속도·스쿱 글자는 표시하지 않는다 (2026-11-12 사용자 요청)
             var popup = Screen<IceMakerScreen>(canvas, F, "IceMakerScreen", 1100, 700, out var window);
             var so = new SerializedObject(popup);
-            Set(so, "bin", Zone(window, "IceBin", 90, 46, 500, 443, S(F, "IceBin"), Cream));
+            Set(so, "bin", Zone(window, "IceBin", 280, 40, 410, 564, S(F, "IceBin"), Cream));
 
-            // 스쿱 자리: 아래쪽에 트레이가 그려진 3:2 그림. 스쿱은 가운데에 놓여 트레이 안에 담긴 것처럼 보인다
-            var spot = Zone(window, "ScoopSpot", 660, 264, 340, 227, S(F, "ScoopSpot"), Cream);
+            // 스쿱 자리: 컵 뒤쪽+고리 그림 위에 세운 스쿱, 그 위에 컵 앞면을 덮어 스쿱이 컵에 꽂힌 것처럼 보인다
+            var spot = Zone(window, "ScoopSpot", 680, 230, 230, 300, S(F, "ScoopSpot"), Cream);
             Set(so, "scoopSpot", spot);
-            Set(so, "scoop", Draggable(spot.transform, "Scoop", S(F, "ScoopEmpty"), 240, 156));
+            var scoop = Draggable(spot.transform, "Scoop", S(F, "ScoopEmpty"), 160, 260);
+            ((RectTransform)scoop.transform).anchoredPosition = new Vector2(5, 40); // 창 x 720~880, y 210~470
+            Set(so, "scoop", scoop);
+            var front = TopLeft("ScoopSpotFront", spot.transform, 0, 0, 230, 300);
+            AddImage(front, S(F, "ScoopSpotFront"), Color.clear); // 끌기·놓기를 막지 않게 레이캐스트 끔
             Set(so, "scoopEmpty", S(F, "ScoopEmpty"));
             Set(so, "scoopIce", S(F, "ScoopIce"));
             so.ApplyModifiedPropertiesWithoutUndo();
