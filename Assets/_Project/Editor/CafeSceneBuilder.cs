@@ -25,6 +25,7 @@ namespace CafeTime.EditorTools
     {
         const string ScenePath = "Assets/_Project/Scenes/Cafe.unity";
         const string MapArtDir = "Assets/_Project/Art/Sprites/Cafe";
+        const string DecorArtDir = MapArtDir + "/Decor"; // 빈티지 레트로 벽 장식·조명 (ADR-0070)
         const string OutlineDir = "Assets/_Project/Art/Sprites/Cafe/Outlines";
         const string PlayerArtDir = "Assets/_Project/Art/Sprites/Player";
         const string CustomerArtDir = "Assets/_Project/Art/Sprites/Customers";
@@ -131,8 +132,9 @@ namespace CafeTime.EditorTools
             if (!ConfirmOverwrite(ScenePath, "Cafe 씬")) return;
 
             GameBalanceAssetBuilder.CreateOrUpdate();
-            PrepareWorldSprites(MapArtDir, new[] { "Floor", "FloorKitchen", "Wall", "WallPlain", "WallKitchen", "WallTop", "Counter", "Door", "WorkDone", "WorkBubble", "CleanRequest" });
+            PrepareWorldSprites(MapArtDir, new[] { "Floor", "FloorKitchen", "Wall", "WallPlain", "WallKitchen", "WallKitchenUpper", "WallTop", "Counter", "Door", "WorkDone", "WorkBubble", "CleanRequest" });
             PrepareWorldSprites($"{MapArtDir}/Bakery", null); // 진열대 위 작은 빵 (ADR-0034)
+            PrepareWorldSprites(DecorArtDir, null); // 벽 장식·조명·덩굴 (ADR-0070)
             PrepareWorldSprites(PlayerArtDir, null);
             PrepareWorldSprites(CustomerArtDir, null);
             PrepareWorldSprites(StaffArtDir, null); // 알바생 (ADR-0057)
@@ -149,8 +151,8 @@ namespace CafeTime.EditorTools
 
             var walls = BuildMap();
             var tables = BuildSeating();
-            var windows = BuildDecor();
-            BuildDaylight(globalLight, windows);
+            var decor = BuildDecor();
+            BuildDaylight(globalLight, decor);
             var managers = BuildManagers(tables);
             AudioManagerBuilder.AddToScene(AudioManagerBuilder.CafeBgm); // BGM·효과음 (ADR-0054)
             var ui = CafeUiBuilder.Build(managers);
@@ -204,6 +206,7 @@ namespace CafeTime.EditorTools
             var wall = LoadTile("Wall");
             var wallPlain = LoadTile("WallPlain");
             var wallKitchen = LoadTile("WallKitchen");
+            var wallKitchenUpper = LoadTile("WallKitchenUpper"); // 주방 뒷벽 위 줄 (ADR-0070)
             var wallTop = LoadTile("WallTop");
             var counter = LoadTile("Counter");
             var door = LoadTile("Door");
@@ -233,7 +236,7 @@ namespace CafeTime.EditorTools
                     wallTiles.Add(frontCounter ? counter
                         : y == 0 && (x == 1 || x == 2) ? door
                         : !facade ? wallTop
-                        : y == MapHeight - 1 ? wallPlain
+                        : y == MapHeight - 1 ? (x < KitchenRightX ? wallKitchenUpper : wallPlain)
                         : x < KitchenRightX ? wallKitchen : wall);
                 }
                 if (!border && !partition)
@@ -318,12 +321,21 @@ namespace CafeTime.EditorTools
         }
 
         // 가구 (ADR-0016, 0031): 빵 진열대는 손님 픽업 위치이며 플레이어 상호작용은 없다. 창문, 화분 칸막이, 창가 바, 스툴, 부스 (퇴식구 받침대는 2026-11-12 퇴식구 그림에 합침)
-        static GameObject[] BuildDecor()
+        // 빈티지 레트로 장식 (ADR-0070): 홀 뒷벽은 창문 4개 사이에 포스터·칠판·시계·액자, 양 끝 벽등. 창가 바와 부스 위 펜던트 조명, 벽 위 덩굴, 주방 벽 선반
+        static readonly float[] WindowXs = { 12.6f, 16f, 20f, 23.4f };
+        const float WallDecorY = 13.15f; // 뒷벽 장식 아래끝 (창문은 13.4)
+
+        struct DecorResult
+        {
+            public GameObject[] Windows;
+            public CafeLamp[] Lamps;
+            public Light2D[] WindowLights;
+        }
+
+        static DecorResult BuildDecor()
         {
             var root = new GameObject("Decor").transform;
-            var windows = new GameObject[6];
-            for (int i = 0; i < windows.Length; i++)
-                windows[i] = Window(root, 12.75f + i * 2.1f, 13.4f);
+            var windows = WindowXs.Select(x => Window(root, x, 13.4f)).ToArray();
             BreadShelf("빵 진열대 왼쪽", root, 4.3f);
             BreadShelf("빵 진열대 오른쪽", root, 7.7f);
             foreach (float y in new[] { 1f, 2f, 4.4f, 5f, 6f, 7f }) // 사이 y3~4.4 는 좌석으로 가는 통로
@@ -332,9 +344,91 @@ namespace CafeTime.EditorTools
                 Decor("창가 바", root, "BarSegment", x + 0.5f, 12, Vector2.one);
             for (int i = 0; i < 10; i++)
                 Decor($"스툴 {i + 1}", root, "Stool", 11.8f + i * 1.03f, 11.1f, new Vector2(0.6f, 0.6f));
-            foreach (float y in new[] { 2f, 4.6f, 7.2f, 9.8f })
+            var boothYs = new[] { 2f, 4.6f, 7.2f, 9.8f };
+            foreach (float y in boothYs)
                 Decor("부스", root, "Booth", 23.6f, y, new Vector2(2.56f, 1.6f));
-            return windows;
+
+            // 벽에 붙은 장식: 캐릭터가 닿지 않는 뒷벽이라 충돌 없음, 창문(-1)과 같은 줄
+            var wall = new GameObject("Wall Decor").transform;
+            wall.SetParent(root, false);
+            WallArt(wall, "포스터", "PosterCoffee", 14.3f, WallDecorY, -1);
+            WallArt(wall, "칠판 메뉴", "Chalkboard", 18f, WallDecorY - 0.1f, -1);
+            WallArt(wall, "식물 액자", "FrameBotanical", 21.7f, WallDecorY, -1);
+            WallArt(wall, "벽시계", "WallClock", 21.7f, 14.2f, -1);
+            WallArt(wall, "주방 선반 왼쪽", "KitchenShelf", 2.6f, 14f, -1);
+            WallArt(wall, "주방 선반 오른쪽", "KitchenShelf", 7.4f, 14f, -1);
+            // 덩굴: 몰딩에서 늘어짐. 칠판·시계는 가리지 않게 창문 위에만
+            foreach (float x in new[] { 12.6f, 15.8f, 20.2f, 23.6f, 1.6f, 8.4f })
+                WallArt(wall, "덩굴", "VineTop", x, 14.3f, 1);
+            WallArt(wall, "칸막이 덩굴", "VineHang", 10.5f, 10.4f, 3);
+
+            // 조명: 벽등 2개(뒷벽 양 끝), 창가 바 위 펜던트 4개, 부스 위 펜던트 4개
+            var lamps = new List<CafeLamp>();
+            var lampRoot = new GameObject("Lamps").transform;
+            lampRoot.SetParent(root, false);
+            foreach (float x in new[] { 11.3f, 24.7f })
+                lamps.Add(Lamp(lampRoot, "벽등", "WallSconce", x, 13.6f, -1, new Vector2(0, 0.55f), 1.6f, 0.5f));
+            foreach (float x in WindowXs)
+                lamps.Add(Lamp(lampRoot, "창가 펜던트", "PendantLamp", x, 13.2f, 6, new Vector2(0, 0.15f), 3.6f, 0.7f));
+            foreach (float y in boothYs)
+                lamps.Add(Lamp(lampRoot, "부스 펜던트", "PendantLamp", 22.95f, y + 1.15f, 6, new Vector2(0, 0.15f), 3.3f, 0.65f));
+
+            // 낮 동안 창문 아래 바닥에 떨어지는 햇빛
+            var windowLights = WindowXs.Select(x =>
+            {
+                var light = PointLight(root, "창빛", new Vector3(x, 11.4f, 0), 3.2f, 0.35f, new Color(1f, 0.95f, 0.82f));
+                return light;
+            }).ToArray();
+
+            return new DecorResult { Windows = windows, Lamps = lamps.ToArray(), WindowLights = windowLights };
+        }
+
+        static void WallArt(Transform parent, string name, string sprite, float x, float y, int order)
+        {
+            var go = WorldObject(name, parent, LoadSprite($"{DecorArtDir}/{sprite}.png"), x, y, Vector2.zero);
+            go.GetComponent<SpriteRenderer>().sortingOrder = order;
+        }
+
+        // 조명: 꺼진 그림으로 시작, 빛은 그림 기준점(아래쪽 가운데)에서 glowOffset 만큼 떨어진 곳
+        static CafeLamp Lamp(Transform parent, string name, string sprite, float x, float y, int order,
+            Vector2 glowOffset, float radius, float intensity)
+        {
+            var go = WorldObject(name, parent, LoadSprite($"{DecorArtDir}/{sprite}Off.png"), x, y, Vector2.zero);
+            var sr = go.GetComponent<SpriteRenderer>();
+            sr.sortingOrder = order;
+            var glow = PointLight(go.transform, "Glow", new Vector3(x + glowOffset.x, y + glowOffset.y, 0), radius, 0f, new Color(1f, 0.78f, 0.45f));
+            glow.enabled = false;
+            var lamp = go.AddComponent<CafeLamp>();
+            var so = new SerializedObject(lamp);
+            Set(so, "lampRenderer", sr);
+            Set(so, "offSprite", LoadSprite($"{DecorArtDir}/{sprite}Off.png"));
+            Set(so, "onSprite", LoadSprite($"{DecorArtDir}/{sprite}On.png"));
+            Set(so, "glow", glow);
+            so.FindProperty("onIntensity").floatValue = intensity;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return lamp;
+        }
+
+        static Light2D PointLight(Transform parent, string name, Vector3 position, float radius, float intensity, Color color)
+        {
+            var light = new GameObject(name).AddComponent<Light2D>();
+            light.transform.SetParent(parent, false);
+            light.transform.position = position;
+            light.lightType = Light2D.LightType.Point;
+            light.pointLightInnerRadius = radius * 0.2f;
+            light.pointLightOuterRadius = radius;
+            light.intensity = intensity;
+            light.color = color;
+            // 모든 정렬 레이어(바닥·벽·캐릭터)를 밝힌다
+            var so = new SerializedObject(light);
+            var layers = so.FindProperty("m_ApplyToSortingLayers");
+            if (layers != null)
+            {
+                layers.arraySize = SortingLayer.layers.Length;
+                for (int i = 0; i < SortingLayer.layers.Length; i++) layers.GetArrayElementAtIndex(i).intValue = SortingLayer.layers[i].id;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return light;
         }
 
         // 창문: 아래 그림 + 교차 페이드용 위 그림 (DaylightCycle). 둘을 묶어 캐릭터보다 항상 뒤
@@ -350,8 +444,9 @@ namespace CafeTime.EditorTools
         }
 
         // 시간대 연출: 조명 색·창밖 하늘 (2026-11-19). 색 값은 docs/ART_STYLE.md "시간대 조명"
-        static void BuildDaylight(Light2D globalLight, GameObject[] windows)
+        static void BuildDaylight(Light2D globalLight, DecorResult decor)
         {
+            var windows = decor.Windows;
             var so = new SerializedObject(new GameObject("Daylight").AddComponent<DaylightCycle>());
             Set(so, "globalLight", globalLight);
             SetArray(so, "windowBase", windows.Select(w => (Object)w.GetComponent<SpriteRenderer>()).ToArray());
@@ -359,6 +454,8 @@ namespace CafeTime.EditorTools
             Set(so, "morningWindow", LoadSprite($"{MapArtDir}/WindowHallMorning.png"));
             Set(so, "noonWindow", LoadSprite($"{MapArtDir}/WindowHallNoon.png"));
             Set(so, "sunsetWindow", LoadSprite($"{MapArtDir}/WindowHallSunset.png"));
+            SetArray(so, "lamps", decor.Lamps.Cast<Object>().ToArray());
+            SetArray(so, "windowLights", decor.WindowLights.Cast<Object>().ToArray());
             foreach (var (field, hex, intensity) in DaylightColors)
             {
                 ColorUtility.TryParseHtmlString(hex, out var color);
