@@ -273,10 +273,11 @@ namespace CafeTime.EditorTools
             t.paragraphSpacing = 10;
         }
 
-        // 랭킹 1080x840 (SFR-070, ADR-0068). Panel.png 제목 장식은 y ~240까지, 안쪽 종이 x 45~1035, y ~790
-        // 머리줄 → 상위 기록 스크롤 목록(48px 줄 7개 보임) → 내 기록 줄 → 닫기 버튼
-        const float RowX = 60, RowW = 940, RowH = 48, ListY = 285, ListH = 336;
-        const float ColRank = 60, ColName = 120, ColProfit = 650, ColEnding = 680; // 줄 안의 x
+        // 랭킹 1080x840 (SFR-070, ADR-0068). Panel.png 제목 배지는 y ~170까지, 오른쪽 위 X, 안쪽 종이 x 45~1035, y ~790
+        // 시상대(2·1·3위 카드) → 머리줄 → 4위부터 스크롤 목록(44px 줄 5개 보임) → 내 기록
+        const float RowX = 70, RowW = 940, RowH = 44, ListY = 452, ListH = 220;
+        const float ColRank = 50, ColName = 100, ColProfit = 620, ColEnding = 650; // 줄 안의 x
+        const float PodiumBottom = 410;
 
         static void PopulateRanking(GameObject root)
         {
@@ -289,20 +290,27 @@ namespace CafeTime.EditorTools
             var so = new SerializedObject(root.GetComponent<Popup>());
             var board = window.gameObject.AddComponent<RankingBoard>();
             var bo = new SerializedObject(board);
+            Set(so, "closeButton", AddButton(TopLeft("CloseButton", window, 988, 28, 64, 64), LoadSprite($"{ArtRoot}/Settings/Close.png"), Cream));
 
-            const float headY = 262;
-            Label(window, "HeaderRank", LoadSprite($"{Art}/HeaderRank.png"), RowX + ColRank, headY, PivotCenter);
-            Label(window, "HeaderName", LoadSprite($"{Art}/HeaderName.png"), RowX + ColName - 8, headY, PivotLeft);
-            Label(window, "HeaderProfit", LoadSprite($"{Art}/HeaderProfit.png"), RowX + ColProfit + 8, headY, PivotRight);
-            Label(window, "HeaderEnding", LoadSprite($"{Art}/HeaderEnding.png"), RowX + ColEnding - 8, headY, PivotLeft);
+            // 순위표: 시상대 + 머리줄 + 목록 (기록이 있을 때만 보임)
+            var table = NewUI("Table", window);
+            Stretch(table);
 
-            const float messageY = ListY + ListH / 2;
-            Set(bo, "loading", Label(window, "Loading", LoadSprite($"{Art}/Loading.png"), 540, messageY, PivotCenter).gameObject);
-            Set(bo, "empty", Label(window, "Empty", LoadSprite($"{Art}/Empty.png"), 540, messageY, PivotCenter).gameObject);
-            Set(bo, "serverError", Label(window, "ServerError", LoadSprite($"{Art}/ServerError.png"), 540, messageY, PivotCenter).gameObject);
+            var podium = new[]
+            {
+                // 카드 안 크림 칸의 세로 범위(그림 높이 비율): 1위는 위에 왕관이 있어 칸이 아래로 내려가 있다
+                Podium(table, "Podium1", LoadSprite($"{Art}/PodiumFirst.png"), 540, 250, 220, 0.16f, 0.67f),
+                Podium(table, "Podium2", LoadSprite($"{Art}/PodiumSecond.png"), 285, 230, 190, 0.05f, 0.59f),
+                Podium(table, "Podium3", LoadSprite($"{Art}/PodiumThird.png"), 795, 230, 170, 0.05f, 0.55f),
+            };
 
-            // 스크롤 목록
-            var list = TopLeft("List", window, RowX, ListY, RowW + 24, ListH);
+            const float headY = 432, headScale = 0.4f;
+            Label(table, "HeaderRank", LoadSprite($"{Art}/HeaderRank.png"), RowX + ColRank, headY, PivotCenter, headScale);
+            Label(table, "HeaderName", LoadSprite($"{Art}/HeaderName.png"), RowX + ColName - 6, headY, PivotLeft, headScale);
+            Label(table, "HeaderProfit", LoadSprite($"{Art}/HeaderProfit.png"), RowX + ColProfit + 6, headY, PivotRight, headScale);
+            Label(table, "HeaderEnding", LoadSprite($"{Art}/HeaderEnding.png"), RowX + ColEnding - 6, headY, PivotLeft, headScale);
+
+            var list = TopLeft("List", table, RowX, ListY, RowW + 24, ListH);
             var scroll = list.gameObject.AddComponent<ScrollRect>();
             var viewport = TopLeft("Viewport", list, 0, 0, RowW, ListH);
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -320,7 +328,7 @@ namespace CafeTime.EditorTools
             layout.childForceExpandHeight = false;
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            var template = Row(content, "RowTemplate", LoadSprite($"{Art}/RowBg.png"), Art);
+            var template = Row(content, "RowTemplate", LoadSprite($"{Art}/RowBg.png"));
             template.gameObject.SetActive(false);
 
             var bar = TopLeft("Scrollbar", list, RowW + 8, 0, 12, ListH);
@@ -345,37 +353,84 @@ namespace CafeTime.EditorTools
             scroll.verticalScrollbar = scrollbar;
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
+            // 상태 안내 (순위표 자리 가운데)
+            const float messageY = 400;
+            Set(bo, "loading", Label(window, "Loading", LoadSprite($"{Art}/Loading.png"), 540, messageY, PivotCenter).gameObject);
+            Set(bo, "empty", Label(window, "Empty", LoadSprite($"{Art}/Empty.png"), 540, messageY, PivotCenter).gameObject);
+            Set(bo, "serverError", Label(window, "ServerError", LoadSprite($"{Art}/ServerError.png"), 540, messageY, PivotCenter).gameObject);
+
             // 내 기록
-            const float myY = ListY + ListH + 50;
-            Label(window, "MyRecordLabel", LoadSprite($"{Art}/MyRecord.png"), RowX + 4, myY - 22, PivotLeft);
-            var myRow = Row(window, "MyRow", LoadSprite($"{Art}/RowMine.png"), Art);
+            const float myY = ListY + ListH + 36;
+            Label(window, "MyRecordLabel", LoadSprite($"{Art}/MyRecord.png"), RowX + 4, myY - 18, PivotLeft, headScale);
+            var myRow = Row(window, "MyRow", LoadSprite($"{Art}/RowMine.png"));
             var myRect = (RectTransform)myRow.transform;
             myRect.anchorMin = myRect.anchorMax = myRect.pivot = new Vector2(0, 1);
             myRect.anchoredPosition = new Vector2(RowX, -myY);
             myRect.sizeDelta = new Vector2(RowW, RowH);
-            Set(bo, "noMyRecord", Label(window, "NoMyRecord", LoadSprite($"{Art}/NoMyRecord.png"), 540, myY + RowH / 2, PivotCenter).gameObject);
+            Set(bo, "noMyRecord", Label(window, "NoMyRecord", LoadSprite($"{Art}/NoMyRecord.png"), 540, myY + RowH / 2, PivotCenter, headScale).gameObject);
 
             // 처음 상태는 '불러오는 중' (RankingBoard.OnEnable 이 다시 정한다)
             foreach (var hidden in new[] { "Empty", "ServerError", "NoMyRecord" }) window.Find(hidden).gameObject.SetActive(false);
-            list.gameObject.SetActive(false);
+            table.gameObject.SetActive(false);
             myRow.gameObject.SetActive(false);
 
-            Set(bo, "list", list.gameObject);
+            Set(bo, "list", table.gameObject);
             Set(bo, "content", content);
             Set(bo, "rowTemplate", template);
             Set(bo, "myRow", myRow);
+            SetArray(bo, "podium", podium);
             SetArray(bo, "medals", new Object[]
             {
                 LoadSprite($"{Art}/MedalGold.png"), LoadSprite($"{Art}/MedalSilver.png"), LoadSprite($"{Art}/MedalBronze.png"),
             });
+            SetArray(bo, "endingIcons", new Object[]
+            {
+                LoadSprite($"{Art}/EndingBarelyKept.png"), LoadSprite($"{Art}/EndingSettled.png"), LoadSprite($"{Art}/EndingBelovedCafe.png"),
+            });
             bo.ApplyModifiedPropertiesWithoutUndo();
-
-            Set(so, "closeButton", AddButton(Centered("CloseButton", window, 0, -340, 286, 60), LoadSprite($"{Art}/CloseButton.png"), Cream));
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 랭킹 한 줄: 바탕 + 순위(숫자 또는 메달) · 닉네임 · 최종 수익 · 엔딩
-        static RankingRowView Row(Transform parent, string name, Sprite background, string art)
+        // 시상대 카드: 카드 그림(아래 단 포함)의 크림 칸에 메달 · 닉네임 · 수익, 칸 오른쪽 위에 엔딩 배지. 카드 아래끝을 PodiumBottom 에 맞춘다
+        static RankingRowView Podium(Transform parent, string name, Sprite card, float centerX, float width, float height,
+            float creamTop, float creamBottom)
+        {
+            var rt = TopLeft(name, parent, centerX - width / 2, PodiumBottom - height, width, height);
+            AddImage(rt, card, Cream);
+            var view = rt.gameObject.AddComponent<RankingRowView>();
+            var so = new SerializedObject(view);
+
+            float top = height * creamTop, span = height * (creamBottom - creamTop);
+            Set(so, "medal", CardImage(rt, "Medal", width / 2, top + span * 0.27f, span * 0.48f));
+            Set(so, "endingIcon", CardImage(rt, "EndingIcon", width - 36, top + 22, 30));
+            Set(so, "nicknameText", CardText(rt, "Nickname", top + span * 0.64f, width - 32, 24));
+            Set(so, "profitText", CardText(rt, "Profit", top + span * 0.86f, width - 32, 20));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return view;
+        }
+
+        static Image CardImage(RectTransform card, string name, float x, float y, float size)
+        {
+            var image = AddImage(Centered(name, card, 0, 0, size, size), null, Color.clear);
+            var rt = image.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(x, -y);
+            image.preserveAspect = true;
+            return image;
+        }
+
+        static TextMeshProUGUI CardText(RectTransform card, string name, float y, float width, float size)
+        {
+            var rt = TopLeft(name, card, (card.sizeDelta.x - width) / 2, y - size * 0.7f, width, size * 1.4f);
+            var t = AddText(rt, "", size, TextBrown);
+            t.enableAutoSizing = true; // 긴 닉네임·큰 금액도 카드 안에
+            t.fontSizeMin = size * 0.6f;
+            t.fontSizeMax = size;
+            return t;
+        }
+
+        // 목록 한 줄: 바탕 + 순위(숫자 또는 메달) · 닉네임 · 최종 수익 · 엔딩 배지와 이름
+        static RankingRowView Row(Transform parent, string name, Sprite background)
         {
             var row = NewUI(name, parent);
             row.sizeDelta = new Vector2(RowW, RowH);
@@ -384,23 +439,29 @@ namespace CafeTime.EditorTools
             var view = row.gameObject.AddComponent<RankingRowView>();
             var so = new SerializedObject(view);
 
-            Set(so, "rankText", AddText(RowCell(row, "Rank", ColRank - 40, 80), "1", 26, TextBrown));
-            var medalRect = NewUI("Medal", row);
-            medalRect.anchorMin = medalRect.anchorMax = new Vector2(0, 0.5f);
-            medalRect.anchoredPosition = new Vector2(ColRank, 0);
-            medalRect.sizeDelta = new Vector2(40, 40);
-            var medal = AddImage(medalRect, null, Color.clear);
-            medal.preserveAspect = true;
-            Set(so, "medal", medal);
-            Set(so, "nicknameText", AddText(RowCell(row, "Nickname", ColName, 300), "닉네임", 26, TextBrown, TextAlignmentOptions.Left));
-            Set(so, "profitText", AddText(RowCell(row, "Profit", ColProfit - 230, 230), "0원", 26, TextBrown, TextAlignmentOptions.Right));
-            var ending = AddText(RowCell(row, "Ending", ColEnding, RowW - ColEnding - 16), "엔딩", 22, TextBrown, TextAlignmentOptions.Left);
+            Set(so, "rankText", AddText(RowCell(row, "Rank", ColRank - 40, 80), "4", 24, TextBrown));
+            Set(so, "medal", RowIcon(row, "Medal", ColRank, 36));
+            Set(so, "nicknameText", AddText(RowCell(row, "Nickname", ColName, 340), "닉네임", 24, TextBrown, TextAlignmentOptions.Left));
+            Set(so, "profitText", AddText(RowCell(row, "Profit", ColProfit - 200, 200), "0원", 24, TextBrown, TextAlignmentOptions.Right));
+            Set(so, "endingIcon", RowIcon(row, "EndingIcon", ColEnding + 16, 30));
+            var ending = AddText(RowCell(row, "Ending", ColEnding + 40, RowW - ColEnding - 56), "엔딩", 20, TextBrown, TextAlignmentOptions.Left);
             ending.enableAutoSizing = true;
-            ending.fontSizeMin = 16;
-            ending.fontSizeMax = 22;
+            ending.fontSizeMin = 14;
+            ending.fontSizeMax = 20;
             Set(so, "endingText", ending);
             so.ApplyModifiedPropertiesWithoutUndo();
             return view;
+        }
+
+        static Image RowIcon(RectTransform row, string name, float centerX, float size)
+        {
+            var rt = NewUI(name, row);
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 0.5f);
+            rt.anchoredPosition = new Vector2(centerX, 0);
+            rt.sizeDelta = new Vector2(size, size);
+            var image = AddImage(rt, null, Color.clear);
+            image.preserveAspect = true;
+            return image;
         }
 
         static RectTransform RowCell(RectTransform row, string name, float x, float width)

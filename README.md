@@ -80,7 +80,7 @@ npm test            # 서버 테스트
 ```
 
 원격 배포: Render 무료 웹 서비스(저장소 루트 `render.yaml`) + Turso DB. Render 환경 변수 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` 을 넣으면 Turso 에 저장한다.
-게임이 접속할 주소는 `GameBalance` 에셋의 `Ranking Server Url` (로컬 `http://localhost:3000`, 원격 `https://<서비스>.onrender.com`).
+게임이 접속할 주소는 `GameBalance` 에셋의 `Ranking Server Url` (기본값 원격 `https://cafetime-ranking.onrender.com`, 내 PC 서버로 시험할 때 `http://localhost:3000`).
 
 빌더를 다시 실행하면 에디터에서 수정한 내용을 덮어쓰므로, 빌더로 만든 뒤의 수정은 씬/프리팹에서 직접 하거나 빌더 코드를 고친다.
 
