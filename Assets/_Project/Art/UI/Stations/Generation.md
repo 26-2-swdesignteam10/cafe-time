@@ -177,3 +177,9 @@ Use case: stylized-concept. ONE premium cafe game primary UI action button, wide
 - 생성 원본: `C:\Users\k9425\.codex\generated_images\01a1ed3d-1c3d-7672-b46c-190ecf1a7ffd\exec-568a1af0-b352-45e4-a90c-0e1d97e9a27f.png`
 
 > Use case: stylized-concept. Create ONE blank cream paper cafe order ticket sprite to clip to the upper part of the wooden pickup tray in reference. Reference image is STYLE AND MATERIAL PALETTE ONLY, do not draw tray. Smooth painted cafe game UI illustration, frontal orthographic flat wide rectangular small receipt paper with very subtle warm-brown constant-thickness thin border, opaque pale cream #FCF4E2 blank interior. Target 520x240 original (display260x120). Small tasteful brass clip centered on TOP edge, paper top edge near y28, bottom near y226, lower edge a neat shallow zigzag torn receipt edge. 9-slice sprite: left/right fixed borders32px, top fixed64px, bottom fixed32px; all clip detail inside top64, all tear details inside bottom32. Middle x32..488,y64..208 MUST be perfectly uniform opaque cream with no texture or shading. Side borders straight constant width. Large blank text area, no horizontal rules, writing, numbers, menu names or icons. Transparent exterior only, no shadow beyond silhouette, no hands watermark checkerboard backdrop or extra objects. Full silhouette with8px outer padding, no perspective tilt.
+
+## 2026-12-07 주요 버튼 앰버 통일
+
+- 대상: `BellButton.png`. 스타일 참조: 원본과 `docs/ART_STYLE.md` 2·3장.
+- 방법: 생성형 재작화 없이 Python + Pillow/numpy로 초록·올리브 계열 픽셀만 명도 순서대로 `#8A3F08 → #B5560E → #DF7015 → #EE9A3C → #F1C97D` 램프에 연속 보간했다. 크림·흰 글자, 금색 테두리와 비초록 아이콘 부분은 보존했다. 글자 대비 육안 확인 후 외곽선은 추가하지 않았다.
+- 검사: 캔버스 크기·실루엣·글자·아이콘 위치 유지, 원본 대비 알파 채널 바이트 완전 일치, 비초록 픽셀 및 완전 투명 픽셀 RGBA 동일 검사 통과.

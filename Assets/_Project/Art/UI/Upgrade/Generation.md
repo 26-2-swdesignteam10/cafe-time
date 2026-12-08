@@ -450,3 +450,9 @@ One tall charcoal and stainless steel cafe water dispenser purifier, two little 
 
 - `EquipmentCard.png`, `EquipmentCardSelected.png`, `StageArrow.png`: 장비 탭이 왼쪽 목록(`ListRow`) + 오른쪽 상세(`DetailCard`)로 바뀌고 단계 사이 화살표를 없애 더 쓰지 않아 지웠다.
 - 알바 카드의 "맡는 일" 캡션은 정보를 줄이려고 빌더에서 뺐다 (위 배치표의 캡션 줄은 쓰지 않음).
+
+## 2026-12-07 주요 버튼 앰버 통일
+
+- 대상: `ButtonPrimary.png`, `StartButton.png`. 스타일 참조: 각 원본과 `docs/ART_STYLE.md` 2·3장.
+- 방법: 생성형 재작화 없이 Python + Pillow/numpy로 초록·올리브 계열 픽셀만 명도 순서대로 `#8A3F08 → #B5560E → #DF7015 → #EE9A3C → #F1C97D` 램프에 연속 보간했다. 크림·흰 글자와 비초록 부분은 보존했다. 글자 대비 육안 확인 후 외곽선은 추가하지 않았다.
+- 검사: 캔버스 크기·실루엣·글자 위치 유지, 원본 대비 알파 채널 바이트 완전 일치, 비초록 픽셀 및 완전 투명 픽셀 RGBA 동일 검사 통과.

@@ -82,3 +82,4 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0068](0068-ranking-server.md) | 랭킹은 직접 만든 Node 서버에 엔딩 최종 수익을 기기별 최고 기록으로 올린다 | 제안 |
 | [0069](0069-ranking-server-deploy.md) | 랭킹 서버를 Render 무료 웹 서비스와 Turso DB 로 원격 배포한다 | 승인 |
 | [0070](0070-cafe-map-vintage-retro.md) | 카페 맵을 빈티지 레트로 스타일로 다시 그리고 벽 장식과 저녁 조명을 더한다 | 승인 |
+| [0071](0071-unify-close-and-primary-buttons.md) | 닫기 버튼과 주요 버튼 색 통일 | 승인 |
