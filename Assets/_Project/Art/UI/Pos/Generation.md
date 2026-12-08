@@ -248,3 +248,9 @@ Use case: stylized-concept. ONE premium cafe game primary UI action button, wide
 - 마무리 검사: `bash .github/scripts/check-repo.sh` 통과 (추적 파일 1993개). 이 검사는 추적 파일 기준이므로 신규 ReceiptConfirmButton.png의 Unity .meta 생성 확인을 대신하지 않는다. 이번 작업에서는 PNG와 위 Generation.md만 수정했으며 코드·.meta·씬·프리팹·.asset은 수정하지 않았다.
 
 - 2026-11-18: 디저트를 픽셀 아이콘으로 바꾸면서 쓰지 않게 된 `DessertStrawberryCake.png`, `DessertCroissant.png`, `DessertCookie.png` 를 삭제했다. 위 프롬프트 기록은 참고용으로 남긴다.
+
+## 2026-12-07 주요 버튼 앰버 통일
+
+- 대상: `PayButton.png`, `ReceiptConfirmButton.png`. 스타일 참조: 각 원본과 `docs/ART_STYLE.md` 2·3장.
+- 방법: 생성형 재작화 없이 Python + Pillow/numpy로 초록·올리브 계열 픽셀만 명도 순서대로 `#8A3F08 → #B5560E → #DF7015 → #EE9A3C → #F1C97D` 램프에 연속 보간했다. 크림·흰 글자, 금색 테두리와 비초록 아이콘 부분은 보존했다. 글자 대비 육안 확인 후 외곽선은 추가하지 않았다.
+- 검사: 캔버스 크기·실루엣·글자·아이콘 위치 유지, 원본 대비 알파 채널 바이트 완전 일치, 비초록 픽셀 및 완전 투명 픽셀 RGBA 동일 검사 통과.

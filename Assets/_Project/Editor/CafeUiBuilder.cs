@@ -50,7 +50,7 @@ namespace CafeTime.EditorTools
         const string Stations = "Assets/_Project/Art/UI/Stations";
         const string OpenPrep = "Assets/_Project/Art/UI/OpenPrep";
         const string Settlement = "Assets/_Project/Art/UI/Settlement";
-        const string CloseIcon = "Assets/_Project/Art/UI/Stations/Close.png"; // 기기 작업 창 공용 닫기 (일러스트)
+        const string CloseIcon = "Assets/_Project/Art/UI/Settings/Close.png"; // 모든 창 공용 닫기 (크림 도트 X, 2026-12-07 사용자 요청으로 통일)
         const string QuitPanel = "Assets/_Project/Art/UI/Quit/Panel.png";
         const string GroupOrderArt = "Assets/_Project/Art/UI/GroupOrder"; // 단체 주문 이벤트 (ADR-0042)
         const string ComplaintArt = "Assets/_Project/Art/UI/Complaint"; // 진상 손님 대응 버튼 (ADR-0058)
@@ -237,7 +237,7 @@ namespace CafeTime.EditorTools
         }
 
         static Button BookClose(RectTransform window) =>
-            AddButton(TopLeft("CloseButton", window, 1400 - 100, 36, 64, 64), B("CloseButton"), Cream);
+            AddButton(TopLeft("CloseButton", window, 1400 - 100, 36, 64, 64), LoadSprite(CloseIcon), Cream);
 
         static OrdersScreen BuildOrdersScreen(Transform overlay, PickupScreen pickup)
         {
@@ -796,7 +796,7 @@ namespace CafeTime.EditorTools
             Set(so, "priceText", Column("Prices", 445, 100, TextAlignmentOptions.TopRight));
             Set(so, "sumText", AddText(TopLeft("Sum", window, 245, 624, 300, 52), "0원", 32, ink, TextAlignmentOptions.Right));
             so.ApplyModifiedPropertiesWithoutUndo();
-            var confirm = LoadSprite($"{Pos}/ReceiptConfirmButton.png") ?? LoadSprite($"{Pos}/ConfirmButton.png");
+            var confirm = LoadSprite($"{Pos}/ReceiptConfirmButton.png");
             SetClose(popup, AddButton(TopLeft("ConfirmButton", window, 170, 710, 300, 84), confirm, Cream));
             return popup;
 
