@@ -21,12 +21,17 @@ namespace CafeTime.Cafe
 
         [SerializeField] StaffLook[] looks;
         [SerializeField] CafeTable[] tables;
+        [Tooltip("음료를 맡은 알바생이 완성 음료를 올리는 픽업대 (ADR-0074)")]
+        [SerializeField] PickupScreen pickup;
+        [SerializeField] Sprite gaugeFrame;
+        [SerializeField] Sprite gaugeFill;
 
         [Header("동선 (맵 좌표, CustomerManager 동선과 같은 통로)")]
         [SerializeField] Vector2 hub = new Vector2(2.5f, 7.25f);  // 주방 출입구 바로 아래, 포스기 줄 왼쪽 끝
         [SerializeField] float kitchenDoorX = 2f;                  // 주방 출입구 (x1~2 칸)
         [SerializeField] float kitchenLaneY = 10.2f;               // 주방 안 가로 통로
         [SerializeField] Vector2 dishSpot = new Vector2(1.75f, 11f);
+        [SerializeField] Vector2 drinkSpot = new Vector2(6.375f, 11f); // 음료 제조실 앞
         [SerializeField] Vector2 trayReturnSpot = new Vector2(2.5f, 4.2f);
         [SerializeField] Vector2 idleSpot = new Vector2(3.4f, 10.2f);
         [SerializeField] float idleSpacing = 1.3f;
@@ -37,6 +42,7 @@ namespace CafeTime.Cafe
         readonly HashSet<CafeTable> claimedTables = new HashSet<CafeTable>();
         bool traysClaimed;
         bool dishesClaimed;
+        readonly Dictionary<Order, StaffDefinition> drinkClaims = new Dictionary<Order, StaffDefinition>();
 
         void Awake() => Instance = this;
 
@@ -77,6 +83,12 @@ namespace CafeTime.Cafe
         };
 
         public Place DishPlace => Kitchen(dishSpot, Vector2.up);
+
+        public Place DrinkPlace => Kitchen(drinkSpot, Vector2.up);
+
+        public PickupScreen Pickup => pickup;
+        public Sprite GaugeFrame => gaugeFrame;
+        public Sprite GaugeFill => gaugeFill;
 
         public Place TrayReturnPlace => new Place { Point = trayReturnSpot, Facing = Vector2.left, ToHub = new List<Vector3> { hub } };
 
@@ -142,5 +154,29 @@ namespace CafeTime.Cafe
         }
 
         public void ReleaseDishes() => dishesClaimed = false;
+
+        // 음료 제작 (ADR-0074): 일반 손님 주문 중 픽업대에 아무것도 안 올라갔고 아무도 맡지 않은 가장 오래된 주문.
+        // 단체·인플루언서·진상 손님 다시 만들기는 플레이어가 직접 한다
+        public bool TryClaimDrinkOrder(StaffDefinition staff, out Order order)
+        {
+            order = null;
+            if (pickup == null || OrderBoard.Instance == null) return false;
+            order = OrderBoard.Instance.Orders.FirstOrDefault(o => !o.IsEvent && !o.IsRemake && o.ItemCount > 0
+                && !drinkClaims.ContainsKey(o) && pickup.PlacedCount(o) == 0 && !pickup.IsCalled(o));
+            if (order == null) return false;
+            drinkClaims[order] = staff;
+            OrderBoard.Instance.NotifyChanged(); // 주문 내역·픽업대에 '제조 중' 표시
+            return true;
+        }
+
+        public void ReleaseDrinkOrder(Order order)
+        {
+            if (!drinkClaims.Remove(order)) return;
+            if (OrderBoard.Instance != null) OrderBoard.Instance.NotifyChanged();
+        }
+
+        // 이 주문을 만들고 있는 알바생 이름. 없으면 null
+        public string DrinkMakerName(Order order) =>
+            order != null && drinkClaims.TryGetValue(order, out var staff) ? staff.DisplayName : null;
     }
 }

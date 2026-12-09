@@ -99,34 +99,27 @@ namespace CafeTime.EspressoShot
         }
 
         // ---------- 추출 (그룹헤드 슬롯별 독립 진행, SFR-035) ----------
-        public void StartExtraction(PortafilterSlot head)
-        {
-            if (!Extract(head, quiet: false)) return;
-            // 에스프레소 머신 3단계: 준비된 다른 그룹헤드도 함께 추출 (ADR-0057)
-            if (!GameBalance.Instance.ExtractAllHeads) return;
-            foreach (var other in FindObjectsByType<PortafilterSlot>(FindObjectsSortMode.None))
-                if (other != head && other.type == SlotType.GroupHead) Extract(other, quiet: true);
-        }
+        public void StartExtraction(PortafilterSlot head) => Extract(head);
 
-        // 추출을 시작하면 true. quiet 면 준비가 안 된 그룹헤드를 안내 없이 건너뛴다
-        bool Extract(PortafilterSlot head, bool quiet)
+        // 추출을 시작하면 true. 준비가 안 됐으면 안내만
+        bool Extract(PortafilterSlot head)
         {
             if (head.Locked) return false;
             Portafilter pf = head.Current;
             if (pf == null || pf.State != PortafilterState.Tamped)
             {
-                if (!quiet) Toast.Show(ToastMessage.AttachPortafilter);
+                Toast.Show(ToastMessage.AttachPortafilter);
                 return false;
             }
             ShotCupSlot cup = head.cup; // 컵 자리가 없는 테스트 씬에서는 컵 없이 추출
             if (cup != null && cup.Glass == null)
             {
-                if (!quiet) Toast.Show(ToastMessage.PlaceShotGlass);
+                Toast.Show(ToastMessage.PlaceShotGlass);
                 return false;
             }
             if (cup != null && cup.Glass.HasShot)
             {
-                if (!quiet) Toast.Show(ToastMessage.ShotAlready);
+                Toast.Show(ToastMessage.ShotAlready);
                 return false;
             }
 

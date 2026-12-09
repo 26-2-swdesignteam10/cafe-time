@@ -38,7 +38,6 @@ namespace CafeTime.Cafe
         {
             if (Cups[zone] != null || !(HandInventory.Instance[hand] is Cup)) return false;
             Cups[zone] = (Cup)HandInventory.Instance.Take(hand);
-            if (balance.WaterAutoFill && Cups[zone].IsEmpty) Fill(zone); // 정수기 3단계: 빈 컵을 놓으면 바로 받기 (ADR-0073)
             Changed?.Invoke();
             return true;
         }
@@ -56,9 +55,6 @@ namespace CafeTime.Cafe
             if (Filling(zone)) return;
             if (Cups[zone] == null) { Toast.Show(ToastMessage.PlaceCup); return; }
             left[zone] = balance.WaterSeconds;
-            // 정수기 3단계: 다른 구역에 빈 컵이 있으면 함께 받는다 (ADR-0057)
-            int other = 1 - zone;
-            if (balance.WaterBothZones && Cups[other] != null && Cups[other].IsEmpty && !Filling(other)) left[other] = balance.WaterSeconds;
             Changed?.Invoke();
         }
 

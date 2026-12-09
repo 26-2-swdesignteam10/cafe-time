@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9ca38a76844a9c4893e4af48ea871d3, type: 3}
   m_Name: GameBalance
   m_EditorClassIdentifier: Assembly-CSharp::CafeTime.Core.GameBalance
-  startingMoney: 150000
-  rentByDay: 409c0000e0ab000080bb000020cb0000c0da000060ea000000fa0000a009010040190100e02801008038010020480100c05701006067010000770100i
+  startingMoney: 0
+  rentByDay: a861000030750000b8880000409c0000c8af000050c30000d8d6000060ea0000e8fd000070110100f824010080380100084c0100905f010018730100i
   initialReputation: 3
   ingredients:
   - id: bean
@@ -1192,22 +1192,14 @@ MonoBehaviour:
     - "\uBB38\uC9C0\uB974\uAE30 \uC808\uBC18"
     - "\uD55C \uBC88\uC5D0 3\uAC1C"
     - "\uAC74\uC870 \uC5C6\uC774 \uBC14\uB85C"
-  - id: 1
-    displayName: "\uC81C\uBE59\uAE30"
-    description: "\uC5BC\uC74C\uC774 \uBAA8\uC790\uB77C \uC190\uB2D8\uC744 \uAE30\uB2E4\uB9AC\uAC8C \uD558\uC9C0 \uB9C8\uC138\uC694."
-    prices: 401f0000204e000050c30000i
-    stages:
-    - "\uC81C\uBE59 \uC18D\uB3C4 2\uBC30"
-    - "\uBCF4\uAD00\uB7C9 2\uBC30"
-    - "\uC81C\uBE59 \uC18D\uB3C4 3\uBC30"
   - id: 2
     displayName: "\uC5D0\uC2A4\uD504\uB808\uC18C \uBA38\uC2E0"
     description: "\uC0F7\uC774 \uBE68\uB77C\uC9C0\uBA74 \uCEE4\uD53C \uC8FC\uBB38\uC774 \uB450\uB835\uC9C0 \uC54A\uC544\uC694."
     prices: 204e000050c30000c0d40100i
     stages:
-    - "\uBD84\uC1C4 3\uCD08"
-    - "\uCD94\uCD9C 3\uCD08"
-    - "\uB3D9\uC2DC \uCD94\uCD9C\xB7\uCC0C\uAEBC\uAE30 \uC790\uB3D9"
+    - "\uBD84\uC1C4 4\uCD08"
+    - "\uCD94\uCD9C 4\uCD08"
+    - "\uCC0C\uAEBC\uAE30 \uC790\uB3D9 \uC81C\uAC70"
   - id: 3
     displayName: "\uD3EC\uC2A4\uAE30"
     description: "\uC8FC\uBB38\uC774 \uBE68\uB77C\uC9C0\uBA74 \uC904 \uC120 \uC190\uB2D8\uC774 \uB35C \uC9C0\uCCD0\uC694."
@@ -1222,34 +1214,32 @@ MonoBehaviour:
     prices: 401f0000a861000060ea0000i
     stages:
     - "\uC7C1\uBC18 6\uCE78"
-    - "\uC4F0\uB808\uAE30 \uC790\uB3D9 \uCC98\uB9AC"
     - "\uC7C1\uBC18 8\uCE78"
+    - "\uC4F0\uB808\uAE30 \uC790\uB3D9 \uCC98\uB9AC"
   - id: 5
     displayName: "\uC815\uC218\uAE30"
     description: "\uBB3C \uBC1B\uB294 \uC2DC\uAC04\uC744 \uC904\uC5EC \uBCF4\uC138\uC694."
     prices: 102700003075000070110100i
     stages:
+    - "\uBB3C \uBC1B\uAE30 6\uCD08"
+    - "\uBB3C \uBC1B\uAE30 5\uCD08"
     - "\uBB3C \uBC1B\uAE30 4\uCD08"
-    - "\uBB3C \uBC1B\uAE30 2\uCD08"
-    - "\uB450 \uAD6C\uC5ED\xB7\uC790\uB3D9 \uBC1B\uAE30"
   upgradedScrubFactor: 0.5
   upgradedDishesPerWash: 3
-  iceSpeedLevel1: 2
-  iceMaxLevel2: 48
-  iceSpeedLevel3: 3
-  upgradedGrindSeconds: 3
-  upgradedExtractSeconds: 3
+  upgradedGrindSeconds: 4
+  upgradedExtractSeconds: 4
   posPatiencePerLevel: 0.3
   kioskSeconds: 2
   trayReturnSlotsLevel1: 6
-  trayReturnSlotsLevel3: 8
-  waterSecondsLevel1: 4
-  waterSecondsLevel2: 2
+  trayReturnSlotsLevel2: 8
+  waterSecondsLevel1: 6
+  waterSecondsLevel2: 5
+  waterSecondsLevel3: 4
   staff:
   - id: Minji
     displayName: "\uC131\uC2E4\uD55C \uBBFC\uC9C0"
-    tasks: 3
-    taskText: "\uD14C\uC774\uBE14 \uCCAD\uC18C, \uC7C1\uBC18 \uC815\uB9AC"
+    tasks: 1
+    taskText: "\uD14C\uC774\uBE14 \uCCAD\uC18C"
     wage: 15000
     unlockDay: 1
   - id: Doyun
@@ -1260,13 +1250,14 @@ MonoBehaviour:
     unlockDay: 1
   - id: Youngja
     displayName: "\uBCA0\uD14C\uB791 \uC601\uC790 \uC528"
-    tasks: 7
-    taskText: "\uCCAD\uC18C, \uC7C1\uBC18 \uC815\uB9AC, \uC124\uAC70\uC9C0"
+    tasks: 8
+    taskText: "\uC74C\uB8CC \uC81C\uC791"
     wage: 30000
     unlockDay: 10
   maxStaffPerDay: 2
   staffCleanSeconds: 3
   staffWashSeconds: 5
+  staffDrinkSeconds: 30
   wageScaleFirstDay: 0.5
   wageScaleLastDay: 1.5
   ending03Profit: 150000

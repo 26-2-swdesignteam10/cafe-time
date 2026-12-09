@@ -32,7 +32,10 @@ namespace CafeTime.Cafe
             linesText.text = sb.ToString();
             totalText.text = $"{order.Paid:N0}원";
             pickupText.text = $"{placed}/{order.ItemCount}";
-            if (statusText != null) statusText.text = called ? "손님 호출 중" : placed >= order.ItemCount ? "픽업 준비 완료" : "음료 준비 중";
+            // 알바생 이름은 GameBalance 데이터라 글자 이미지가 아닌 TMP 로 쓴다 (ADR-0074)
+            string maker = StaffManager.Instance != null ? StaffManager.Instance.DrinkMakerName(order) : null;
+            if (statusText != null) statusText.text = called ? "손님 호출 중" : placed >= order.ItemCount ? "픽업 준비 완료"
+                : maker != null ? $"{maker} 제조 중" : "음료 준비 중";
             GroupDeadline.Show(order, groupRow, deadlineText);
             gameObject.SetActive(true);
             // SFR-013: 줄바꿈까지 계산한 종이 높이를 가로 목록이 배치하기 전에 확정한다

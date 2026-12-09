@@ -52,6 +52,16 @@ namespace CafeTime.Cafe
             Changed?.Invoke();
         }
 
+        // 음료를 맡은 알바생이 빈 커피잔 1개를 가져간다 (ADR-0074). 남은 잔이 없으면 false
+        public bool TryTakeForStaff(CupType type)
+        {
+            if (Count(type) <= 0) return false;
+            if (type == CupType.Ceramic) ceramic--;
+            else plastic--;
+            Changed?.Invoke();
+            return true;
+        }
+
         // 손에 든 빈 커피잔을 선반에 되돌려 놓음 (SFR-028). 내용물이 든 잔은 안 됨 (버리기는 손 칸 메뉴로)
         public bool ReturnCup(int hand)
         {

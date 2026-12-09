@@ -941,6 +941,11 @@ namespace CafeTime.EditorTools
             Set(so, "calledMark", called.gameObject);
             called.gameObject.SetActive(false);
             GroupRow(so, ticket);
+            // 알바생 제조 중 표시 (ADR-0074). 이름이 데이터라 TMP 글자
+            var maker = AddText(NewUI("Maker", ticket), "", 18, new Color32(0x4E, 0x7A, 0x4F, 0xFF), TextAlignmentOptions.Left);
+            maker.gameObject.AddComponent<LayoutElement>().preferredHeight = 24;
+            maker.gameObject.SetActive(false);
+            Set(so, "makerText", maker);
             var lines = AddText(NewUI("Lines", ticket), "", 18, TextBrown, TextAlignmentOptions.TopLeft);
             lines.textWrappingMode = TextWrappingModes.Normal;
             Set(so, "linesText", lines);

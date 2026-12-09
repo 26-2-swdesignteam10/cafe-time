@@ -79,6 +79,17 @@ namespace CafeTime.Cafe
             Changed?.Invoke();
         }
 
+        // 음료를 맡은 알바생이 완성 음료를 트레이에 올린다 (ADR-0074). 호출됐거나 가득 찼으면 false
+        public bool PlaceFromStaff(Order order, HeldItem item)
+        {
+            if (item == null || !item.Servable || IsCalled(order) || PlacedCount(order) >= order.ItemCount) return false;
+            if (!trays.TryGetValue(order, out var items)) trays[order] = items = new List<HeldItem>();
+            items.Add(item);
+            Refresh();
+            Changed?.Invoke();
+            return true;
+        }
+
         // 트레이에 놓인 물건을 눌러 손으로 되돌림
         public void TakeBack(Order order, HeldItem item)
         {

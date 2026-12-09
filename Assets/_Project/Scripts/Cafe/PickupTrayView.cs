@@ -19,6 +19,8 @@ namespace CafeTime.Cafe
         [SerializeField] Transform slotContainer;
         [SerializeField] Button slotTemplate;   // 자리 그림 + 자식 "Icon"
         [SerializeField] GameObject calledMark; // 진동벨로 호출해 손님이 받으러 오는 중
+        [Tooltip("음료를 맡은 알바생이 만들고 있으면 '이름 제조 중' (ADR-0074)")]
+        [SerializeField] TMP_Text makerText;
         [Tooltip("단체 주문일 때만 보이는 줄: '단체 주문' 글자 이미지 + 마감 시각 (ADR-0042)")]
         [SerializeField] GameObject groupRow;
         [SerializeField] TMP_Text deadlineText;
@@ -37,6 +39,12 @@ namespace CafeTime.Cafe
             this.order = order;
             numberText.text = $"#{order.Number}";
             GroupDeadline.Show(order, groupRow, deadlineText);
+            string maker = StaffManager.Instance != null ? StaffManager.Instance.DrinkMakerName(order) : null;
+            if (makerText != null)
+            {
+                makerText.text = maker != null ? $"{maker} 제조 중" : "";
+                makerText.gameObject.SetActive(maker != null && !isCalled);
+            }
             var sb = new StringBuilder();
             for (int i = 0; i < order.PreparationLines.Count; i++)
             {
