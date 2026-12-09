@@ -1461,6 +1461,7 @@ namespace CafeTime.EditorTools
             Set(so, "settingsButton", Btn(window, "SettingsButton", S(F, "SettingsButton"), 140, 320, 420, 96));
             Set(so, "mainMenuButton", Btn(window, "MainMenuButton", S(F, "MainMenuButton"), 140, 440, 420, 96));
             Set(so, "confirmMessage", S(F, "ConfirmMainMenu"));
+            Set(so, "confirmPanel", LoadSprite("Assets/_Project/Art/UI/Quit/PanelMainMenu.png")); // '메인 메뉴' 제목 패널
 
             // 설정·확인 창은 타이틀과 같은 프리팹 (일시정지 창 위에 뜨도록 뒤에 둔다)
             Set(so, "settings", SharedPopup<SettingsPopup>(overlay, "SettingsPopup"));

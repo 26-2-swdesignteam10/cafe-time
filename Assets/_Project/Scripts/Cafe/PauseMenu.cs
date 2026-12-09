@@ -14,13 +14,14 @@ namespace CafeTime.Cafe
         [SerializeField] SettingsPopup settings;
         [SerializeField] ConfirmPopup confirm;
         [SerializeField] Sprite confirmMessage; // "오늘 진행한 영업은 저장되지 않습니다. 메인 메뉴로 돌아가시겠습니까?"
+        [SerializeField] Sprite confirmPanel;   // '메인 메뉴' 제목 패널 (없으면 확인 창 기본 패널)
 
         protected override void Awake()
         {
             base.Awake();
             continueButton.onClick.AddListener(Close);
             settingsButton.onClick.AddListener(settings.Open);
-            mainMenuButton.onClick.AddListener(() => confirm.Open(confirmMessage, GoToTitle));
+            mainMenuButton.onClick.AddListener(() => confirm.Open(confirmMessage, GoToTitle, confirmPanel));
         }
 
         protected override void OnEnable()

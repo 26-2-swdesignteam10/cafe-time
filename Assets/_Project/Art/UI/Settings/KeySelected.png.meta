@@ -133,9 +133,9 @@ TextureImporter:
       name: KeySelected
       rect:
         serializedVersion: 2
-        x: 273
+        x: 274
         y: 191
-        width: 1198
+        width: 1196
         height: 519
       alignment: 0
       pivot: {x: 0.5, y: 0.5}

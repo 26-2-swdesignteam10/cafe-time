@@ -193,10 +193,10 @@ TextureImporter:
       name: SoundSelected
       rect:
         serializedVersion: 2
-        x: 210
-        y: 152
-        width: 1324
-        height: 593
+        x: 211
+        y: 153
+        width: 1322
+        height: 592
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}

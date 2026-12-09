@@ -51,7 +51,7 @@ namespace CafeTime.EditorTools
         const string OpenPrep = "Assets/_Project/Art/UI/OpenPrep";
         const string Settlement = "Assets/_Project/Art/UI/Settlement";
         const string CloseIcon = "Assets/_Project/Art/UI/Settings/Close.png"; // 모든 창 공용 닫기 (크림 도트 X, 2026-12-07 사용자 요청으로 통일)
-        const string QuitPanel = "Assets/_Project/Art/UI/Quit/Panel.png";
+        const string EventPanel = "Assets/_Project/Art/UI/Quit/PanelBlank.png"; // 제목 글자 없는 칠판 간판 패널 (단체 주문·진상 손님이 같이 씀)
         const string GroupOrderArt = "Assets/_Project/Art/UI/GroupOrder"; // 단체 주문 이벤트 (ADR-0042)
         const string ComplaintArt = "Assets/_Project/Art/UI/Complaint"; // 진상 손님 대응 버튼 (ADR-0058)
 
@@ -350,13 +350,13 @@ namespace CafeTime.EditorTools
         }
 
         // ───────── 영업 중 이벤트 대화창 (SFR-008, 009, ADR-0042) ─────────
-        // Quit/Panel.png 창: 왼쪽 손님 그림, 오른쪽 화자 이름·대사, 마지막 대사 뒤 수락/거절 버튼 (Art/UI/GroupOrder)
+        // Quit/PanelBlank.png 창: 왼쪽 손님 그림, 오른쪽 화자 이름·대사, 마지막 대사 뒤 수락/거절 버튼 (Art/UI/GroupOrder)
         // 또는 진상 손님 대응 버튼 셋 (Art/UI/Complaint, ADR-0058)
 
         static EventDialog BuildEventDialog(Transform overlay)
         {
             const float w = 1100, h = 710; // Panel.png 1561x1008 비율
-            var (popup, window) = Window<EventDialog>(overlay, "EventDialog", LoadSprite(QuitPanel), w, h);
+            var (popup, window) = Window<EventDialog>(overlay, "EventDialog", LoadSprite(EventPanel), w, h);
             var so = new SerializedObject(popup);
             var portrait = AddImage(TopLeft("Portrait", window, 100, 230, 200, 300), null, Color.clear);
             portrait.preserveAspect = true;
