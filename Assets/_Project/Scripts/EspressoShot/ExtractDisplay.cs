@@ -24,7 +24,8 @@ namespace CafeTime.EspressoShot
 
             Portafilter pf = head.Current;
             if (pf == null) label.text = "대기";
-            else if (pf.State == PortafilterState.Used) label.text = "추출\n완료";
+            // 찌꺼기 자동 제거(ADR-0073)면 필터가 비어 있어도 잔에 샷이 있으면 추출 완료
+            else if (pf.State == PortafilterState.Used || (head.cup != null && head.cup.Glass != null && head.cup.Glass.HasShot)) label.text = "추출\n완료";
             else label.text = "준비\n완료";
         }
     }

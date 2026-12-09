@@ -45,7 +45,7 @@ namespace CafeTime.Settlement
             int day = save.day;
             int rent = balance.GetRent(day);
             int wages = 0;
-            foreach (var id in save.hiredStaff) wages += balance.FindStaff(id)?.Wage ?? 0;
+            foreach (var id in save.hiredStaff) wages += balance.WageOf(balance.FindStaff(id), day);
 
             dayText.text = $"DAY {day}";
             visitorsText.text = $"{result.visitors:N0}명";

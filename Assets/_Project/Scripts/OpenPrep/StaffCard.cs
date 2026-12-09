@@ -30,7 +30,7 @@ namespace CafeTime.OpenPrep
             portrait.color = state == State.Locked ? new Color(0.35f, 0.3f, 0.28f) : Color.white; // 아직 지원하지 않은 알바생은 어둡게
             nameText.text = definition.DisplayName;
             taskText.text = definition.TaskText;
-            wageText.text = $"일당 {definition.Wage:N0}원";
+            wageText.text = $"일당 {GameBalance.Instance.WageOf(definition, SaveSystem.Current.day):N0}원"; // DAY 비례 (ADR-0073)
             noteText.text = state == State.Locked ? $"DAY {definition.UnlockDay}부터 지원해요" : "";
             hireLabel.text = state switch
             {

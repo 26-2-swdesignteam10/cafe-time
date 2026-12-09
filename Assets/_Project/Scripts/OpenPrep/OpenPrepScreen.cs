@@ -106,7 +106,7 @@ namespace CafeTime.OpenPrep
             Refresh();
         }
 
-        int Wages => Save.hiredStaff.Sum(id => balance.FindStaff(id)?.Wage ?? 0);
+        int Wages => Save.hiredStaff.Sum(id => balance.WageOf(balance.FindStaff(id), Save.day));
 
         void Refresh()
         {

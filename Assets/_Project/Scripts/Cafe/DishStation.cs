@@ -65,11 +65,11 @@ namespace CafeTime.Cafe
             Stain -= distance / balance.ScrubDistance;
             if (Stain <= 0)
             {
-                Rack.Add(new Drying { Kind = InSink.Value, Left = balance.DryingSeconds }); // 설거지 완료 → 건조대
+                Washed(InSink.Value); // 설거지 완료 → 건조대
                 // 식기세척기 2단계: 대기 중인 잔·접시도 함께 깨끗해진다 (ADR-0057)
                 for (int i = 1; i < balance.DishesPerWash && Waiting.Count > 0; i++)
                 {
-                    Rack.Add(new Drying { Kind = Waiting[0], Left = balance.DryingSeconds });
+                    Washed(Waiting[0]);
                     Waiting.RemoveAt(0);
                 }
                 InSink = null;
@@ -78,7 +78,20 @@ namespace CafeTime.Cafe
             Changed?.Invoke();
         }
 
-        // 사람 손 없이 싱크대의 잔·접시를 seconds 초에 하나씩 닦는다 (식기세척기 3단계, 설거지 알바생, ADR-0057)
+        // 다 닦은 잔·접시를 건조대에 둔다. 식기세척기 3단계면 건조 없이 바로 선반으로 (ADR-0073)
+        void Washed(TrayItemKind kind)
+        {
+            float seconds = balance.DryingSeconds;
+            if (seconds > 0f)
+            {
+                Rack.Add(new Drying { Kind = kind, Left = seconds });
+                return;
+            }
+            CupShelf.Instance.Return(kind);
+            done = true;
+        }
+
+        // 사람 손 없이 싱크대의 잔·접시를 seconds 초에 하나씩 닦는다 (설거지 알바생, ADR-0057)
         public void AutoScrub(float dt, float seconds)
         {
             if (InSink != null) Scrub(balance.ScrubDistance * dt / Mathf.Max(0.01f, seconds));
@@ -87,7 +100,6 @@ namespace CafeTime.Cafe
         void Update()
         {
             float dt = GameClock.Delta;
-            if (balance.AutoWash) AutoScrub(dt, balance.AutoWashSeconds);
             if (Rack.Count == 0) return;
             for (int i = Rack.Count - 1; i >= 0; i--)
             {
@@ -100,7 +112,7 @@ namespace CafeTime.Cafe
             }
         }
 
-        public float Progress => Rack.Count > 0 ? 1f - Rack[0].Left / balance.DryingSeconds : -1f;
+        public float Progress => Rack.Count > 0 ? 1f - Rack[0].Left / Mathf.Max(0.01f, balance.DryingSeconds) : -1f;
         public bool Done => done;
         public void ClearDone() => done = false;
     }
