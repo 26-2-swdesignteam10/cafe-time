@@ -145,6 +145,7 @@ namespace CafeTime.EditorTools
             if (AssetImporter.GetAtPath($"{Hud}/StatusBar.png") is TextureImporter statusImporter)
             {
                 statusImporter.spriteBorder = new Vector4(80, 64, 80, 64);
+                statusImporter.filterMode = FilterMode.Bilinear; // 부드러운 일러스트 (2026-12-09, docs/ART_STYLE.md 1장)
                 statusImporter.SaveAndReimport();
             }
             var bar = TopLeft("StatusBar", canvas, 20, 20, 640, 120);
@@ -184,8 +185,10 @@ namespace CafeTime.EditorTools
         static readonly (string file, Vector4 border)[] BookBorders =
         {
             ("Receipt", new Vector4(16, 60, 16, 90)),
-            ("MenuItem", new Vector4(48, 0, 24, 0)),
-            ("MenuItemSelected", new Vector4(48, 0, 24, 0)),
+            ("MenuItem", new Vector4(64, 0, 64, 0)), // 양 끝 둥근 모서리 전체
+            ("MenuItemSelected", new Vector4(64, 0, 64, 0)),
+            ("TabOn", new Vector4(40, 40, 40, 40)),
+            ("TabOff", new Vector4(40, 40, 40, 40)),
             ("RecipeCard", new Vector4(64, 64, 64, 64)),
         };
 
@@ -195,7 +198,8 @@ namespace CafeTime.EditorTools
         {
             PrepareSprites(Book);
             // 주문 내역·레시피 버튼과 배지는 현대적인 부드러운 일러스트라 Bilinear (2026-11-17 사용자 요청, docs/ART_STYLE.md 1장)
-            foreach (var file in new[] { "OrdersButton", "RecipeButton", "Badge" })
+            // 창·메뉴 항목·탭도 부드러운 일러스트로 바뀌었다 (2026-12-09)
+            foreach (var file in new[] { "OrdersButton", "RecipeButton", "Badge", "ModalPanel", "MenuItem", "MenuItemSelected", "TabOn", "TabOff" })
             {
                 if (!(AssetImporter.GetAtPath($"{Book}/{file}.png") is TextureImporter importer) || importer.filterMode == FilterMode.Bilinear) continue;
                 importer.filterMode = FilterMode.Bilinear;
@@ -420,6 +424,10 @@ namespace CafeTime.EditorTools
             for (int i = 0; i < labels.Length; i++)
             {
                 var tab = AddButton(TopLeft($"Tab {labels[i]}", window, tabX, 140, widths[i], 52), B("TabOff"), Cream);
+                // 폭이 다른 탭에서도 둥근 모서리가 찌그러지지 않게 9-slice (그림 높이 124px → 화면 52px)
+                var tabImage = tab.GetComponent<Image>();
+                tabImage.type = Image.Type.Sliced;
+                tabImage.pixelsPerUnitMultiplier = 124f / 52f;
                 CenterLabel(tab.transform, "Label", B(labels[i]));
                 tabs[i] = tab;
                 tabX += widths[i] + 8;
@@ -436,7 +444,8 @@ namespace CafeTime.EditorTools
             column.childForceExpandWidth = true;
             column.childForceExpandHeight = false;
             var item = NewUI("Menu", list);
-            Sliced(item, B("MenuItem"), true);
+            // 둥근 끝이 높이에 맞는 비율로 보이게 (그림 높이 128px → 화면 49px)
+            Sliced(item, B("MenuItem"), true).pixelsPerUnitMultiplier = 128f / 49f;
             item.gameObject.AddComponent<LayoutElement>().preferredHeight = 49;
             var itemButton = item.gameObject.AddComponent<Button>();
             var itemText = NewUI("Name", item);

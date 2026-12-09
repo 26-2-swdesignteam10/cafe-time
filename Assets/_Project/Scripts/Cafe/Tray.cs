@@ -14,6 +14,7 @@ namespace CafeTime.Cafe
         public static Tray FromServed(IReadOnlyList<HeldItem> served, GameBalance balance)
         {
             var tray = new Tray();
+            bool trash = !balance.AutoTrash; // 퇴식구 2단계: 빨대·티백·냅킨이 남지 않음 (ADR-0073)
             foreach (var item in served)
             {
                 if (item is DessertItem)
@@ -24,10 +25,11 @@ namespace CafeTime.Cafe
                 if (!(item is Cup cup)) continue;
                 tray.Items.Add(cup.Type == CupType.Ceramic ? TrayItemKind.DirtyCeramic : TrayItemKind.DirtyPlastic);
                 // 빨대: 아이스 음료, 스무디·쉐이크 / 티백: 티 메뉴
+                if (!trash) continue;
                 if (cup.Temperature == Temperature.Ice || cup.Type == CupType.Plastic) tray.Items.Add(TrayItemKind.Straw);
                 if (cup.Contents.HasTeabag(balance)) tray.Items.Add(TrayItemKind.UsedTeabag);
             }
-            if (Random.value < balance.NapkinChance) tray.Items.Add(TrayItemKind.Napkin); // 냅킨은 무작위
+            if (trash && Random.value < balance.NapkinChance) tray.Items.Add(TrayItemKind.Napkin); // 냅킨은 무작위
             return tray;
         }
 

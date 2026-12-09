@@ -38,6 +38,7 @@ namespace CafeTime.Cafe
         {
             if (Cups[zone] != null || !(HandInventory.Instance[hand] is Cup)) return false;
             Cups[zone] = (Cup)HandInventory.Instance.Take(hand);
+            if (balance.WaterAutoFill && Cups[zone].IsEmpty) Fill(zone); // 정수기 3단계: 빈 컵을 놓으면 바로 받기 (ADR-0073)
             Changed?.Invoke();
             return true;
         }

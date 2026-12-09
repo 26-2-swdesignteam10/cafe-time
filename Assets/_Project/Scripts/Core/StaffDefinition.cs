@@ -12,6 +12,7 @@ namespace CafeTime.Core
         [SerializeField] StaffTask tasks;
         [Tooltip("업무 설명 (카드의 '맡는 일')")]
         [SerializeField] string taskText;
+        [Tooltip("기준 일당. 실제 일당은 DAY 에 따라 달라진다 (GameBalance.WageOf, ADR-0073)")]
         [SerializeField] int wage;
         [Tooltip("이 DAY 부터 고용할 수 있다")]
         [SerializeField] int unlockDay = 1;
@@ -30,7 +31,7 @@ namespace CafeTime.Core
         public string DisplayName => displayName;
         public StaffTask Tasks => tasks;
         public string TaskText => taskText;
-        public int Wage => wage;
+        public int BaseWage => wage;
         public int UnlockDay => unlockDay;
 
         public bool Does(StaffTask task) => (tasks & task) != 0;

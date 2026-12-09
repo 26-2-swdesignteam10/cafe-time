@@ -143,7 +143,8 @@ namespace CafeTime.EspressoShot
             {
                 if (head.extractStream != null) head.extractStream.SetActive(false);
                 if (cup != null) cup.HideFilling();
-                pf.SetState(PortafilterState.Used); // → '사용 완료(찌꺼기)'
+                // → '사용 완료(찌꺼기)'. 에스프레소 머신 3단계면 찌꺼기가 저절로 빠져 바로 빈 필터 (ADR-0073)
+                pf.SetState(GameBalance.Instance.AutoKnock ? PortafilterState.Empty : PortafilterState.Used);
                 if (cup != null) cup.FillShot();    // → '샷이 든 컵'
                 head.Locked = false;
                 if (AudioManager.Instance != null)

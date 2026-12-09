@@ -30,6 +30,7 @@ namespace CafeTime.EditorTools
             MigrateBusinessHours(balance);
             RaiseWaterSeconds(balance);
             MigrateRent(balance);
+            MigrateEquipment(balance);
             EditorUtility.SetDirty(balance);
             AssignIcons(balance);
             AssetDatabase.SaveAssets();
@@ -82,6 +83,66 @@ namespace CafeTime.EditorTools
             var values = GameBalance.DefaultRent();
             rent.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++) rent.GetArrayElementAtIndex(i).intValue = values[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ADR-0057 처음 값. 에셋의 장비 가격·효과 글자가 이 값 그대로면 지금 코드 기본값으로 바꾸고, 따로 고친 값은 그대로 둔다 (ADR-0073)
+        static readonly (Equipment id, int[] prices, string[] stages)[] Adr0057Equipment =
+        {
+            (Equipment.Dishwasher, new[] { 15000, 30000, 60000 }, new[] { "문지르기 절반", "한 번에 2개", "자동 설거지" }),
+            (Equipment.IceMaker, new[] { 10000, 20000, 40000 }, new[] { "제빙 속도 1.5배", "보관량 2배", "제빙 속도 2배" }),
+            (Equipment.Espresso, new[] { 15000, 30000, 60000 }, new[] { "분쇄 시간 절반", "추출 4초", "샷 2잔 동시 추출" }),
+            (Equipment.Pos, new[] { 12000, 25000, 50000 }, new[] { "줄 인내심 +20%", "줄 인내심 +40%", "키오스크 자동 주문" }),
+            (Equipment.TrayReturn, new[] { 8000, 16000, 30000 }, new[] { "쟁반 6칸", "냅킨 없음", "쟁반 8칸" }),
+            (Equipment.Water, new[] { 8000, 16000, 35000 }, new[] { "물 받기 5초", "물 받기 3초", "두 구역 동시" }),
+        };
+
+        // 장비 효과 수치: ADR-0057 처음 값 → ADR-0073 값
+        static readonly (string field, float old, float now)[] Adr0073Values =
+        {
+            ("upgradedDishesPerWash", 2f, 3f),
+            ("iceSpeedLevel1", 1.5f, 2f),
+            ("iceSpeedLevel3", 2f, 3f),
+            ("upgradedExtractSeconds", 4f, 3f),
+            ("posPatiencePerLevel", 0.2f, 0.3f),
+            ("kioskSeconds", 4f, 2f),
+            ("waterSecondsLevel1", 5f, 4f),
+            ("waterSecondsLevel2", 3f, 2f),
+            ("ending04Profit", 600000f, 450000f),
+        };
+
+        static void MigrateEquipment(GameBalance balance)
+        {
+            var values = new SerializedObject(balance);
+            foreach (var (field, old, now) in Adr0073Values)
+            {
+                var p = values.FindProperty(field);
+                if (p == null) continue;
+                if (p.propertyType == SerializedPropertyType.Integer) { if (p.intValue == (int)old) p.intValue = (int)now; }
+                else if (Mathf.Approximately(p.floatValue, old)) p.floatValue = now;
+            }
+            values.ApplyModifiedPropertiesWithoutUndo();
+
+            var defaults = GameBalance.DefaultEquipment();
+            var so = new SerializedObject(balance);
+            var list = so.FindProperty("equipment");
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                var element = list.GetArrayElementAtIndex(i);
+                var id = (Equipment)element.FindPropertyRelative("id").enumValueIndex;
+                var old = Adr0057Equipment.FirstOrDefault(e => e.id == id);
+                var now = defaults.FirstOrDefault(d => d.Id == id);
+                if (old.prices == null || now == null) continue;
+                var prices = element.FindPropertyRelative("prices");
+                var stages = element.FindPropertyRelative("stages");
+                for (int level = 0; level < old.prices.Length; level++)
+                {
+                    if (level < prices.arraySize && prices.GetArrayElementAtIndex(level).intValue == old.prices[level])
+                        prices.GetArrayElementAtIndex(level).intValue = now.PriceOf(level + 1);
+                    if (level < stages.arraySize && stages.GetArrayElementAtIndex(level).stringValue == old.stages[level])
+                        stages.GetArrayElementAtIndex(level).stringValue = now.StageText(level + 1);
+                }
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
