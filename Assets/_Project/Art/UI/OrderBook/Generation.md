@@ -279,3 +279,13 @@ Use case: style-transfer. Single modern premium cafe app HUD button, horizontal 
 - 각 영수증은 VerticalLayoutGroup + 세로 PreferredSize ContentSizeFitter로 헤더·품목·합계·픽업·상태·상하 30px 패딩과 간격 12px를 합산한다. 가로 목록은 높이를 강제하지 않고 상단 정렬한다. `TicketView.Setup`에서 품목을 갱신한 뒤 레이아웃을 재계산한다. 긴 이름의 줄바꿈도 높이에 포함되고 긴 주문의 양방향 스크롤은 유지한다. 금액·수량·주문 번호·상태는 계속 TMP다.
 - 검수: 지정 `scratchpad/r4`의 `RecipeTabs.png`, `RecipeTabsDetail.png`, `OrdersReceipts.png`, `Receipt1Item.png`, `Receipt3Item.png`, `Receipt5Item.png`를 확인했다. 예시 영수증 높이는 약 **377/477/577px**이며 TMP 폰트 메트릭을 근사한 합성본이다. 실제 높이는 TMP 줄바꿈과 글꼴 메트릭에 따라 결정된다. Unity 렌더·Play 검증은 별도로 필요하다.
 - 런타임 전체와 에디터 전체를 Unity 6000.6.4f1 Roslyn으로 scratch에 컴파일해 통과했다. 새 PNG의 `.meta`는 Unity 임포트로 생성한다. 새 ADR이나 게임 데이터 변경은 없다.
+
+## 2026-12-09 주문 내역·레시피 창 부드러운 일러스트로 변경 (PR #38, sznmj)
+
+`ModalPanel`, `MenuItem`, `MenuItemSelected`, `TabOff`, `TabOn` 을 도트에서 부드러운 일러스트로 다시 그렸다. 위의 같은 이름 항목(2026-11-09 도트판)은 이 그림으로 대체되었다.
+
+- 도구·프롬프트: 작성자가 PR에 남기지 않았다. 알게 되면 여기에 덧붙인다.
+- 스타일: 호두나무색 얇은 테두리 + 황동 안쪽 선, 연한 크림 종이, 둥근 모서리, 은은한 그러데이션. 화면에서 Bilinear로 표시한다 (`CafeUiBuilder.PrepareBook`).
+- `ModalPanel.png` 1400×800: 빈 창. 글자 없음.
+- `MenuItem.png` / `MenuItemSelected.png` 680×128 RGBA: 양 끝이 둥근 메뉴 항목. 선택판은 진한 크림 + 왼쪽 선택 화살표. 9-slice 좌/우 64px (양 끝 둥근 부분 전체).
+- `TabOff.png` / `TabOn.png` 410×124 RGBA: 분류 탭. 선택 탭은 세이지 그린 + 아래 황동 선 (업그레이드 화면 `TabOn` 과 같은 상태 표시 색, ADR-0071). 9-slice 사방 40px.
