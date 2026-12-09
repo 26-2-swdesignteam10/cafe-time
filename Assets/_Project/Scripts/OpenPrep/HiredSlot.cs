@@ -28,7 +28,7 @@ namespace CafeTime.OpenPrep
             portrait.enabled = face != null;
             nameText.text = definition.DisplayName;
             taskText.text = definition.TaskText;
-            wageText.text = $"일당 {definition.Wage:N0}원";
+            wageText.text = $"일당 {GameBalance.Instance.WageOf(definition, SaveSystem.Current.day):N0}원"; // DAY 비례 (ADR-0073)
         }
     }
 }

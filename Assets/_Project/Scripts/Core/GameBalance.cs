@@ -179,31 +179,29 @@ namespace CafeTime.Core
         [Tooltip("식기세척기 1단계: 얼룩을 다 지우는 수세미 거리 배율")]
         [SerializeField] float upgradedScrubFactor = 0.5f;
         [Tooltip("식기세척기 2단계: 한 번 다 닦으면 함께 깨끗해지는 잔·접시 수")]
-        [SerializeField] int upgradedDishesPerWash = 2;
-        [Tooltip("식기세척기 3단계: 대기 바구니의 잔·접시 하나를 저절로 닦는 시간 (실제 초)")]
-        [SerializeField] float autoWashSeconds = 4f;
+        [SerializeField] int upgradedDishesPerWash = 3;
         [Tooltip("제빙기 1단계 제빙 속도 배율")]
-        [SerializeField] float iceSpeedLevel1 = 1.5f;
+        [SerializeField] float iceSpeedLevel1 = 2f;
         [Tooltip("제빙기 2단계 최대 보유량")]
         [SerializeField] int iceMaxLevel2 = 48;
         [Tooltip("제빙기 3단계 제빙 속도 배율")]
-        [SerializeField] float iceSpeedLevel3 = 2f;
-        [Tooltip("에스프레소 머신 1단계: 분쇄 시간 배율")]
-        [SerializeField] float upgradedGrindFactor = 0.5f;
+        [SerializeField] float iceSpeedLevel3 = 3f;
+        [Tooltip("에스프레소 머신 1단계 분쇄 시간 (초)")]
+        [SerializeField] float upgradedGrindSeconds = 3f;
         [Tooltip("에스프레소 머신 2단계 추출 시간 (초)")]
-        [SerializeField] float upgradedExtractSeconds = 4f;
+        [SerializeField] float upgradedExtractSeconds = 3f;
         [Tooltip("포스기 1단계마다 줄 선 손님 인내심 증가 비율 (2단계까지)")]
-        [SerializeField] float posPatiencePerLevel = 0.2f;
+        [SerializeField] float posPatiencePerLevel = 0.3f;
         [Tooltip("포스기 3단계 키오스크: 줄 맨 앞 손님이 스스로 주문을 마치는 시간 (실제 초)")]
-        [SerializeField] float kioskSeconds = 4f;
+        [SerializeField] float kioskSeconds = 2f;
         [Tooltip("퇴식구 1단계 쟁반 칸 수")]
         [SerializeField] int trayReturnSlotsLevel1 = 6;
         [Tooltip("퇴식구 3단계 쟁반 칸 수")]
         [SerializeField] int trayReturnSlotsLevel3 = 8;
         [Tooltip("정수기 1단계 물 받는 시간 (초)")]
-        [SerializeField] float waterSecondsLevel1 = 5f;
+        [SerializeField] float waterSecondsLevel1 = 4f;
         [Tooltip("정수기 2단계 물 받는 시간 (초)")]
-        [SerializeField] float waterSecondsLevel2 = 3f;
+        [SerializeField] float waterSecondsLevel2 = 2f;
 
         [Header("알바생 (ADR-0057) — 일당·속도 임시값")]
         [SerializeField] List<StaffDefinition> staff = DefaultStaff();
@@ -213,11 +211,15 @@ namespace CafeTime.Core
         [SerializeField] float staffCleanSeconds = 3f;
         [Tooltip("알바생이 잔·접시 하나를 설거지하는 시간 (실제 초)")]
         [SerializeField] float staffWashSeconds = 5f;
+        [Tooltip("DAY 1 일당 = 기준 일당 × 이 값. DAY 15 까지 고르게 올라 wageScaleLastDay 가 된다 (ADR-0073)")]
+        [SerializeField] float wageScaleFirstDay = 0.5f;
+        [Tooltip("DAY 15 일당 = 기준 일당 × 이 값")]
+        [SerializeField] float wageScaleLastDay = 1.5f;
 
         [Header("엔딩 (SFR-073) — 임시값. 최종 수익 = 최종 보유금 - 시작 자금")]
         [SerializeField] int ending03Profit = 150000;
         [SerializeField] float ending03Reputation = 3f;
-        [SerializeField] int ending04Profit = 600000;
+        [SerializeField] int ending04Profit = 450000; // ADR-0073
         [SerializeField] float ending04Reputation = 4f;
 
         [Header("랭킹 서버 (SFR-069, 070, ADR-0068)")]
@@ -316,10 +318,11 @@ namespace CafeTime.Core
         public int PlasticCups => plasticCups;
         public int Plates => plates;
         // 장비 단계가 반영된 값 (ADR-0057)
-        public float GrindSeconds => grindSeconds * (Upgrades.Has(Equipment.Espresso, 1) ? upgradedGrindFactor : 1f);
+        public float GrindSeconds => Upgrades.Has(Equipment.Espresso, 1) ? Mathf.Min(grindSeconds, upgradedGrindSeconds) : grindSeconds;
         public float TampSeconds => tampSeconds;
         public float ExtractSeconds => Upgrades.Has(Equipment.Espresso, 2) ? Mathf.Min(extractSeconds, upgradedExtractSeconds) : extractSeconds;
         public bool ExtractAllHeads => Upgrades.Has(Equipment.Espresso, 3); // 3단계: 추출 버튼 하나로 준비된 그룹헤드 모두 추출
+        public bool AutoKnock => Upgrades.Has(Equipment.Espresso, 3); // 3단계: 추출이 끝나면 찌꺼기가 저절로 빠져 빈 필터가 됨 (ADR-0073)
         public int IceMax => Upgrades.Has(Equipment.IceMaker, 2) ? Mathf.Max(iceMax, iceMaxLevel2) : iceMax;
         public float IceSecondsPerCube => iceSecondsPerCube / IceSpeed;
         float IceSpeed => Upgrades.Has(Equipment.IceMaker, 3) ? iceSpeedLevel3 : Upgrades.Has(Equipment.IceMaker, 1) ? iceSpeedLevel1 : 1f;
@@ -327,6 +330,7 @@ namespace CafeTime.Core
         public float WaterSeconds => Upgrades.Has(Equipment.Water, 2) ? Mathf.Min(waterSeconds, waterSecondsLevel2)
             : Upgrades.Has(Equipment.Water, 1) ? Mathf.Min(waterSeconds, waterSecondsLevel1) : waterSeconds;
         public bool WaterBothZones => Upgrades.Has(Equipment.Water, 3); // 3단계: 한 번 누르면 컵이 놓인 두 구역 모두 받기
+        public bool WaterAutoFill => Upgrades.Has(Equipment.Water, 3); // 3단계: 빈 컵을 놓으면 바로 물 받기 시작 (ADR-0073)
         public float WaterAmount => waterAmount;
         public float SyrupPerClick => syrupPerClick;
         public float SmoothiePerClick => smoothiePerClick;
@@ -351,15 +355,23 @@ namespace CafeTime.Core
         public int TrayReturnSlots => Upgrades.Has(Equipment.TrayReturn, 3) ? Mathf.Max(trayReturnSlots, trayReturnSlotsLevel3)
             : Upgrades.Has(Equipment.TrayReturn, 1) ? Mathf.Max(trayReturnSlots, trayReturnSlotsLevel1) : trayReturnSlots;
         public int MaxTrayReturnSlots => Mathf.Max(trayReturnSlots, trayReturnSlotsLevel1, trayReturnSlotsLevel3); // 퇴식구 화면이 미리 만들어 두는 칸 수
-        public float NapkinChance => Upgrades.Has(Equipment.TrayReturn, 2) ? 0f : napkinChance;
+        public float NapkinChance => napkinChance;
+        public bool AutoTrash => Upgrades.Has(Equipment.TrayReturn, 2); // 퇴식구 2단계: 쟁반에 쓰레기가 남지 않음 (ADR-0073)
         public float ScrubDistance => scrubDistance * (Upgrades.Has(Equipment.Dishwasher, 1) ? upgradedScrubFactor : 1f);
         public int DishesPerWash => Upgrades.Has(Equipment.Dishwasher, 2) ? upgradedDishesPerWash : 1;
-        public bool AutoWash => Upgrades.Has(Equipment.Dishwasher, 3);
-        public float AutoWashSeconds => autoWashSeconds;
         // 포스기: 줄 선 손님 인내심 배율, 3단계 키오스크
         public float OrderPatienceMultiplier => 1f + posPatiencePerLevel * Mathf.Min(2, Upgrades.Level(Equipment.Pos));
         public bool Kiosk => Upgrades.Has(Equipment.Pos, 3);
         public float KioskSeconds => kioskSeconds;
+
+        // 그날 일당: 기준 일당에 DAY 비례 배율을 곱해 500원 단위로 반올림 (ADR-0073)
+        public int WageOf(StaffDefinition staff, int day)
+        {
+            if (staff == null) return 0;
+            float t = Mathf.Clamp01((day - 1) / (float)(TotalDays - 1));
+            float wage = staff.BaseWage * Mathf.Lerp(wageScaleFirstDay, wageScaleLastDay, t);
+            return Mathf.RoundToInt(wage / 500f) * 500;
+        }
 
         public IReadOnlyList<EquipmentDefinition> EquipmentList => equipment;
         public EquipmentDefinition FindEquipment(Equipment id) => equipment.Find(e => e.Id == id);
@@ -368,7 +380,7 @@ namespace CafeTime.Core
         public int MaxStaffPerDay => maxStaffPerDay;
         public float StaffCleanSeconds => staffCleanSeconds;
         public float StaffWashSeconds => staffWashSeconds;
-        public float DryingSeconds => dryingSeconds;
+        public float DryingSeconds => Upgrades.Has(Equipment.Dishwasher, 3) ? 0f : dryingSeconds; // 식기세척기 3단계: 건조 없이 바로 선반으로 (ADR-0073)
         public float CleaningTimeLimit => cleaningTimeLimit;
         public float CleaningInterval => cleaningInterval;
         public float CleaningIntervalPerDay => cleaningIntervalPerDay;
@@ -480,21 +492,21 @@ namespace CafeTime.Core
             return rent;
         }
 
-        // 장비 6종 × 3단계 (2026-11-26 사용자와 정한 초안, docs/GAME_DATA.md 9장)
-        static List<EquipmentDefinition> DefaultEquipment() => new List<EquipmentDefinition>
+        // 장비 6종 × 3단계 (2026-11-26 초안, 2026-12-09 밸런스 패치 ADR-0073, docs/GAME_DATA.md 10장)
+        public static List<EquipmentDefinition> DefaultEquipment() => new List<EquipmentDefinition>
         {
             new EquipmentDefinition(Equipment.Dishwasher, "식기세척기", "설거지가 귀찮다면? 단계가 오를수록 손이 덜 가요.",
-                new[] { 15000, 30000, 60000 }, new[] { "문지르기 절반", "한 번에 2개", "자동 설거지" }),
+                new[] { 15000, 40000, 100000 }, new[] { "문지르기 절반", "한 번에 3개", "건조 없이 바로" }),
             new EquipmentDefinition(Equipment.IceMaker, "제빙기", "얼음이 모자라 손님을 기다리게 하지 마세요.",
-                new[] { 10000, 20000, 40000 }, new[] { "제빙 속도 1.5배", "보관량 2배", "제빙 속도 2배" }),
+                new[] { 8000, 20000, 50000 }, new[] { "제빙 속도 2배", "보관량 2배", "제빙 속도 3배" }),
             new EquipmentDefinition(Equipment.Espresso, "에스프레소 머신", "샷이 빨라지면 커피 주문이 두렵지 않아요.",
-                new[] { 15000, 30000, 60000 }, new[] { "분쇄 시간 절반", "추출 4초", "샷 2잔 동시 추출" }),
+                new[] { 20000, 50000, 120000 }, new[] { "분쇄 3초", "추출 3초", "동시 추출·찌꺼기 자동" }),
             new EquipmentDefinition(Equipment.Pos, "포스기", "주문이 빨라지면 줄 선 손님이 덜 지쳐요.",
-                new[] { 12000, 25000, 50000 }, new[] { "줄 인내심 +20%", "줄 인내심 +40%", "키오스크 자동 주문" }),
+                new[] { 15000, 40000, 120000 }, new[] { "줄 인내심 +30%", "줄 인내심 +60%", "키오스크 자동 주문" }),
             new EquipmentDefinition(Equipment.TrayReturn, "퇴식구", "쟁반이 쌓여도 여유 있게.",
-                new[] { 8000, 16000, 30000 }, new[] { "쟁반 6칸", "냅킨 없음", "쟁반 8칸" }),
+                new[] { 8000, 25000, 60000 }, new[] { "쟁반 6칸", "쓰레기 자동 처리", "쟁반 8칸" }),
             new EquipmentDefinition(Equipment.Water, "정수기", "물 받는 시간을 줄여 보세요.",
-                new[] { 8000, 16000, 35000 }, new[] { "물 받기 5초", "물 받기 3초", "두 구역 동시" }),
+                new[] { 10000, 30000, 70000 }, new[] { "물 받기 4초", "물 받기 2초", "두 구역·자동 받기" }),
         };
 
         // 알바생 3명 (2026-11-26 사용자와 정한 초안)
