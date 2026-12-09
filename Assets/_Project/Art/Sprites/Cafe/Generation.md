@@ -657,3 +657,40 @@ Unity 확인 순서:
 
 - 최종 검사: `bash .github/scripts/check-repo.sh` 통과(파일3193개, 종료 코드0). `git diff --check` 통과. 파일별 크기·RGBA·투명 RGB0, 프레임·알파 보존, 스쿱 두 상태 위치, 컵 전면 원본 픽셀 일치, 맵 여백 검사를 통과했다.
 - 작업 중 `UI/IceMaker/ScoopSpotFront.png.meta`가 외부에서 생성되어 나타났다. 직접 생성·수정·삭제하지 않고 보존했다. 기존 다른 변경도 보존했다.
+
+## 2026-12-09 작업별 완료 말풍선
+
+- 도구: OpenAI 내장 ImageGen(오브젝트별 1회 생성), Python / Pillow / NumPy(원본 말풍선 내부 복원·오브젝트 합성·규격 검증).
+- 스타일 참조: `WorkDone.png`의 말풍선 원본과 계단식 도트·다크 커피 외곽선·허니 크림 베벨, 같은 계열의 `WorkBubble.png`, `CleanRequest.png`. 오브젝트 색·명암은 `Assets/_Project/Art/Icons/Items/ShotGlassFull.png`, `WaterCold.png`, `Smoothie.png`, `Plate.png`를 참조했다. ImageGen에는 각 파일의 오브젝트 참조와 `WorkDone.png`를 직접 제공했다(분쇄는 `WorkDone.png`만 제공).
+- 용도: 맵에서 공용 `WorkDone.png`를 작업 종류별로 대체하는 완료 표시 에셋이다. 이번 작업은 PNG와 생성 기록만 추가하며 실제 맵 연결은 포함하지 않는다.
+- 공통 프롬프트: 아늑한 한국풍 도트 카페 게임용 Unity 스프라이트. 계단식 픽셀 외곽선, 따뜻한 호두나무·허니 골드·크림 팔레트, 투명 배경, 잘리지 않는 온전한 오브젝트. `WorkDone.png`와 같은 굵은 다크 커피 외곽선과 2~3단계 명암 블록, 왼쪽 위 조명. 작은 맵 표시에서도 읽히는 단순한 실루엣. 말풍선은 그리지 않고 내부에 합성할 오브젝트만 중앙에 크게 생성한다. 체크·글자·숫자·외부 그림자·불필요한 장식은 넣지 않는다.
+
+| 파일 | 파일별 프롬프트 | 최종 크기 |
+|---|---|---|
+| WorkDoneGrind.png | 약간 위에서 본 에스프레소 포터필터 하나. 둥근 은색 금속 바스켓에 갈색 분쇄 커피가 수북하게 쌓이고, 짧고 진한 커피색 손잡이가 왼쪽 아래로 뻗는다. 작은 크기에서 명확하게 보이도록 단순한 형태와 명암을 쓴다. | 96×96 RGBA |
+| WorkDoneShot.png | 진한 에스프레소와 황금색 크레마가 담긴 작은 투명 유리 샷잔 하나. `ShotGlassFull.png`는 커피·크레마 색만 참조하고 금속 피처 대신 손잡이·주둥이 없는 유리잔으로 만든다. 약간 위에서 본 정면, 타원형 크레마, 크림색 반사광과 두꺼운 투명 바닥. 눈금·받침·김은 넣지 않는다. | 96×96 RGBA |
+| WorkDoneWater.png | 옅은 파란 물이 절반~3분의 2 차 있는 투명 물컵 하나와 오른쪽 위의 파란 물방울 하나. `WaterCold.png`의 물색과 유리 하이라이트를 참조한다. 약간 위에서 본 정면의 아담한 컵, 파란 수면과 밝은 반사광. 손잡이·주둥이·얼음·받침은 넣지 않는다. | 96×96 RGBA |
+| WorkDoneBlend.png | 파스텔 분홍 스무디가 든 투명 믹서 용기, 크림·호두나무색 뚜껑, 오른쪽 손잡이, 작은 크림·호두나무색 받침이 있는 믹서기 하나. `Smoothie.png`의 분홍 팔레트를 참조한다. 약간 위에서 본 정면, 작은 크기에서 믹서기임을 알아볼 수 있는 단순한 실루엣. 빨대·브랜드·추가 물건은 넣지 않는다. | 96×96 RGBA |
+| WorkDoneDish.png | 약간 위에서 본 깨끗한 크림색 타원 접시 하나와 오른쪽 위의 작은 크림 골드 네 갈래 반짝임 하나. `Plate.png`의 형태·크림색 안쪽 테두리·베이지색 명암을 참조한다. 접시 중앙은 깨끗하게 비우고 음식·부스러기·식기·추가 장식은 넣지 않는다. | 96×96 RGBA |
+
+- 후처리: `WorkDone.png`의 RGBA를 복사한 뒤 체크와 그 가장자리만 마스킹하여 주변 원본 크림색을 경계로 조화 보간했다. 말풍선 실루엣·외곽선·베벨·꼬리·좌표는 원본 픽셀을 그대로 재사용했다. 생성 오브젝트는 알파 128 기준으로 외부 투명 영역을 정리하고 내용 경계를 잘라 종횡비 유지·최근접 보간으로 축소한 뒤, 공통 중심 (48,43)에 배치했다. 최종 알파는 원본 `WorkDone.png`에서 그대로 복사했다.
+- 오브젝트 실제 경계 크기: 분쇄 52×49, 샷 45×52, 물 47×52(물방울 포함), 믹서 32×54, 접시 56×43(반짝임 포함). 형태별 종횡비를 유지하면서 약 50px 규모로 맞췄다.
+- 검수: 5종 모두 96×96 RGBA, 원본 말풍선과 전체 알파 동일. 크림 내부 외의 말풍선 픽셀 차이 0, 오브젝트의 외곽선·베벨 침범 0을 확인했다. 실제 크기 및 최근접 확대 미리보기에서 분쇄 커피·크레마·파란 물과 물방울·믹서기·깨끗한 접시와 네 갈래 반짝임, 왼쪽 위 조명을 확인했다. 체크·글자·숫자는 없다.
+- Unity 후속 확인: Unity 6000.6.4f1에서 새 PNG를 임포트하여 `.meta`를 자동 생성하고, 기존 `WorkDone.png`와 같은 Sprite / Point 설정 및 실제 맵 표시 가독성을 확인한다. `.meta`·코드·씬·프리팹·`.asset`은 직접 수정하지 않았다. ADR 변경 없음.
+
+## 2026-12-09 작업별 완료 말풍선
+
+맵 기기 위 완료 표시를 작업마다 다른 그림으로 바꿨다. 아래 5장이 `WorkDone.png`(초록 체크)를 대체한다 (`CafeSceneBuilder.AddWorkStatus`, docs/ART_STYLE.md 12장).
+
+- 도구: Codex 내장 `image_gen`(말풍선 안 오브젝트 생성) + Python Pillow / NumPy(원본 말풍선 내부 복원·오브젝트 합성·규격 검증).
+- 스타일 참조: `WorkDone.png`(말풍선), `Art/Icons/Items/ShotGlassFull.png`, `WaterCold.png`, `Smoothie.png`, `Plate.png`(오브젝트 색·명암).
+- 공통 프롬프트: ONE round cream speech bubble, short bottom-center tail, dark coffee outline, subtle honey-cream bevel, exact same bubble silhouette as WorkDone.png; NO check mark, NO letters; one clear object centered inside, large and readable at 96x96; top-left light; all five one set.
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a25952-4526-7dd3-9e82-4f1a9d9db11b\` (5장)
+- 후처리: `WorkDone.png` 의 말풍선 픽셀·알파를 그대로 쓰고 크림 내부의 체크만 지운 뒤 오브젝트를 합성했다. 5장 모두 알파가 `WorkDone.png` 와 픽셀 단위로 같고, 오브젝트가 테두리·베벨을 넘지 않는 것을 확인했다. 글자 없음.
+- `WorkDoneGrind.png`: 원두 분쇄 완료. 갈색 원두 가루가 소복이 담긴 포터필터(진한 손잡이, 금속 바스켓). 96×96 RGBA.
+- `WorkDoneShot.png`: 샷 추출 완료. 진한 에스프레소 + 황금색 크레마가 담긴 투명 샷잔. 96×96 RGBA.
+- `WorkDoneWater.png`: 정수기 물 받기 완료. 파란 물이 담긴 투명 컵 + 오른쪽 위 물방울. 96×96 RGBA.
+- `WorkDoneBlend.png`: 믹서기 완료. 뚜껑 덮인 투명 블렌더 병(분홍 스무디) + 받침. 96×96 RGBA.
+- `WorkDoneDish.png`: 식기 건조 완료. 깨끗한 크림 접시 + 크림·금색 네 갈래 반짝임. 96×96 RGBA.
+
+- 저장소 검증: 동일 검사 조건을 유지한 임시 검사본 통과(추적 파일 2,944개, 종료 코드 0). Windows Git Bash의 반복 실행 지연을 줄이기 위해 원본 검사 스크립트는 수정하지 않고, 임시 사본에서 경로 추출을 동등한 셸 확장으로, 파일 크기 조회를 실행 직전 실측 캐시로 바꿨다. 이 작업의 두 `Generation.md`에 대한 `git diff --check`도 통과했다. 전체 diff의 다른 프로세스가 수정한 씬에 있는 공백 오류는 변경하지 않았다.

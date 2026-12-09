@@ -27,11 +27,12 @@ namespace CafeTime.EspressoShot
             public float Left;
             public Action<float> Tick;   // 남은 시간(초)
             public Action Finished;
+            public WorkKind Kind;        // 끝나면 맵에 띄울 완료 말풍선 종류
         }
 
         readonly List<Job> jobs = new List<Job>();
         Popup screen;
-        bool done;
+        WorkKind done;
 
         // 영업 씬에서는 일시정지(SFR-023) 때 멈추는 게임 시간, GameClock 이 없는 테스트 씬(ShotTest)에서는 실제 시간
         public static float Delta => GameClock.Instance != null ? GameClock.Delta : Time.deltaTime;
@@ -72,14 +73,14 @@ namespace CafeTime.EspressoShot
                 jobs.RemoveAt(i);
                 job.Tick?.Invoke(0f);
                 job.Finished?.Invoke();
-                done = true;
+                done |= job.Kind;
             }
         }
 
         // 맵에서 에스프레소 머신과 상호작용할 때 호출. 열면 완료 아이콘이 사라짐 (SFR-022)
         public void Open()
         {
-            done = false;
+            done = WorkKind.None;
             if (screen != null) screen.Open();
             else screenPanel.SetActive(true);
         }
@@ -92,9 +93,9 @@ namespace CafeTime.EspressoShot
         }
 
         // 화면을 닫아도 계속 진행되는 타이머
-        public void RunTimed(float seconds, Action<float> tick, Action finished)
+        public void RunTimed(float seconds, WorkKind kind, Action<float> tick, Action finished)
         {
-            jobs.Add(new Job { Total = seconds, Left = seconds, Tick = tick, Finished = finished });
+            jobs.Add(new Job { Total = seconds, Left = seconds, Tick = tick, Finished = finished, Kind = kind });
         }
 
         // ---------- 추출 (그룹헤드 슬롯별 독립 진행, SFR-035) ----------
@@ -135,7 +136,7 @@ namespace CafeTime.EspressoShot
                 AudioManager.Instance.SetEspressoExtracting(head, true);
             float seconds = GameBalance.Instance.ExtractSeconds;
             if (head.extractStream != null) head.extractStream.SetActive(true);
-            RunTimed(seconds, left =>
+            RunTimed(seconds, WorkKind.Shot, left =>
             {
                 head.TimeLeft = left;
                 if (cup != null) cup.ShowFilling(1f - left / seconds); // 잔에 커피가 차오름
@@ -164,8 +165,8 @@ namespace CafeTime.EspressoShot
             }
         }
 
-        public bool Done => done;
+        public WorkKind Done => done;
 
-        public void ClearDone() => done = false;
+        public void ClearDone() => done = WorkKind.None;
     }
 }

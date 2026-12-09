@@ -198,7 +198,7 @@ namespace CafeTime.Cafe
 
         void Update()
         {
-            if (Mixer.Done) Mixer.ClearDone(); // 창을 연 채로 다 갈렸으면 완료 아이콘이 필요 없다
+            if (Mixer.Done != WorkKind.None) Mixer.ClearDone(); // 창을 연 채로 다 갈렸으면 완료 아이콘이 필요 없다
             ShowProgress(blendProgress, Mixer.Progress);
             UpdateMilk();
             UpdatePour();
