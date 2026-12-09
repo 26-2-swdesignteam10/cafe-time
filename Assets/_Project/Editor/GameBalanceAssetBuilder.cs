@@ -31,6 +31,7 @@ namespace CafeTime.EditorTools
             RaiseWaterSeconds(balance);
             MigrateRent(balance);
             MigrateEquipment(balance);
+            MigrateAdr0074(balance);
             EditorUtility.SetDirty(balance);
             AssignIcons(balance);
             AssetDatabase.SaveAssets();
@@ -72,14 +73,20 @@ namespace CafeTime.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 임대료가 예전 값(매일 ₩60,000)이면 날마다 오르는 값으로 바꾼다 (ADR-0056). 따로 고친 값은 그대로
+        // 임대료가 예전 값이면 지금 기본값으로 바꾼다 (ADR-0056, ADR-0074). 따로 고친 값은 그대로
         static void MigrateRent(GameBalance balance)
         {
             var so = new SerializedObject(balance);
             var rent = so.FindProperty("rentByDay");
-            bool old = rent.arraySize > 0;
-            for (int i = 0; i < rent.arraySize; i++) old &= rent.GetArrayElementAtIndex(i).intValue == 60000;
-            if (!old) return;
+            // 예전 값: 매일 ₩60,000 (ADR-0056 이전) 또는 ₩40,000 + 하루 ₩4,000 (ADR-0056, ADR-0074 에서 바꿈)
+            bool flat = rent.arraySize > 0, adr0056 = rent.arraySize > 0;
+            for (int i = 0; i < rent.arraySize; i++)
+            {
+                int value = rent.GetArrayElementAtIndex(i).intValue;
+                flat &= value == 60000;
+                adr0056 &= value == 40000 + 4000 * i;
+            }
+            if (!flat && !adr0056) return;
             var values = GameBalance.DefaultRent();
             rent.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++) rent.GetArrayElementAtIndex(i).intValue = values[i];
@@ -142,6 +149,78 @@ namespace CafeTime.EditorTools
                     if (level < stages.arraySize && stages.GetArrayElementAtIndex(level).stringValue == old.stages[level])
                         stages.GetArrayElementAtIndex(level).stringValue = now.StageText(level + 1);
                 }
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ADR-0073 값 → ADR-0074 값 (시작 자금 0원, 장비 효과 조정). 따로 고친 값은 그대로
+        static readonly (string field, float old, float now)[] Adr0074Values =
+        {
+            ("startingMoney", 150000f, 0f),
+            ("upgradedGrindSeconds", 3f, 4f),
+            ("upgradedExtractSeconds", 3f, 4f),
+            ("waterSecondsLevel1", 4f, 6f),
+            ("waterSecondsLevel2", 2f, 5f),
+        };
+
+        // 장비 단계 설명: ADR-0073 글자 → ADR-0074 글자
+        static readonly (Equipment id, string[] old)[] Adr0073Stages =
+        {
+            (Equipment.Espresso, new[] { "분쇄 3초", "추출 3초", "동시 추출·찌꺼기 자동" }),
+            (Equipment.TrayReturn, new[] { "쟁반 6칸", "쓰레기 자동 처리", "쟁반 8칸" }),
+            (Equipment.Water, new[] { "물 받기 4초", "물 받기 2초", "두 구역·자동 받기" }),
+        };
+
+        // 알바생 맡는 일: 예전 값 그대로면 바꾼다 (ADR-0074)
+        static readonly (string id, StaffTask oldTasks, string oldText)[] Adr0057Staff =
+        {
+            ("Minji", StaffTask.Tables | StaffTask.Trays, "테이블 청소, 쟁반 정리"),
+            ("Youngja", StaffTask.Tables | StaffTask.Trays | StaffTask.Dishes, "청소, 쟁반 정리, 설거지"),
+        };
+
+        static void MigrateAdr0074(GameBalance balance)
+        {
+            var so = new SerializedObject(balance);
+            foreach (var (field, old, now) in Adr0074Values)
+            {
+                var p = so.FindProperty(field);
+                if (p == null) continue;
+                if (p.propertyType == SerializedPropertyType.Integer) { if (p.intValue == (int)old) p.intValue = (int)now; }
+                else if (Mathf.Approximately(p.floatValue, old)) p.floatValue = now;
+            }
+
+            // 제빙기는 업그레이드 대상에서 뺀다
+            var defaults = GameBalance.DefaultEquipment();
+            var list = so.FindProperty("equipment");
+            for (int i = list.arraySize - 1; i >= 0; i--)
+            {
+                var element = list.GetArrayElementAtIndex(i);
+                var id = (Equipment)element.FindPropertyRelative("id").enumValueIndex;
+                if (id == Equipment.IceMaker) { list.DeleteArrayElementAtIndex(i); continue; }
+                var old = Adr0073Stages.FirstOrDefault(e => e.id == id);
+                var now = defaults.FirstOrDefault(d => d.Id == id);
+                if (old.old == null || now == null) continue;
+                var stages = element.FindPropertyRelative("stages");
+                for (int level = 0; level < old.old.Length && level < stages.arraySize; level++)
+                    if (stages.GetArrayElementAtIndex(level).stringValue == old.old[level])
+                        stages.GetArrayElementAtIndex(level).stringValue = now.StageText(level + 1);
+            }
+
+            var staffList = so.FindProperty("staff");
+            for (int i = 0; i < staffList.arraySize; i++)
+            {
+                var element = staffList.GetArrayElementAtIndex(i);
+                string id = element.FindPropertyRelative("id").stringValue;
+                var old = Adr0057Staff.FirstOrDefault(s => s.id == id);
+                if (old.id == null) continue;
+                var tasks = element.FindPropertyRelative("tasks");
+                var text = element.FindPropertyRelative("taskText");
+                if (tasks.intValue != (int)old.oldTasks || text.stringValue != old.oldText) continue;
+                var now = id == "Minji"
+                    ? (tasks: StaffTask.Tables, text: "테이블 청소")
+                    : (tasks: StaffTask.Drinks, text: "음료 제작");
+                tasks.intValue = (int)now.tasks;
+                text.stringValue = now.text;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }

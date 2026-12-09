@@ -82,7 +82,7 @@ namespace CafeTime.EditorTools
         }
 
         // ───────── 장비 업그레이드 탭 ─────────
-        // 왼쪽: 장비 목록 6줄 (560x92). 오른쪽: 고른 장비 상세 카드 (큰 아이콘·이름·설명 + 1·2·3단계 상자 + 업그레이드 버튼)
+        // 왼쪽: 장비 목록 5줄 (560x92, 제빙기 제외). 오른쪽: 고른 장비 상세 카드 (큰 아이콘·이름·설명 + 1·2·3단계 상자 + 업그레이드 버튼)
 
         static GameObject BuildUpgradePage(RectTransform panel, SerializedObject so, Sprite buttonNormal, Sprite buttonDisabled, Sprite starFull, Sprite starEmpty)
         {
@@ -92,18 +92,21 @@ namespace CafeTime.EditorTools
             var rowSelected = LoadSprite($"{Art}/ListRowSelected.png");
             var icons = EquipmentIcons.Select(n => (Object)LoadSprite($"{Art}/{n}.png")).ToArray();
 
-            var cards = new Object[EquipmentIcons.Length];
+            // 업그레이드할 수 있는 장비만 줄로 만든다 (제빙기 제외, ADR-0074)
+            var ids = GameBalance.Instance.EquipmentList.Select(e => e.Id).ToArray();
+            var cards = new Object[ids.Length];
             for (int i = 0; i < cards.Length; i++)
             {
-                var rt = TopLeft($"Row {(Equipment)i}", page, 30, 28 + i * 104, 560, 92);
+                var rt = TopLeft($"Row {ids[i]}", page, 30, 28 + i * 104, 560, 92);
                 var button = AddButton(rt, rowNormal, Cream);
                 var card = rt.gameObject.AddComponent<EquipmentCard>();
                 var c = new SerializedObject(card);
+                c.FindProperty("id").enumValueIndex = (int)ids[i];
                 Set(c, "button", button);
                 Set(c, "frame", button.image);
                 Set(c, "frameNormal", rowNormal);
                 Set(c, "frameSelected", rowSelected);
-                var icon = AddImage(TopLeft("Icon", rt, 16, 10, 72, 72), (Sprite)icons[i], Color.clear);
+                var icon = AddImage(TopLeft("Icon", rt, 16, 10, 72, 72), (Sprite)icons[(int)ids[i]], Color.clear);
                 icon.preserveAspect = true;
                 Set(c, "nameText", AddText(TopLeft("Name", rt, 104, 8, 300, 40), "", 28, DarkCoffee, TextAlignmentOptions.Left));
                 SetArray(c, "stars", Stars(rt, 104 + 13, 64, 26, 30, starEmpty, leftAligned: true));

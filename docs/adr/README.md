@@ -67,7 +67,7 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0053](0053-show-served-items-on-map.md) | 서빙한 음료·베이커리를 맵의 픽업대 카운터와 손님 테이블 위에 그림으로 보여 준다 | 승인 |
 | [0054](0054-audio-manager-prefab-builder.md) | AudioManager 는 빌더가 만든 프리팹으로 두고, 씬 빌더가 그 프리팹을 넣는다 | 승인 |
 | [0055](0055-close-after-last-customer.md) | 영업은 21시 마감, 20시 입장 마감으로 하고, 남은 손님을 다 보내야 하루가 끝나며 마감을 넘기면 감점한다 | 승인 |
-| [0056](0056-remove-ingredient-stock.md) | 재료 재고를 없애고 오픈 준비의 재료 구매를 장비·알바생 화면으로 바꾼다 | 승인 |
+| [0056](0056-remove-ingredient-stock.md) | 재료 재고를 없애고 오픈 준비의 재료 구매를 장비·알바생 화면으로 바꾼다 | 대체됨 (ADR-0074 임대료 값 부분) |
 | [0057](0057-equipment-upgrades-and-staff.md) | 장비 업그레이드와 하루 단위 알바생 고용을 도입한다 | 대체됨 (ADR-0073 장비 효과·가격·일당 부분) |
 | [0058](0058-complaint-customer-event.md) | DAY 8 진상 손님은 음료를 받은 뒤 대접 결과에 맞는 불만을 말하고, 다시 만들기·사과하기·거절하기 중 대응을 고른다 | 승인 |
 | [0059](0059-drink-order-steam-art.md) | 음료 넣는 순서와 마무리(토핑·젓기·시럽 아트·거품)를 판정에 반영하고, 스팀 거품·라떼아트·자동 믹서기를 도입한다 | 대체됨 (ADR-0060 라떼아트 부분, ADR-0062 스티밍 화면·조작 부분, ADR-0064 거품량 판정) |
@@ -84,4 +84,5 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0070](0070-cafe-map-vintage-retro.md) | 카페 맵을 빈티지 레트로 스타일로 다시 그리고 벽 장식과 저녁 조명을 더한다 | 승인 |
 | [0071](0071-unify-close-and-primary-buttons.md) | 닫기 버튼과 주요 버튼 색 통일 | 승인 |
 | [0072](0072-title-modal-vintage-retro.md) | 타이틀·일시정지 모달 빈티지 레트로 통일 | 승인 |
-| [0073](0073-balance-patch-upgrades-wages.md) | 장비 효과·가격과 알바생 일당, 엔딩 04 기준을 다시 맞춘다 | 승인 |
+| [0073](0073-balance-patch-upgrades-wages.md) | 장비 효과·가격과 알바생 일당, 엔딩 04 기준을 다시 맞춘다 | 대체됨 (ADR-0074 장비 효과·알바생 맡는 일 부분) |
+| [0074](0074-rebalance-equipment-staff-drinks.md) | 시작 자금 0원과 임대료, 제빙기 업그레이드 제외, 장비 효과와 알바생 업무 재조정 | 승인 |

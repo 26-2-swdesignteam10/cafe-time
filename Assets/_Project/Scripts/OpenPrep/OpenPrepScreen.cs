@@ -26,7 +26,7 @@ namespace CafeTime.OpenPrep
         [SerializeField] GameObject staffPage;
 
         [Header("장비 업그레이드")]
-        [Tooltip("Equipment 순서")]
+        [Tooltip("GameBalance 장비 목록 순서 (제빙기는 업그레이드 대상이 아니라 없음, ADR-0074)")]
         [SerializeField] EquipmentCard[] equipmentCards;
         [Tooltip("Equipment 순서")]
         [SerializeField] Sprite[] equipmentIcons;
@@ -72,7 +72,7 @@ namespace CafeTime.OpenPrep
 
             for (int i = 0; i < equipmentCards.Length; i++)
             {
-                var equipment = (Equipment)i;
+                var equipment = equipmentCards[i].Id;
                 equipmentCards[i].Init(() => { selected = equipment; Refresh(); });
             }
             for (int i = 0; i < staffCards.Length; i++)
@@ -124,8 +124,8 @@ namespace CafeTime.OpenPrep
         {
             for (int i = 0; i < equipmentCards.Length; i++)
             {
-                var definition = balance.FindEquipment((Equipment)i);
-                equipmentCards[i].Show(definition, Save.GetLevel((Equipment)i), (Equipment)i == selected, starFull, starEmpty, priceColor, mutedColor);
+                var id = equipmentCards[i].Id;
+                equipmentCards[i].Show(balance.FindEquipment(id), Save.GetLevel(id), id == selected, starFull, starEmpty, priceColor, mutedColor);
             }
 
             var equipment = balance.FindEquipment(selected);

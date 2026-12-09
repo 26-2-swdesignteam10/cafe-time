@@ -156,6 +156,10 @@ namespace CafeTime.EditorTools
             var managers = BuildManagers(tables);
             AudioManagerBuilder.AddToScene(AudioManagerBuilder.CafeBgm); // BGM·효과음 (ADR-0054)
             var ui = CafeUiBuilder.Build(managers);
+            // 음료를 맡은 알바생이 완성 음료를 올릴 픽업대 (ADR-0074)
+            var staffManager = new SerializedObject(managers.Business.GetComponent<StaffManager>());
+            Set(staffManager, "pickup", ui.Pickup);
+            staffManager.ApplyModifiedPropertiesWithoutUndo();
             // 단체 주문 이벤트 (SFR-009, ADR-0042): 대표 손님 그림은 손님 1 정면
             var groupOrders = new SerializedObject(managers.Business.AddComponent<GroupOrderManager>());
             Set(groupOrders, "dialog", ui.Dialog);
@@ -303,11 +307,11 @@ namespace CafeTime.EditorTools
                 so.FindProperty("laneY").floatValue = laneY;
                 Set(so, "gaugePoint", Point("GaugePoint", table.transform, x, y - 0.3f)); // 테이블 앞쪽 (뒤쪽은 포스기 줄과 겹침)
                 // 청소 (SFR-066): 두고 간 쟁반, 청소 요청 아이콘, 행주를 들고 E
-                // 테이블 윗면은 기준점 위 0.81~1.44칸 (Table.png 192px 중 위쪽 80px). 쟁반 바닥을 윗면 앞쪽에 맞추고 윗면 안에 들어가게 줄인다
-                var trayOnTable = Decoration("TrayOnTable", table.transform, LoadSprite($"{MapArtDir}/TrayOnTable.png"), x, y + 0.84f, 1);
+                // 테이블 윗면은 기준점 위 0.5~1.13칸 (Table.png 192px 중 44~123px, 2026-12-09 상판을 40px 낮춤). 쟁반 바닥을 윗면 앞쪽에 맞추고 윗면 안에 들어가게 줄인다
+                var trayOnTable = Decoration("TrayOnTable", table.transform, LoadSprite($"{MapArtDir}/TrayOnTable.png"), x, y + 0.53f, 1);
                 trayOnTable.transform.localScale = Vector3.one * 0.82f;
                 Set(so, "trayOnTable", trayOnTable);
-                Set(so, "cleanIcon", Decoration("CleanRequest", table.transform, LoadSprite($"{MapArtDir}/CleanRequest.png"), x, y + 1.3f, 5));
+                Set(so, "cleanIcon", Decoration("CleanRequest", table.transform, LoadSprite($"{MapArtDir}/CleanRequest.png"), x, y + 0.99f, 5));
                 var cleanSpot = table.AddComponent<TableCleanSpot>();
                 var cso = new SerializedObject(cleanSpot);
                 Set(cso, "table", component);
@@ -637,6 +641,8 @@ namespace CafeTime.EditorTools
         {
             var staff = new SerializedObject(business.AddComponent<StaffManager>());
             SetArray(staff, "tables", tables.Cast<Object>().ToArray());
+            Set(staff, "gaugeFrame", LoadSprite($"{HudArt}/GaugeFrame.png")); // 음료 제작 게이지 (ADR-0074)
+            Set(staff, "gaugeFill", LoadSprite($"{HudArt}/GaugeFill.png"));
             var definitions = CafeTime.Core.GameBalance.Instance.Staff;
             var looks = staff.FindProperty("looks");
             looks.arraySize = definitions.Count;
@@ -703,7 +709,8 @@ namespace CafeTime.EditorTools
                 Set(so, "highlight", highlight.gameObject);
                 so.ApplyModifiedPropertiesWithoutUndo();
                 Connect(interactable.OnInteract, s, ui, go, business);
-                AddWorkStatus(s.screen, business, go, size.y);
+                // 게이지·완료 말풍선은 그림 위쪽 투명 여백을 뺀 실제 윗면 위에 (믹서기가 너무 높이 뜨던 문제, 2026-12-09)
+                AddWorkStatus(s.screen, business, go, OpaqueHeight(spritePath, size.y));
                 highlight.gameObject.SetActive(false);
             }
         }
@@ -755,6 +762,21 @@ namespace CafeTime.EditorTools
 
         static void Open(UnityEvent onInteract, CafeTime.UI.Popup screen) =>
             UnityEventTools.AddVoidPersistentListener(onInteract, screen.Open);
+
+        // 그림 아래쪽부터 불투명한 맨 윗줄까지의 높이(칸). 그림을 못 읽으면 fallback
+        static float OpaqueHeight(string path, float fallback)
+        {
+            if (!File.Exists(path)) return fallback;
+            var texture = new Texture2D(2, 2);
+            texture.LoadImage(File.ReadAllBytes(path));
+            var pixels = texture.GetPixels32();
+            int w = texture.width, h = texture.height;
+            Object.DestroyImmediate(texture);
+            for (int y = h - 1; y >= 0; y--)
+                for (int x = 0; x < w; x++)
+                    if (pixels[y * w + x].a > 40) return fallback * (y + 1) / h;
+            return fallback;
+        }
 
         // 작업 시간이 있는 기기 위 진행 게이지 / 완료 아이콘 (SFR-022)
         static void AddWorkStatus(Screen screen, GameObject business, GameObject station, float height)
