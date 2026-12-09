@@ -27,3 +27,77 @@ Generated with Python / Pillow (Jua 조판), local material restoration, and bui
 | Reference.png | 취소 | 36px | #380F00 | 없음 | 주변 재질 표본으로 글자 영역 국소 복원 + Pillow Jua 조판 | 1448×1086 |
 
 - 검수: 완성 PNG에서 한글 철자·공백·문장부호와 잘림을 눈으로 확인했다. 그림 포함 PNG는 지정 글자 영역 밖의 RGBA가 원본과 일치하고 알파·캔버스 크기가 동일한지 검사했다. 투명 라벨의 높이는 모두 유지했다. `.meta`, 코드, 씬, 프리팹, `.asset`, `docs/`는 수정하지 않았다. Unity에서 재임포트한 뒤 실제 표시 크기의 가독성과 라벨 폭 증가에 따른 배치를 확인해야 한다.
+
+## 2026-12-08 빈티지 레트로 모달 통일
+
+- 도구: 내장 ImageGen(파일별 생성·편집), PowerShell / System.Drawing(기존 크기·좌표 정합, 불투명 단색 바탕 복원, 지정 팔레트·알파 정리, 단순 아이콘 정리, 실제 Jua 조판). 파일 하나씩 저장·재열기 검수 후 다음 파일을 작업했다.
+- 직접 스타일 기준: 완성한 `Art/UI/Quit/Panel.png`, `Yes.png`, `No.png`. 간접 참조: 작업 전 Settings PNG, `Art/Sprites/Cafe/Counter.png`, `Table.png`, `Booth.png`, `StationPickup.png`, `Decor/Chalkboard.png`. 폰트: `Art/Fonts/Jua-Regular.ttf`. 기존 승인 ADR-0072를 적용하며 docs·ADR은 변경하지 않았다.
+- 공통 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. Match finished Quit walnut/brass family. Outline #380F00; walnut #5D2608/#90471B/#B5652B; brass #B8892E/#E3B65A. Flat 2–3 tone blocks, top-left light. No gradient, noise, dithering, blur, flowers, vines or wreaths. Button leaves removed. Center blank for actual Jua typesetting. Final alpha 0/255, transparent RGB zero.
+- 패널: 생성본의 내부 투명 구멍·번짐을 단색 #FAEAC2로 복원했다. 기존 장식이 있던 전체 바깥 bbox를 유지하고 꽃을 없앴다. 제목 간판은 (440,133)–(1008,279), “설정” Jua 80px, 중심 (724,206), #FCF0CA. 오른쪽 위 닫기 자리에는 X나 새 컨트롤을 그리지 않았다.
+- 탭: 일반 #FCF0CA / 선택 #DF7015. 글자 중심은 원본의 실제 채움 영역을 측정하여 파일별로 유지했다. 선택 스피커·키보드는 같은 뜻의 단순 아이콘으로 정리했다. KeySelected의 추가 생성 응답 지연으로 해당 대기를 중단하고, 최종본은 완성한 KeyNormal의 프레임을 원래 선택 탭 실루엣에 정합한 뒤 색상·아이콘·Jua 조판을 적용했다.
+- Fill은 원본과 Track의 모양이 달랐으므로 사용자 요청의 “Track과 같은 모양·크기”를 적용하여 Track과 픽셀 단위로 같은 알파 마스크를 사용했다. 둥근 양 끝을 유지했다.
+
+| 파일 | 캔버스 | 파일별 프롬프트·조판 |
+|---|---|---|
+| Panel.png | 1448×1086 | ONE settings panel EXACT1448x1086. Preserve original outer silhouette bounds31,33 to1437,1035, paper reference rectangle111,133 to1356,959; replace floral silhouette by plain stepped RECTANGULAR walnut frame within same bounding box. FOUR small brass corners, ONE thin brass inner rule. Solid opaque cream #FAEAC2 without floral patterns. KEEP horizontal division x142..1317 y279..284 and vertical division x408..415 y294..925 EXACT ORIGINAL COORDINATES, left tab compartment and right content compartment. New centered green chalkboard title badge x440,y133,width568,height146, thin walnut rim two brass nails, tiny cream chalk cup left and leaf right; center blank for Jua title. Upper right CLOSE BUTTON SPACE MUST BE EMPTY, no X or decoration at original close icon position. No letters, controls, icons or other content. 최종 Jua “설정”, 채움 높이 80px, 중심 (724,206), #FCF0CA. |
+| SoundNormal.png | 1743×902 | ONE settings tab1743x902, opaque shape bounds158,174 to1582,728. Rounded stepped walnut rectangle, thin brass inset, flat cream #FCF0CA #F7DCA5 shadow. Left simple dark-coffee speaker with two sound waves, at original position; no other icons. Center-right lettering area blank for Jua. 최종 Jua “사운드”, 채움 높이 182px, 중심 (1091,462.5), #380F00. |
+| SoundSelected.png | 1743×902 | ONE selected settings tab1743x902, opaque shape bounds215,161 to1529,745. Rounded stepped walnut rectangle, thin brass inset, flat amber #DF7015 #EE9A3C highlight #B5560E shadow. Left simple cream speaker with two sound waves, at original position; no other icons. Center-right lettering area blank for Jua. 최종 Jua “사운드”, 채움 높이 182px, 중심 (1075,465.5), #FCF0CA, #5D2608 외곽 2px. |
+| KeyNormal.png | 1743×902 | ONE settings tab1743x902, opaque shape bounds273,185 to1470,731. Rounded stepped walnut rectangle, thin brass inset, flat cream #FCF0CA #F7DCA5 shadow. Left simple dark-coffee keyboard icon at original position. Center-right lettering area blank for Jua. 최종 Jua “단축키”, 채움 높이 182px, 중심 (1055.5,469.5), #380F00. |
+| KeySelected.png | 1743×902 | ONE selected settings tab1743x902, opaque shape bounds278,196 to1466,707. Rounded stepped walnut rectangle, thin brass inset, flat amber #DF7015 #EE9A3C highlight #B5560E shadow. Left simple cream keyboard icon at original position. Center-right lettering area blank for Jua. 최종 Jua “단축키”, 채움 높이 182px, 중심 (1054.5,462), #FCF0CA, #5D2608 외곽 2px. |
+| Confirm.png | 1967×799 | ONE primary rounded rectangle1967x799; preserve opaque bbox161,105 to1806,694 and original centered content position. Flat amber #DF7015 #EE9A3C highlight #B5560E shadow. Remove all old decorative leaves; NO icon, no ornament. 최종 Jua “확인”, 채움 높이 208px, 중심 (980,420), #FCF0CA, #5D2608 외곽 2px. |
+| Cancel.png | 1967×799 | ONE secondary rounded rectangle1967x799; preserve opaque bbox207,139 to1759,675 and original centered content position. Flat cream #FCF0CA #F7DCA5 shadow. Remove all old decorative leaves; NO icon, no ornament. 최종 Jua “취소”, 채움 높이 208px, 중심 (984,426), #380F00. |
+| Track.png | 2172×724 | ONE horizontal slider track2172x724. Preserve original round-ended capsule opaque bbox63,283 to2110,441 and original rounded ends, usable as 9-slice. Dark walnut groove rim #5D2608 #90471B, inner dark #48200C. Flat 2-3 tones, top-left highlight. Very thin horizontal capsule, NO letters icons ornaments or separate handle. 글자 없음. |
+| Fill.png | 2172×724 | ONE horizontal slider FILL2172x724, same exact round-ended capsule shape and placement as finished Track.png, opaque bbox63,283 to2110,441. Flat amber #DF7015 face #EE9A3C upper highlight #B5560E lower shadow, walnut outline thin brass inset. 9-slice retains rounded end caps. NO letters icons ornaments or handle. 글자 없음. |
+| Handle.png | 1175×1338 | ONE circular brass slider knob1175x1338, preserve original shape position bbox161,225 to1015,1105. Stepped pixel circle #380F00 dark coffee outline, #5D2608 walnut thin outer rim, brass #B8892E main face and #E3B65A top-left highlight, #90471B lower shadow, 2-3 flat tones. NO gradients blur noise letters icons ornaments. 글자 없음. |
+
+좌표는 좌상단 원점, 오른쪽·아래 끝 제외. 바깥 실루엣은 원본의 희미한 알파 잔여물을 제외한 알파 128 이상으로 측정했다.
+
+| 측정 항목 | 전 | 후 |
+|---|---|---|
+| Panel 전체 바깥 실루엣 bbox | (31,33)–(1437,1035), 꽃 장식 포함 | 동일 bbox의 호두나무 틀·황동 장식, 꽃 없음 |
+| 종이 영역 기준 rect | (111,133)–(1356,959) | 동일 기준 rect, 단색·완전 불투명 |
+| 제목이 있던 헤더 영역 | y133–279, 높이 146px; “설정”은 왼쪽 | y133–279, 높이 146px; 가운데 칠판 |
+| 가로 구분선 | (142,279)–(1317,284) | 동일 |
+| 세로 구분선 | x408–415, y294–925 | 동일, 얇은 황동 하이라이트 |
+| Track 실루엣 | (63,283)–(2110,441) | 동일 |
+| Fill 실루엣 | (43,289)–(2129,429) | Track과 같은 (63,283)–(2110,441), 알파 마스크 동일 |
+| Handle 실루엣 | (161,225)–(1015,1105) | 동일, 황동 둥근 손잡이 |
+
+- 철자 육안 확인: **설정 / 사운드 / 단축키 / 확인 / 취소**. 일반·선택 네 탭을 각각 확인했다. Close.png·Reference.png는 보존했다.
+- Unity 6000.6.4f1에서 재임포트 후 설정 창을 열어 두 탭 전환, 닫기 버튼 겹침, 확인·취소, 슬라이더 0/50/100%와 손잡이 이동을 확인한다. 코드·씬·프리팹·.asset·.meta·docs는 수정하지 않았다.
+- 최종 정리: 네 모서리에 작은 황동 판 장식을 명확하게 정리했고, Confirm 테두리의 6픽셀 알파 틈을 주변 #380F00으로 복원했다.
+
+
+### 통일 보정
+
+- 2026-12-08 후속 지시 적용: 틀 목표는 이전 20이 아닌 **40 표시px**(진한 바깥 외곽 포함). 종이의 바깥 확장은 제한하지 않고, 안쪽 축소는 변마다 12 표시px 이하로 제한했다. 기존 캔버스와 전체 알파 실루엣은 픽셀 단위로 보존했다.
+- 도구: 내장 ImageGen으로 8개 편집 후보 생성 후 PowerShell / System.Drawing으로 치수 정합·원래 나무 재질 재배치·Jua 조판. 생성 후보를 그대로 덮어쓰지 않고, Quit 후보의 황동 조각과 작업 시작 시점 Quit의 나무·간판·낙서를 공통 원본으로 합성했다. 폰트는 `Art/Fonts/Jua-Regular.ttf`. 후보의 황동은 기존 팔레트에 맞췄으며 종이는 #FAEAC2, 칠판은 #2B3A33, 글자는 #FCF0CA를 유지했다.
+- 스타일 참조: 이 폴더 작업 시작 시점 Panel PNG, `../Quit/Panel.png`, Quit 생성 기록의 2026-12-08 절, `docs/ART_STYLE.md`, 승인 ADR-0072. docs 및 ADR 변경 없음.
+- 공통 편집 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Edit the existing panel; preserve exact canvas, outer silhouette, opaque cream paper, palette and original sign center. Display scale s: walnut frame including outline 40/s source px; paper inward shrink at most 12/s source px, outward expansion unrestricted. Brass corners 28/s square, one brass inner rule 3/s. Chalkboard height 64/s, width at least 260/s, walnut rim 4/s and two brass nails. Actual Jua cream title visible height 32/s; chalk cup and leaf height 24/s, title gap at least 16/s. Preserve Settings division coordinates and keep Settings/Ranking close-button spaces empty. Crisp stepped pixels; no gradients, flowers, buttons or new content.
+- 파일별 프롬프트 차이: Panel.png: “설정”, 배율 0.80.
+
+모든 치수는 지시의 배율을 곱한 **표시px**다. 정수 그림 픽셀 반올림 오차는 최대 0.4 표시px다. 틀은 종이 직선부의 **좌/상/우/하** 순서이며, 간판·제목과 모서리 장식은 제외한다. 모서리 전 수치는 좌상단 장식의 외곽을 포함한 수동 측정 약값, 후 수치는 네 장식의 공통 외곽 배치 상자다. 글자는 실제 크림 채움 경계로 측정했다.
+
+| 파일 | 틀 좌/상/우/하 전 → 후 | 황동 모서리 전 → 후 | 간판 폭×높이 전 → 후 | 제목 채움 높이 전 → 후 |
+|---|---|---|---|---|
+| Settings/Panel.png | 59.2/80/60/60.8 → 40/40/40/40 | 약 47.2×48.8 → 28×28 | 454.4×116.8 → 260×64 | 63.2 → 32 |
+
+- 황동 안쪽 선은 그림 픽셀로 3/s를 반올림했다(최종 2.8~3.2 표시px). 원래 재질의 이전 안쪽 선은 제거하여 새 선과 중복되지 않게 했다. 간판 나무 테도 4/s로 정합했다. 낙서는 23.8~24.32 표시px, 글자와의 간격은 올림하여 16~16.2 표시px다. 빈 간판은 낙서 하나만 중앙에 두었다.
+- 간판 중심은 전과 같은 좌표로 유지했다(정수 배치 오차 최대 그림 0.5px). 폭의 최소값은 올림하여 모든 간판이 260 표시px 이상이다. 나무·황동은 최근접 보간, 글자는 표시 높이 약 32px의 Jua 윤곽을 만든 뒤 배율에 맞춰 최근접 보간하여 표시 도트 크기를 맞췄다.
+- 종이 좌우의 전 경계는 중앙 행에서 재측정한 x105..1362를 사용했다(이전 기록의 보수적 기준 rect x111..1356과 구분). 가로선 (142,279)–(1317,284), 세로선 (408,294)–(415,925)는 원본 RGBA와 완전히 동일하다. 닫기 버튼 자리에는 장식을 추가하지 않았다.
+
+최종 그림 좌표(왼쪽 위 원점, 끝 제외):
+
+```text
+Settings/Panel corner0=57,59,35
+Settings/Panel corner1=1376,59,35
+Settings/Panel corner2=57,974,35
+Settings/Panel corner3=1381,979,35
+Settings/Panel paper={X=81,Y=83,Width=1306,Height=902} badge={X=562,Y=166,Width=325,Height=80} corners=35 glyph=40 doodle=30 gap=20
+```
+
+- 검수: 8장 저장 후 재열어 한글 철자(게임 종료 / 메인 메뉴 / 일시정지 / 설정 / 닉네임 입력 / 게임 설명 / 랭킹), 빈 간판의 커피잔 하나, 모서리 잘림, 캔버스 크기·전체 알파 동일, 불투명 종이, 설정 구분선 RGBA 동일을 확인했다. 저장소에서는 지정 8개 PNG와 6개 Generation.md만 이번 작업으로 변경했다. 버튼·코드·씬·프리팹·.asset·.meta·docs는 작업 시작 시점 그대로다.
+- 실제 표시 크기 1000×650 / 1000×650 / 1100×710 / 700×640 / 1158×869 / 820×580 / 1400×900 / 1080×840로 8장을 축소하여 한 줄에 배치한 미리보기: `C:/Users/k9425/AppData/Local/Temp/CafeTimeModalUnify20261208/ModalDisplayPreview.png` (8500×1010, 저장소 밖). 원본 사본·측정값·작업 스크립트도 같은 임시 폴더에 보관했다.
+- Unity 후속 확인: Unity **6000.6.4f1**에서 자동 재임포트 후 타이틀·일시정지·확인 창을 열어 기존 메시지/버튼과의 간격 및 닫기 버튼 겹침을 확인한다. 실제 Unity Play 검증은 수행하지 않았다.
+
+- 저장소 검사 결과: 추적 파일 2,940개 검사 통과(종료 코드 0). Windows Git Bash의 파일별 외부 호출 지연으로 원본 직접 실행은 중단하고, 저장소 검사 파일은 수정하지 않은 채 임시 사본에서 dirname/basename/cut을 동등한 셸 경로 계산으로, wc를 실행 직전 실제 파일 크기 캐시로 대체했다. .meta·금지 폴더·50MB 제한·코드 namespace/타입·Core 의존성·ADR 검사 조건과 grep 검사는 원본 그대로다. git diff --check도 통과했다.

@@ -124,10 +124,10 @@ TextureImporter:
       name: Track
       rect:
         serializedVersion: 2
-        x: 58
-        y: 278
-        width: 2056
-        height: 168
+        x: 59
+        y: 279
+        width: 2055
+        height: 166
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}

@@ -43,12 +43,15 @@ namespace CafeTime.EditorTools
 
         static void Populate(GameObject root)
         {
+            // 새 제목 패널(PanelMainMenu·PanelBlank)도 다른 그림처럼 도트 그대로 보이게 임포트 설정을 맞춘다
+            BuilderUtil.PrepareSprites(Art.TrimEnd('/'));
             root.GetComponent<Image>().color = new Color(0, 0, 0, 0.3f);
             var window = At(root.transform, "Window", 0, 0, 1000, 650);
             window.anchorMin = window.anchorMax = new Vector2(0.5f, 0.5f); // 화면 가운데 (메뉴 버튼 높이에 맞추면 바닥에 붙어 보임)
             window.pivot = new Vector2(0.5f, 0.5f);
             window.anchoredPosition = Vector2.zero;
-            window.gameObject.AddComponent<Image>().sprite = Load("Panel");
+            var windowImage = window.gameObject.AddComponent<Image>();
+            windowImage.sprite = Load("Panel"); // '게임 종료' 제목 패널
             var graphic = At(window, "QuitMessage", 100, 260, 800, 110).gameObject.AddComponent<Image>();
             graphic.sprite = Load("Message");
             graphic.preserveAspect = true;
@@ -63,6 +66,7 @@ namespace CafeTime.EditorTools
             var so = new SerializedObject(root.GetComponent<ConfirmPopup>());
             Set(so, "messageText", message);
             Set(so, "quitMessageGraphic", graphic.gameObject);
+            Set(so, "windowImage", windowImage);
             Set(so, "yesButton", MakeButton(window, "YesButton", "Yes", 110));
             Set(so, "noButton", MakeButton(window, "NoButton", "No", 530));
             Set(so, "closeButton", null);

@@ -12,10 +12,12 @@ namespace CafeTime.UI
         [SerializeField] Button yesButton;
         [SerializeField] Button noButton;
         [SerializeField] GameObject quitMessageGraphic; // 문구 이미지. 기본 스프라이트는 "게임을 종료할까요?"
+        [SerializeField] Image windowImage; // 창 패널. 기본은 '게임 종료' 제목 패널, 다른 확인 창은 Open 에서 바꿈 (2026-12-08)
 
         Action onYes;
         Image messageImage;
         Sprite quitMessageSprite;
+        Sprite quitPanelSprite;
         bool graphicCached;
 
         protected override void Awake()
@@ -39,11 +41,13 @@ namespace CafeTime.UI
             if (quitMessageGraphic == null) return;
             messageImage = quitMessageGraphic.GetComponent<Image>();
             quitMessageSprite = messageImage.sprite; // 바꾸기 전의 기본(종료) 문구를 기억
+            if (windowImage != null) quitPanelSprite = windowImage.sprite;
         }
 
         public void Open(string message, Action onYes)
         {
             CacheGraphic();
+            SetPanel(null);
             messageText.text = message;
             if (quitMessageGraphic != null)
             {
@@ -57,14 +61,21 @@ namespace CafeTime.UI
         }
 
         // 고정 문구를 디자인 이미지로 표시 (docs/ART_STYLE.md 4장)
-        public void Open(Sprite message, Action onYes)
+        public void Open(Sprite message, Action onYes, Sprite panel = null)
         {
             CacheGraphic();
+            SetPanel(panel);
             messageImage.sprite = message;
             quitMessageGraphic.SetActive(true);
             messageText.gameObject.SetActive(false);
             this.onYes = onYes;
             Open();
+        }
+
+        // 제목이 들어간 패널을 창마다 바꾼다. null 이면 기본(게임 종료) 패널
+        void SetPanel(Sprite panel)
+        {
+            if (windowImage != null && quitPanelSprite != null) windowImage.sprite = panel != null ? panel : quitPanelSprite;
         }
     }
 }

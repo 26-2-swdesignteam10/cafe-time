@@ -121,10 +121,10 @@ TextureImporter:
       name: KeyNormal
       rect:
         serializedVersion: 2
-        x: 268
+        x: 269
         y: 167
-        width: 1207
-        height: 555
+        width: 1205
+        height: 554
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}

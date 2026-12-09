@@ -160,10 +160,10 @@ TextureImporter:
       name: Fill
       rect:
         serializedVersion: 2
-        x: 38
-        y: 290
-        width: 2096
-        height: 150
+        x: 59
+        y: 279
+        width: 2055
+        height: 166
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
