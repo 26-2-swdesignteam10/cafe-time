@@ -113,7 +113,7 @@ namespace CafeTime.Cafe
         }
 
         public float Progress => Rack.Count > 0 ? 1f - Rack[0].Left / Mathf.Max(0.01f, balance.DryingSeconds) : -1f;
-        public bool Done => done;
+        public WorkKind Done => done ? WorkKind.Dish : WorkKind.None;
         public void ClearDone() => done = false;
     }
 }

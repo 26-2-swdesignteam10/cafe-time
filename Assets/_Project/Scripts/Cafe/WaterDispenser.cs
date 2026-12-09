@@ -92,7 +92,7 @@ namespace CafeTime.Cafe
         public float ZoneProgress(int zone) => Filling(zone) ? 1f - left[zone] / balance.WaterSeconds : -1f;
 
         public float Progress => Mathf.Max(ZoneProgress(Hot), ZoneProgress(Cold));
-        public bool Done => done;
+        public WorkKind Done => done ? WorkKind.Water : WorkKind.None;
         public void ClearDone() => done = false;
     }
 }

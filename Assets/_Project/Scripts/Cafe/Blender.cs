@@ -151,7 +151,7 @@ namespace CafeTime.Cafe
         public bool CanPour => CupSpot != null && State == BlenderState.Blended && !LidOn;
 
         public float Progress => Running ? blendTime / balance.BlendSeconds : -1f;
-        public bool Done => done;
+        public WorkKind Done => done ? WorkKind.Blend : WorkKind.None;
         public void ClearDone() => done = false;
     }
 }

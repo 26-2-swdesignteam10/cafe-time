@@ -43,7 +43,7 @@ namespace CafeTime.EspressoShot
             if (stream != null) stream.SetActive(true);
 
             // 화면을 닫아도 계속 진행되도록 항상 켜진 EspressoMachine 에서 진행
-            EspressoMachine.Instance.RunTimed(seconds, left =>
+            EspressoMachine.Instance.RunTimed(seconds, WorkKind.Grind, left =>
             {
                 TimeLeft = left;
                 if (progressFill != null) progressFill.fillAmount = 1f - left / seconds;

@@ -132,7 +132,7 @@ namespace CafeTime.EditorTools
             if (!ConfirmOverwrite(ScenePath, "Cafe 씬")) return;
 
             GameBalanceAssetBuilder.CreateOrUpdate();
-            PrepareWorldSprites(MapArtDir, new[] { "Floor", "FloorKitchen", "Wall", "WallPlain", "WallKitchen", "WallKitchenUpper", "WallTop", "Counter", "Door", "WorkDone", "WorkBubble", "CleanRequest" });
+            PrepareWorldSprites(MapArtDir, new[] { "Floor", "FloorKitchen", "Wall", "WallPlain", "WallKitchen", "WallKitchenUpper", "WallTop", "Counter", "Door", "WorkDoneGrind", "WorkDoneShot", "WorkDoneWater", "WorkDoneBlend", "WorkDoneDish", "WorkBubble", "CleanRequest" });
             PrepareWorldSprites($"{MapArtDir}/Bakery", null); // 진열대 위 작은 빵 (ADR-0034)
             PrepareWorldSprites(DecorArtDir, null); // 벽 장식·조명·덩굴 (ADR-0070)
             PrepareWorldSprites(PlayerArtDir, null);
@@ -771,11 +771,26 @@ namespace CafeTime.EditorTools
             var go = new GameObject("WorkStatus");
             go.transform.SetParent(station.transform, false);
             go.transform.localPosition = new Vector3(0, height + 0.2f, 0);
-            var done = Decoration("Done", go.transform, LoadSprite($"{MapArtDir}/WorkDone.png"), 0, 0, 20);
-            done.transform.localPosition = new Vector3(0, 0.35f, 0);
+            // 작업별 완료 말풍선: 에스프레소 머신은 분쇄·샷 추출 둘 (2026-12-09 사용자 요청)
+            var kinds = screen switch
+            {
+                Screen.Espresso => new[] { WorkKind.Grind, WorkKind.Shot },
+                Screen.Water => new[] { WorkKind.Water },
+                Screen.ShakeRoom => new[] { WorkKind.Blend },
+                _ => new[] { WorkKind.Dish },
+            };
+            var icons = kinds.Select(kind =>
+            {
+                var done = Decoration($"Done {kind}", go.transform, LoadSprite($"{MapArtDir}/WorkDone{kind}.png"), 0, 0, 20);
+                done.transform.localPosition = new Vector3(0, 0.35f, 0);
+                return (Object)done.GetComponent<SpriteRenderer>();
+            }).ToArray();
             var status = new SerializedObject(go.AddComponent<WorkStatusIcon>());
             Set(status, "source", source);
-            Set(status, "doneIcon", done.GetComponent<SpriteRenderer>());
+            var kindsProp = status.FindProperty("kinds");
+            kindsProp.arraySize = kinds.Length;
+            for (int i = 0; i < kinds.Length; i++) kindsProp.GetArrayElementAtIndex(i).intValue = (int)kinds[i];
+            SetArray(status, "doneIcons", icons);
             Set(status, "gaugeFrame", LoadSprite($"{HudArt}/GaugeFrame.png"));
             Set(status, "gaugeFill", LoadSprite($"{HudArt}/GaugeFill.png"));
             status.ApplyModifiedPropertiesWithoutUndo();
