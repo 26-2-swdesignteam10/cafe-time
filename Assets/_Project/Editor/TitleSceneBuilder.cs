@@ -163,7 +163,7 @@ namespace CafeTime.EditorTools
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // 16:10 등에서도 UI 전체가 화면 안에 (2026-12-10)
             var canvas = canvasGo.transform;
 
             var menu = canvasGo.AddComponent<TitleMenu>();

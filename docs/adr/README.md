@@ -87,3 +87,4 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0073](0073-balance-patch-upgrades-wages.md) | 장비 효과·가격과 알바생 일당, 엔딩 04 기준을 다시 맞춘다 | 대체됨 (ADR-0074 장비 효과·알바생 맡는 일 부분, ADR-0075 엔딩 04 기준 부분) |
 | [0074](0074-rebalance-equipment-staff-drinks.md) | 시작 자금 0원과 임대료, 제빙기 업그레이드 제외, 장비 효과와 알바생 업무 재조정 | 승인 |
 | [0075](0075-reputation-effects-equipment-profit.md) | 평판의 손님 수·팁 효과, 장비 가치를 포함한 최종 수익, DAY 1 오픈 준비 생략 | 승인 |
+| [0076](0076-screen-fit-graphics-settings.md) | 화면 비율 맞춤, 백그라운드 실행, 그래픽 설정 탭 | 승인 |

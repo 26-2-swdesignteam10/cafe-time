@@ -625,14 +625,15 @@ namespace CafeTime.EditorTools
             var empty = Btn(window, "EmptyButton", S(F, "EmptyButton"), 1050, 712, 220, 80);
             CenterLabel(empty.transform, "Label", S(F, "LabelEmpty"));
             Set(so, "emptyButton", empty);
-            var complete = Btn(window, "CompleteButton", S(F, "CompleteButton"), 1290, 707, 260, 90);
+            // 음료 제조실·믹서기실 동작 버튼은 같은 초록 바탕(EmptyButton) + 굵은 글자 그림으로 통일 (2026-12-10 사용자 요청)
+            var complete = Btn(window, "CompleteButton", S(F, "EmptyButton"), 1290, 712, 220, 80);
             CenterLabel(complete.transform, "Label", S(F, "LabelComplete"));
             Set(so, "completeButton", complete);
             Set(so, "result", Result(window));
             Set(so, "tooltip", Tooltip(window));
             Set(so, "toolScreen", BuildIngredientTool(canvas));
             // 우유 스티밍 창 열기 (ADR-0046, Art/UI/SteamRoom/Generation.md "음료 제조실 진입 버튼")
-            var steam = Btn(window, "SteamButton", S(F, "SteamButton"), 1080, 80, 330, 90);
+            var steam = Btn(window, "SteamButton", S(F, "EmptyButton"), 1110, 85, 260, 80);
             CenterLabel(steam.transform, "Label", S(F, "LabelSteam"));
             Set(so, "steamButton", steam);
             Set(so, "steamScreen", BuildSteam(canvas));
@@ -1256,11 +1257,15 @@ namespace CafeTime.EditorTools
             so.FindProperty("lidSize").vector2Value = new Vector2(287, 72);
             so.FindProperty("lidPivot").vector2Value = new Vector2(0.480836f, 0.694444f);
 
-            var blend = Btn(window, "BlendButton", S(F, "BlendButton"), 695, 758, 220, 80);
+            // 음료 제조실과 같은 초록 바탕 + 굵은 글자 그림 (2026-12-10 사용자 요청)
+            var blend = Btn(window, "BlendButton", S("DrinkRoom", "EmptyButton"), 695, 758, 220, 80);
+            CenterLabel(blend.transform, "Label", S(F, "LabelBlend"));
             blend.transition = Selectable.Transition.SpriteSwap;
-            blend.spriteState = new SpriteState { pressedSprite = S(F, "BlendButtonPressed") };
+            blend.spriteState = new SpriteState { pressedSprite = S(F, "ButtonPressed") };
             Set(so, "blendButton", blend); // 한 번 누르면 끝까지 자동으로 간다 (ADR-0059)
-            Set(so, "pourButton", Btn(window, "PourButton", S(F, "PourButton"), 945, 758, 220, 80));
+            var pour = Btn(window, "PourButton", S("DrinkRoom", "EmptyButton"), 945, 758, 220, 80);
+            CenterLabel(pour.transform, "Label", S(F, "LabelPour"));
+            Set(so, "pourButton", pour);
             Set(so, "blendProgress", Progress(window, "BlendProgress", 780, 160, 360));
 
             Set(so, "result", Result(window));
