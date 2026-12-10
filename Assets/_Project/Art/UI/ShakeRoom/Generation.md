@@ -387,3 +387,12 @@ PNG 원본 좌상단 (0,0), y 아래쪽+, bbox의 오른쪽·아래 끝 제외.
 - 생성 원본: `C:\Users\k9425\.codex\generated_images\01a1ed3d-1c3d-7672-b46c-190ecf1a7ffd\exec-86685611-a757-489e-98db-8b48772852cc.png`
 
 > Use case: precise-object-edit. EDIT supplied ShakeRoom Panel.png, exact existing scene preserved. Add ONE identical duplicate of the existing left wooden wall shelf ABOVE the original. Target full canvas3200x1800: upper shelf same x44..1256 and same wood slab, sage metal curved brackets and soft shadow as lower shelf. New upper shelf rear top horizontal line y520 and resting plane y530 (display y265 at half scale). Existing lower shelf rear y870 resting y880 MUST remain unchanged. Exact same shelf width and geometry, 350px upward translation. Upper shelf empty (game overlays 3 ingredient tubs on each shelf). Preserve ALL other pixels, warm wall texture, left upper light, counter, frame and lower shelf. No text labels ingredients jars props people watermark checkerboard. Smooth painted illustration for Bilinear. Opaque wall interior and transparent exterior as reference.
+## 2026-12-10 버튼 라벨 및 눌림 상태 통일
+
+- 도구: Python 3 / Pillow (Jua TTF 조판, Lanczos 축소, RGBA 검수), NumPy (버튼 표면 명도 조정).
+- 참조: `../DrinkRoom/LabelEmpty.png`, `../DrinkRoom/EmptyButton.png`, `../../Fonts/Jua-Regular.ttf`, `docs/ART_STYLE.md`. 기준 이미지는 읽기만 했다.
+- 공통 제작 지시: 기존 음료 제조실의 굵은 크림 글자와 진한 갈색 외곽선을 그대로 맞춘 투명 UI 라벨. 한국어 문구를 정확하게 조판하고 작은 투명 여백을 남긴다. 버튼은 같은 윤곽을 유지하며 글자 없이 눌린 표면만 표현한다.
+- `LabelBlend.png`: 정확한 문구 **갈기**, 135×80 RGBA. Jua 56px, 크림 `#FCF0CA`, 다크 커피 `#380F00` 외곽선 3px을 4배 해상도로 조판했다. 같은 방식으로 조판한 “비우기”를 기준 이미지의 가시 영역(알파 > 128, 160×62)에 맞추는 공통 배율을 두 라벨에 적용했다. 최종 글자 높이 62px, 위아래 9px, 좌우 10px 여백이다.
+- `LabelPour.png`: 정확한 문구 **붓기**, 132×80 RGBA. `LabelBlend.png`와 같은 폰트·배율·색·외곽선·여백. “붓기”의 받침 ㅅ을 포함한 철자를 최종 이미지에서 확인했다.
+- `ButtonPressed.png`: 440×160 RGBA. `EmptyButton.png`의 캔버스와 알파를 픽셀 단위로 유지했다. 녹색 표면만 약 8.5% 어둡게 하고 위쪽 안쪽에 최대 약 5.5%의 추가 음영을 주었다. 나무·금색 테두리와 빈 버튼 형태를 보존하며 글자·아이콘은 없다.
+- 검수: 세 PNG를 직접 열어 한글 철자·외곽선·잘림·투명 여백·버튼 음영을 확인했다. 버튼의 알파는 기준 이미지와 완전히 동일하다. 투명 픽셀 RGB는 0으로 정리했다. 새 `.meta`는 직접 만들지 않으며 Unity 6000.6.4f1에서 임포트해야 한다. 코드·씬·프리팹·다른 폴더는 수정하지 않았다.

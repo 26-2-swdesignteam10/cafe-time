@@ -15,6 +15,8 @@ namespace CafeTime.Story
         private int previewDay = 1;
 
         [SerializeField] private TMP_Text dayText;
+        [Tooltip("DAY 글자 뒤 배지 그림. 엔딩 스토리에서는 글자와 함께 숨긴다 (2026-12-10)")]
+        [SerializeField] private GameObject dayBadge;
         [SerializeField] private TMP_Text speakerText;
         [SerializeField] private TMP_Text dialogueText;
         [SerializeField] private Button skipButton;
@@ -117,6 +119,7 @@ namespace CafeTime.Story
             if (dayText != null)
             {
                 dayText.gameObject.SetActive(!isEndingStory);
+                if (dayBadge != null) dayBadge.SetActive(!isEndingStory);
                 dayText.text = "DAY " + currentDay;
             }
 

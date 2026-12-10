@@ -84,10 +84,46 @@ namespace CafeTime.EditorTools
             text.raycastTarget = false;
             keys.gameObject.SetActive(false);
             Set(so, "keyTab", keys.gameObject);
+            BuildGraphicsTab(window, so);
             Set(so, "confirmButton", Button(window, "ConfirmButton", "Confirm", 486, 786, 335, 139));
             Set(so, "cancelButton", Button(window, "CancelButton", "Cancel", 832, 786, 310, 139));
             Set(so, "closeButton", Button(window, "CloseButton", "Close", 1252, 128, 130, 130));
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static readonly string[] GraphicsSprites = { "GraphicsNormal", "GraphicsSelected", "ScreenModeLabel", "ResolutionLabel", "VSyncLabel", "ArrowLeft", "ArrowRight", "ValueBox" };
+
+        // 그래픽 탭: 화면 모드 / 해상도 / 수직 동기화를 좌우 화살표로 고른다 (2026-12-10). 그림이 없으면 탭을 만들지 않는다
+        static void BuildGraphicsTab(RectTransform window, SerializedObject so)
+        {
+            if (GraphicsSprites.Any(n => !sprites.ContainsKey(n))) return;
+            Set(so, "graphicsTabButton", Button(window, "GraphicsTabButton", "GraphicsNormal", 108, 603, 294, 150));
+            Set(so, "graphicsNormalSprite", sprites["GraphicsNormal"]);
+            Set(so, "graphicsSelectedSprite", sprites["GraphicsSelected"]);
+            var tab = At(window, "GraphicsTab", 0, 0, WindowSize.x, WindowSize.y);
+            Set(so, "graphicsTab", tab.gameObject);
+            var rows = new[] { ("ScreenMode", "ScreenModeLabel", 350f), ("Resolution", "ResolutionLabel", 484f), ("VSync", "VSyncLabel", 626f) };
+            foreach (var (key, label, y) in rows)
+            {
+                var labelImage = Picture(tab, label, 440, y - 10, 300, 82);
+                labelImage.preserveAspect = true;
+                labelImage.rectTransform.pivot = new Vector2(0, 1);
+                Set(so, char.ToLower(key[0]) + key.Substring(1) + "Prev", Button(tab, key + "Prev", "ArrowLeft", 766, y, 72, 72));
+                var box = Picture(tab, "ValueBox", 850, y, 364, 72);
+                box.name = key + "Value";
+                var text = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+                text.transform.SetParent(box.transform, false);
+                var rt = text.rectTransform;
+                rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+                text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Project/Art/Fonts/Jua SDF.asset");
+                text.fontSize = 32;
+                text.alignment = TextAlignmentOptions.Center;
+                text.color = new Color32(0x3E, 0x27, 0x1A, 0xFF);
+                text.raycastTarget = false;
+                Set(so, char.ToLower(key[0]) + key.Substring(1) + "Text", text);
+                Set(so, char.ToLower(key[0]) + key.Substring(1) + "Next", Button(tab, key + "Next", "ArrowRight", 1226, y, 72, 72));
+            }
+            tab.gameObject.SetActive(false);
         }
 
         static Slider VolumeSlider(Transform parent, string name, float y)
@@ -172,6 +208,8 @@ namespace CafeTime.EditorTools
             });
             foreach (var name in new[] { "Panel", "SoundNormal", "SoundSelected", "KeyNormal", "KeySelected", "Confirm", "Cancel", "Track", "Fill", "Handle", "Close" })
                 Import(name, null);
+            foreach (var name in GraphicsSprites)
+                if (File.Exists(Art + name + ".png")) Import(name, null);
         }
 
         static SpriteRect Slice(string name, float x, float y, float width, float height)

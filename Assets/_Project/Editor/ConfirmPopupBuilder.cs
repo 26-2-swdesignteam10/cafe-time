@@ -67,15 +67,16 @@ namespace CafeTime.EditorTools
             Set(so, "messageText", message);
             Set(so, "quitMessageGraphic", graphic.gameObject);
             Set(so, "windowImage", windowImage);
-            Set(so, "yesButton", MakeButton(window, "YesButton", "Yes", 110));
-            Set(so, "noButton", MakeButton(window, "NoButton", "No", 530));
+            // 왼쪽 '아니오', 오른쪽 '예'. 버튼이 창 테두리에 붙지 않게 줄이고 가운데로 모은다 (2026-12-10 사용자 요청)
+            Set(so, "noButton", MakeButton(window, "NoButton", "No", 180));
+            Set(so, "yesButton", MakeButton(window, "YesButton", "Yes", 520));
             Set(so, "closeButton", null);
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static Button MakeButton(Transform parent, string name, string sprite, float x)
         {
-            var image = At(parent, name, x, 415, 360, 130).gameObject.AddComponent<Image>();
+            var image = At(parent, name, x, 392, 300, 108).gameObject.AddComponent<Image>();
             image.sprite = Load(sprite);
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;

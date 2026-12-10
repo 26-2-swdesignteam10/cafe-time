@@ -101,3 +101,24 @@ Settings/Panel paper={X=81,Y=83,Width=1306,Height=902} badge={X=562,Y=166,Width=
 - Unity 후속 확인: Unity **6000.6.4f1**에서 자동 재임포트 후 타이틀·일시정지·확인 창을 열어 기존 메시지/버튼과의 간격 및 닫기 버튼 겹침을 확인한다. 실제 Unity Play 검증은 수행하지 않았다.
 
 - 저장소 검사 결과: 추적 파일 2,940개 검사 통과(종료 코드 0). Windows Git Bash의 파일별 외부 호출 지연으로 원본 직접 실행은 중단하고, 저장소 검사 파일은 수정하지 않은 채 임시 사본에서 dirname/basename/cut을 동등한 셸 경로 계산으로, wc를 실행 직전 실제 파일 크기 캐시로 대체했다. .meta·금지 폴더·50MB 제한·코드 namespace/타입·Core 의존성·ADR 검사 조건과 grep 검사는 원본 그대로다. git diff --check도 통과했다.
+
+## 2026-12-10 그래픽 설정 UI 추가
+
+- 도구: **Codex + PIL (Pillow)**. Python/PIL로 기존 PNG를 열어 팔레트·알파·글자 경계를 측정하고, 원본 재질 합성과 Jua 조판으로 생성했다.
+- 스타일 참조: 같은 폴더의 `KeyNormal.png`, `KeySelected.png`, `SoundNormal.png`, `SoundSelected.png`, `Reference.png` (라벨 주변 x440–740, y332–415), `Handle.png`, `Close.png`, `Track.png`, `Panel.png`. 폰트: `Assets/_Project/Art/Fonts/Jua-Regular.ttf`. 기준: `docs/ART_STYLE.md`.
+- 공통 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. 기존 Settings UI의 나무·황동 베벨, 크림/앰버 상태, 진갈색 Jua를 그대로 따른다. 지정 문구 외 글자는 넣지 않는다.
+
+| 파일 | 크기(px) | 파일별 설명·프롬프트 |
+|---|---|---|
+| GraphicsNormal.png | 1743×902 | KeyNormal의 캔버스·버튼 위치·프레임·키보드 아이콘·알파를 보존하고 글자만 “그래픽”으로 교체. 단색 크림 면으로 기존 글자 영역 복원. Jua 채움 높이 182px, 중심 (1055.5,469.5), #380F00, 외곽선 없음. |
+| GraphicsSelected.png | 1743×902 | KeySelected의 캔버스·버튼 위치·프레임·키보드 아이콘·알파를 보존하고 글자만 “그래픽”으로 교체. 앰버 #DF7015 바탕, Jua 채움 높이 182px, 중심 (1054.5,462), #FCF0CA 채움과 #5D2608 2px 외곽선. |
+| ScreenModeLabel.png | 306×83 | “화면 모드”. Reference의 라벨처럼 외곽선 없는 #380F00 Jua. 실제 글자 높이 67px, 사방 8px 투명 여백. |
+| ResolutionLabel.png | 215×83 | “해상도”. 동일 Jua·진갈색·글자 높이·투명 여백. |
+| VSyncLabel.png | 358×83 | “수직 동기화”. 동일 Jua·진갈색·글자 높이·투명 여백. |
+| ArrowLeft.png | 96×96 | Handle의 계단식 원형 나무 테두리와 왼쪽 위 광원을 재사용. 황동 면은 밝은 크림, 강조부는 더 밝은 크림으로 치환. 가운데 진갈색 왼쪽 화살표 하나, 사방 4px 투명 여백. |
+| ArrowRight.png | 96×96 | ArrowLeft와 같은 테두리·면·광원. 화살표 기호만 좌우 반전하여 오른쪽을 가리킨다. 글자 없음. |
+| ValueBox.png | 460×84 | Track의 양 끝 베벨과 계단식 둥근 실루엣을 보존하는 3-slice 크기 조정. 안쪽은 가변 TMP 값 표시를 위한 단색 밝은 크림 #FCF0CA로 정리. 글자·아이콘 없음, 사방 4px 투명 여백. |
+
+- 조판은 4배 크기로 그린 뒤 Lanczos 축소, 재질·도트 테두리 크기 조정은 최근접 보간을 사용했다. 투명 픽셀의 RGB는 0으로 정리했다.
+- 검수: 저장 후 8장을 다시 열어 RGBA·치수·투명 배경을 확인했다. “그래픽 / 화면 모드 / 해상도 / 수직 동기화” 철자와 공백을 완성 이미지에서 육안 확인했다. 그래픽 탭의 알파는 각 Key 원본과 픽셀 단위로 동일하며, 글자 편집 영역 밖 RGBA도 동일하다. 기존 참조 PNG의 SHA-256이 작업 전후 동일한지 확인했다.
+- 기존 PNG·코드·씬·프리팹·.asset·.meta·docs·ADR은 수정하지 않았다. 새 `.meta`는 직접 만들지 않는다. Unity **6000.6.4f1**로 돌아가 새 PNG 임포트와 `.meta` 생성을 기다린 뒤 Sprite (2D and UI), Point, Mip Maps 끔, Alpha Is Transparency 켬을 확인한다. 탭은 기존 탭과 같은 불투명 영역 크롭 설정을 적용하고 실제 UI에서 세 번째 탭·선택 상태·라벨·값 상자 가독성을 확인한다. Unity Play 검증은 수행하지 않았다.
