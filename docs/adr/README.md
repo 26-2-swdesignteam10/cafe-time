@@ -84,5 +84,6 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0070](0070-cafe-map-vintage-retro.md) | 카페 맵을 빈티지 레트로 스타일로 다시 그리고 벽 장식과 저녁 조명을 더한다 | 승인 |
 | [0071](0071-unify-close-and-primary-buttons.md) | 닫기 버튼과 주요 버튼 색 통일 | 승인 |
 | [0072](0072-title-modal-vintage-retro.md) | 타이틀·일시정지 모달 빈티지 레트로 통일 | 승인 |
-| [0073](0073-balance-patch-upgrades-wages.md) | 장비 효과·가격과 알바생 일당, 엔딩 04 기준을 다시 맞춘다 | 대체됨 (ADR-0074 장비 효과·알바생 맡는 일 부분) |
+| [0073](0073-balance-patch-upgrades-wages.md) | 장비 효과·가격과 알바생 일당, 엔딩 04 기준을 다시 맞춘다 | 대체됨 (ADR-0074 장비 효과·알바생 맡는 일 부분, ADR-0075 엔딩 04 기준 부분) |
 | [0074](0074-rebalance-equipment-staff-drinks.md) | 시작 자금 0원과 임대료, 제빙기 업그레이드 제외, 장비 효과와 알바생 업무 재조정 | 승인 |
+| [0075](0075-reputation-effects-equipment-profit.md) | 평판의 손님 수·팁 효과, 장비 가치를 포함한 최종 수익, DAY 1 오픈 준비 생략 | 승인 |

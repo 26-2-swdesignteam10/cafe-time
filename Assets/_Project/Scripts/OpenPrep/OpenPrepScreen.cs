@@ -70,6 +70,15 @@ namespace CafeTime.OpenPrep
             balance = GameBalance.Instance;
             if (balance == null) return;
 
+            // DAY 1 은 보유금 0원이라 장비·알바생을 고를 수 없으므로 어떤 경로로 와도 바로 영업한다 (ADR-0075).
+            // 에디터에서 이 씬을 바로 실행한 미리보기는 화면 확인용이라 건너뛰지 않는다
+            if (Save.day == 1 && !SaveSystem.IsPreview)
+            {
+                Save.hiredStaff.Clear();
+                StartBusiness();
+                return;
+            }
+
             for (int i = 0; i < equipmentCards.Length; i++)
             {
                 var equipment = equipmentCards[i].Id;

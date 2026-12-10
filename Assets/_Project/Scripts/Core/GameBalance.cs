@@ -50,6 +50,10 @@ namespace CafeTime.Core
         [SerializeField] float neutralSatisfaction = 60f;
         [Tooltip("하루 평판 변동 최대치 (+/-)")]
         [SerializeField] float maxReputationChange = 0.5f;
+        [Tooltip("평판 ★3 기준, 별 1개당 손님 입장 빈도 변화 (0.1 = ±10%). 점심 러시에는 적용하지 않음 (ADR-0075)")]
+        [SerializeField] float reputationVisitorRatePerStar = 0.1f;
+        [Tooltip("평판 ★3 기준, 별 1개당 팁 금액(1명당) 변화. 10원 단위 반올림 (ADR-0075)")]
+        [SerializeField] int reputationTipPerStar = 100;
 
         [Header("단골손님 (SFR-009 DAY 9, ADR-0049) — 임시값")]
         [Tooltip("이름 있는 단골. firstDay 부터 매일 한 번 혼자 방문해 늘 마시는 메뉴를 주문한다")]
@@ -217,10 +221,10 @@ namespace CafeTime.Core
         [Tooltip("DAY 15 일당 = 기준 일당 × 이 값")]
         [SerializeField] float wageScaleLastDay = 1.5f;
 
-        [Header("엔딩 (SFR-073) — 임시값. 최종 수익 = 최종 보유금 - 시작 자금")]
-        [SerializeField] int ending03Profit = 150000;
+        [Header("엔딩 (SFR-073) — 임시값. 최종 수익 = 최종 보유금 - 시작 자금 + 장비 가치 (ADR-0075)")]
+        [SerializeField] int ending03Profit = 300000; // ADR-0075
         [SerializeField] float ending03Reputation = 3f;
-        [SerializeField] int ending04Profit = 450000; // ADR-0073
+        [SerializeField] int ending04Profit = 600000; // ADR-0075
         [SerializeField] float ending04Reputation = 4f;
 
         [Header("랭킹 서버 (SFR-069, 070, ADR-0068)")]
@@ -296,9 +300,13 @@ namespace CafeTime.Core
         public float DessertChance => dessertChance;
         public float StayDuration => stayDuration;
         public float MaxTipChance => maxTipChance;
-        public int TipPerPerson => tipPerPerson;
         public float NeutralSatisfaction => neutralSatisfaction;
         public float MaxReputationChange => maxReputationChange;
+        public float ReputationBaseline => 3f;
+        // 평판에 따른 손님 입장 빈도 배율: ★3 = 1배, 별 1개당 ± (소수 평판 그대로 비례, ADR-0075)
+        public float ReputationVisitorRate(float reputation) => Mathf.Max(0.1f, 1f + reputationVisitorRatePerStar * (reputation - ReputationBaseline));
+        // 평판에 따른 1명당 팁 금액, 10원 단위 반올림 (ADR-0075)
+        public int TipPerPersonAt(float reputation) => Mathf.Max(0, Mathf.RoundToInt((tipPerPerson + reputationTipPerStar * (reputation - ReputationBaseline)) / 10f) * 10);
         // 그 DAY의 단체 주문 이벤트. 없으면 null (SFR-009)
         public GroupOrderEvent GroupOrderFor(int day) => groupOrders?.Find(e => e.day == day);
         // 그 DAY 영업 중에 받는 단체 주문 예약 (다음 날 이후 주문). 없으면 null (SFR-009 DAY 14, ADR-0051)
@@ -374,6 +382,16 @@ namespace CafeTime.Core
 
         public IReadOnlyList<EquipmentDefinition> EquipmentList => equipment;
         public EquipmentDefinition FindEquipment(Equipment id) => equipment.Find(e => e.Id == id);
+        // 장비 가치 = 지금 단계까지 올리는 데 낸 가격의 합. 엔딩·랭킹 최종 수익에 더한다 (ADR-0075)
+        public int EquipmentValue(SaveData save)
+        {
+            int total = 0;
+            foreach (var e in equipment)
+                for (int level = 1; level <= save.GetLevel(e.Id); level++) total += e.PriceOf(level);
+            return total;
+        }
+        // 엔딩·랭킹 최종 수익 (SFR-073, ADR-0075)
+        public int FinalProfit(SaveData save) => save.money - startingMoney + EquipmentValue(save);
         public IReadOnlyList<StaffDefinition> Staff => staff;
         public StaffDefinition FindStaff(string id) => staff.Find(s => s.Id == id);
         public int MaxStaffPerDay => maxStaffPerDay;

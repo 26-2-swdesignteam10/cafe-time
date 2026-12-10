@@ -1,4 +1,5 @@
 using CafeTime.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,6 +16,10 @@ namespace CafeTime.Ending
         [SerializeField] Sprite[] titles;
         [SerializeField] Sprite[] lines;
         [SerializeField] Button mainMenuButton;
+        [Tooltip("오른쪽 위 수익 내역 글상자. 파산 엔딩에서는 숨긴다 (ADR-0075)")]
+        [SerializeField] GameObject summaryBox;
+        [SerializeField] TMP_Text summaryLabels;
+        [SerializeField] TMP_Text summaryValues;
 
         void Start()
         {
@@ -22,12 +27,25 @@ namespace CafeTime.Ending
             background.sprite = backgrounds[index];
             SetLabel(title, titles[index]);
             SetLabel(line, lines[index]);
+            ShowSummary();
             SubmitRanking();
             if (!SaveSystem.IsPreview) SaveSystem.Delete(); // 이어하기 대상 없음
             mainMenuButton.onClick.AddListener(() => SceneLoader.Load(SceneNames.Title));
         }
 
-        // 랭킹 등록 (SFR-069, ADR-0068): 파산 엔딩은 수익이 없으므로 올리지 않는다. 점수 = 최종 보유금 - 시작 자금
+        // 수익 내역 (SFR-073, ADR-0075): 보유금 + 장비 가치 = 최종 수익, 그리고 최종 평판
+        void ShowSummary()
+        {
+            var data = SaveSystem.Current;
+            bool show = data != null && Endings.Pending != EndingType.ClosedCafe;
+            if (summaryBox != null) summaryBox.SetActive(show);
+            if (!show || summaryLabels == null || summaryValues == null) return;
+            var balance = GameBalance.Instance;
+            summaryLabels.text = "보유금\n장비 가치\n<b>최종 수익</b>\n최종 평판";
+            summaryValues.text = $"{data.money:N0}원\n+{balance.EquipmentValue(data):N0}원\n<b>{balance.FinalProfit(data):N0}원</b>\n★{data.reputation:0.0}";
+        }
+
+        // 랭킹 등록 (SFR-069, ADR-0068): 파산 엔딩은 수익이 없으므로 올리지 않는다. 점수 = 최종 수익(장비 가치 포함, ADR-0075)
         static void SubmitRanking()
         {
             var data = SaveSystem.Current;
@@ -35,7 +53,7 @@ namespace CafeTime.Ending
             RankingApi.Submit(new RankingSubmission
             {
                 nickname = data.nickname,
-                profit = data.money - GameBalance.Instance.StartingMoney,
+                profit = GameBalance.Instance.FinalProfit(data),
                 ending = Endings.Pending.ToString(),
                 reputation = data.reputation,
             });
