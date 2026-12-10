@@ -50,15 +50,15 @@ namespace CafeTime.EditorTools
                 importer.spriteBorder = new Vector4(150, 150, 150, 150);
                 importer.SaveAndReimport();
             }
-            var summary = TopLeft("SummaryBox", canvas, 1440, 40, 420, 250);
+            var summary = TopLeft("SummaryBox", canvas, 1360, 40, 520, 300);
             var summaryImage = AddImage(summary, S("TextBox"), new Color32(0x3E, 0x27, 0x1A, 0xF0));
             summaryImage.type = Image.Type.Sliced;
-            summaryImage.pixelsPerUnitMultiplier = 2f; // 2배로 그린 그림이라 테두리를 절반 크기로
-            var labels = TopLeft("Labels", summary, 36, 28, 348, 194);
-            var values = TopLeft("Values", summary, 36, 28, 348, 194);
+            summaryImage.pixelsPerUnitMultiplier = 5f; // 테두리를 얇게 (원본 150px → 30px) 해 글자 칸을 넓힌다
+            var labels = TopLeft("Labels", summary, 52, 52, 416, 196);
+            var values = TopLeft("Values", summary, 52, 52, 416, 196);
             Set(so, "summaryBox", summary.gameObject);
-            Set(so, "summaryLabels", AddText(labels, "보유금\n장비 가치\n<b>최종 수익</b>\n최종 평판", 34, Cream, TextAlignmentOptions.Left));
-            Set(so, "summaryValues", AddText(values, "0원\n+0원\n<b>0원</b>\n★3.0", 34, Cream, TextAlignmentOptions.Right));
+            Set(so, "summaryLabels", AddText(labels, "보유금\n장비 가치\n<b>최종 수익</b>\n최종 평판", 32, Cream, TextAlignmentOptions.Left));
+            Set(so, "summaryValues", AddText(values, "0원\n+0원\n<b>0원</b>\n★3.0", 32, Cream, TextAlignmentOptions.Right));
             Set(so, "mainMenuButton", AddButton(TopLeft("MainMenuButton", canvas, 1440, 590, 420, 96), S("MainMenuButton"), Cream));
             so.ApplyModifiedPropertiesWithoutUndo();
 
