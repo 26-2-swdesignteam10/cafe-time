@@ -568,6 +568,8 @@ MonoBehaviour:
   tipPerPerson: 500
   neutralSatisfaction: 60
   maxReputationChange: 0.5
+  reputationVisitorRatePerStar: 0.1
+  reputationTipPerStar: 100
   regulars:
   - id: kim
     displayName: "\uAE40 \uACFC\uC7A5"
@@ -1260,8 +1262,8 @@ MonoBehaviour:
   staffDrinkSeconds: 30
   wageScaleFirstDay: 0.5
   wageScaleLastDay: 1.5
-  ending03Profit: 150000
+  ending03Profit: 300000
   ending03Reputation: 3
-  ending04Profit: 450000
+  ending04Profit: 600000
   ending04Reputation: 4
   rankingServerUrl: https://cafetime-ranking.onrender.com

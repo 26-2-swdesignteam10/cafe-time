@@ -1,4 +1,5 @@
 using CafeTime.Ending;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -42,6 +43,22 @@ namespace CafeTime.EditorTools
             SetArray(so, "backgrounds", System.Array.ConvertAll(names, n => (Object)S($"Ending{n}")));
             SetArray(so, "titles", System.Array.ConvertAll(names, n => (Object)S($"Title{n}")));
             SetArray(so, "lines", System.Array.ConvertAll(names, n => (Object)S($"Line{n}")));
+            // 오른쪽 위 수익 내역 (ADR-0075): 아래 글상자와 같은 그림·색
+            // 넓은 글상자 그림을 9-slice 로 늘려 테두리가 찌그러지지 않게 한다 (테두리는 원본 약 120px)
+            if (AssetImporter.GetAtPath($"{Art}/TextBox.png") is TextureImporter importer && importer.spriteBorder == Vector4.zero)
+            {
+                importer.spriteBorder = new Vector4(150, 150, 150, 150);
+                importer.SaveAndReimport();
+            }
+            var summary = TopLeft("SummaryBox", canvas, 1440, 40, 420, 250);
+            var summaryImage = AddImage(summary, S("TextBox"), new Color32(0x3E, 0x27, 0x1A, 0xF0));
+            summaryImage.type = Image.Type.Sliced;
+            summaryImage.pixelsPerUnitMultiplier = 2f; // 2배로 그린 그림이라 테두리를 절반 크기로
+            var labels = TopLeft("Labels", summary, 36, 28, 348, 194);
+            var values = TopLeft("Values", summary, 36, 28, 348, 194);
+            Set(so, "summaryBox", summary.gameObject);
+            Set(so, "summaryLabels", AddText(labels, "보유금\n장비 가치\n<b>최종 수익</b>\n최종 평판", 34, Cream, TextAlignmentOptions.Left));
+            Set(so, "summaryValues", AddText(values, "0원\n+0원\n<b>0원</b>\n★3.0", 34, Cream, TextAlignmentOptions.Right));
             Set(so, "mainMenuButton", AddButton(TopLeft("MainMenuButton", canvas, 1440, 590, 420, 96), S("MainMenuButton"), Cream));
             so.ApplyModifiedPropertiesWithoutUndo();
 

@@ -12,7 +12,7 @@ namespace CafeTime.Core
             SaveData save,
             GameBalance balance)
         {
-            int profit = save.money - balance.StartingMoney;
+            int profit = balance.FinalProfit(save); // 장비 가치 포함 (ADR-0075)
 
             if (profit >= balance.Ending04Profit &&
                 save.reputation >= balance.Ending04Reputation)

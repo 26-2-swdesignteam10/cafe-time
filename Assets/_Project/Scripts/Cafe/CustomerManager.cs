@@ -45,6 +45,8 @@ namespace CafeTime.Cafe
         float nextArrival;
         readonly List<(RegularCustomer regular, float minutes)> dueRegulars = new List<(RegularCustomer, float)>(); // 오늘 올 단골과 방문 시각 (ADR-0049)
         float visitorRate = 1f; // 인플루언서 방문 결과 (ADR-0048). 오늘 바뀐 값은 다음 DAY 부터 적용되도록 시작 때 한 번 읽는다
+        float reputationRate = 1f; // 평판에 따른 손님 배율 (SFR-072, ADR-0075). 영업 시작 때의 평판으로 정한다
+        int tipPerPerson;          // 평판에 따른 1명당 팁 (SFR-058, ADR-0075)
         bool closed;
         LunchRushEvent rush;   // 오늘의 점심시간 러시. 없으면 null (ADR-0050)
         MenuDefinition rushMenu;
@@ -73,6 +75,8 @@ namespace CafeTime.Cafe
         {
             nextArrival = 3f; // 영업 시작 직후 첫 손님
             visitorRate = Mathf.Max(0.1f, Save.visitorRate);
+            reputationRate = balance.ReputationVisitorRate(Save.reputation);
+            tipPerPerson = balance.TipPerPersonAt(Save.reputation);
             ScheduleRegulars();
             SetUpLunchRush();
             SetUpComplaint();
@@ -207,8 +211,11 @@ namespace CafeTime.Cafe
         float NextInterval()
         {
             // DAY가 지날수록 입장 빈도 증가 (SFR-024, DAY별 난이도 표 ADR-0020)
-            var interval = InRush ? rush.arrivalInterval : Difficulty.arrivalInterval; // 점심 러시 중에는 몰려온다 (ADR-0050)
-            return Random.Range(interval.x, interval.y) / visitorRate; // 배율이 클수록 손님이 자주 온다 (SFR-009 인플루언서, ADR-0048)
+            bool rushing = InRush;
+            var interval = rushing ? rush.arrivalInterval : Difficulty.arrivalInterval; // 점심 러시 중에는 몰려온다 (ADR-0050)
+            // 배율이 클수록 손님이 자주 온다 (SFR-009 인플루언서 ADR-0048, SFR-072 평판 ADR-0075). 평판 배율은 러시에는 적용하지 않는다
+            float rate = visitorRate * (rushing ? 1f : reputationRate);
+            return Random.Range(interval.x, interval.y) / rate;
         }
 
         // ───────── 입장 ─────────
@@ -461,7 +468,7 @@ namespace CafeTime.Cafe
             {
                 if (satisfaction >= balance.RegularTipMinSatisfaction) tip = balance.RegularTip;
             }
-            else if (Random.value < balance.MaxTipChance * satisfaction / 100f) tip = balance.TipPerPerson * party.Members.Count;
+            else if (Random.value < balance.MaxTipChance * satisfaction / 100f) tip = tipPerPerson * party.Members.Count;
             Save.money += tip;
             Result.tips += tip;
 

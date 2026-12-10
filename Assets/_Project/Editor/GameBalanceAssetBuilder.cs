@@ -32,6 +32,7 @@ namespace CafeTime.EditorTools
             MigrateRent(balance);
             MigrateEquipment(balance);
             MigrateAdr0074(balance);
+            MigrateAdr0075(balance); // ADR-0073 의 엔딩 04 값(600000 → 450000) 이전보다 뒤에 둔다
             EditorUtility.SetDirty(balance);
             AssignIcons(balance);
             AssetDatabase.SaveAssets();
@@ -162,6 +163,24 @@ namespace CafeTime.EditorTools
             ("waterSecondsLevel1", 4f, 6f),
             ("waterSecondsLevel2", 2f, 5f),
         };
+
+        // ADR-0074 값 → ADR-0075 값 (엔딩 기준에 장비 가치 포함). 따로 고친 값은 그대로
+        static readonly (string field, int old, int now)[] Adr0075Values =
+        {
+            ("ending03Profit", 150000, 300000),
+            ("ending04Profit", 450000, 600000),
+        };
+
+        static void MigrateAdr0075(GameBalance balance)
+        {
+            var so = new SerializedObject(balance);
+            foreach (var (field, old, now) in Adr0075Values)
+            {
+                var p = so.FindProperty(field);
+                if (p != null && p.intValue == old) p.intValue = now;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         // 장비 단계 설명: ADR-0073 글자 → ADR-0074 글자
         static readonly (Equipment id, string[] old)[] Adr0073Stages =
