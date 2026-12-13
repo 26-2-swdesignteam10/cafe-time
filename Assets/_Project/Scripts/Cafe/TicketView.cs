@@ -21,21 +21,24 @@ namespace CafeTime.Cafe
         public void Setup(Order order, int placed, bool called = false)
         {
             numberText.text = $"#{order.Number}";
+            var staff = StaffManager.Instance;
+            var making = staff != null && !called ? staff.DrinkMakingLine(order) : null; // 알바생이 지금 만드는 줄은 강조 (2026-12-13 사용자 요청)
             var sb = new StringBuilder();
             for (int i = 0; i < order.Lines.Count; i++)
             {
                 var line = order.Lines[i];
                 if (i > 0) sb.Append('\n');
-                sb.Append(OrderText.ItemLabel(line.Menu, line.Temperature));
+                string label = OrderText.ItemLabel(line.Menu, line.Temperature);
+                sb.Append(line == making ? $"<color={OrderText.MakingColor}><b>{label}</b></color>" : label);
                 sb.Append($"\n<size=18><pos=55%>{line.Quantity}개<pos=72%>{line.Price:N0}원</size>");
             }
             linesText.text = sb.ToString();
             totalText.text = $"{order.Paid:N0}원";
             pickupText.text = $"{placed}/{order.ItemCount}";
             // 알바생 이름은 GameBalance 데이터라 글자 이미지가 아닌 TMP 로 쓴다 (ADR-0074)
-            string maker = StaffManager.Instance != null ? StaffManager.Instance.DrinkMakerName(order) : null;
+            string maker = staff != null ? staff.DrinkMakerStatus(order) : null;
             if (statusText != null) statusText.text = called ? "손님 호출 중" : placed >= order.ItemCount ? "픽업 준비 완료"
-                : maker != null ? $"{maker} 제조 중" : "음료 준비 중";
+                : maker ?? "음료 준비 중";
             GroupDeadline.Show(order, groupRow, deadlineText);
             gameObject.SetActive(true);
             // SFR-013: 줄바꿈까지 계산한 종이 높이를 가로 목록이 배치하기 전에 확정한다

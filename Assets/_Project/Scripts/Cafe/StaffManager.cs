@@ -43,6 +43,8 @@ namespace CafeTime.Cafe
         bool traysClaimed;
         bool dishesClaimed;
         readonly Dictionary<Order, StaffDefinition> drinkClaims = new Dictionary<Order, StaffDefinition>();
+        // 알바생이 지금 만들고 있는 음료 줄과 몇 번째 잔인지 (1부터). 주문 내역·픽업대에 표시
+        readonly Dictionary<Order, (OrderLine line, int cup)> drinkMaking = new Dictionary<Order, (OrderLine, int)>();
 
         void Awake() => Instance = this;
 
@@ -171,8 +173,29 @@ namespace CafeTime.Cafe
 
         public void ReleaseDrinkOrder(Order order)
         {
+            drinkMaking.Remove(order);
             if (!drinkClaims.Remove(order)) return;
             if (OrderBoard.Instance != null) OrderBoard.Instance.NotifyChanged();
+        }
+
+        // 알바생이 이 주문의 cup 번째 잔(line 메뉴)을 만들기 시작했다
+        public void SetDrinkMaking(Order order, OrderLine line, int cup)
+        {
+            if (!drinkClaims.ContainsKey(order)) return;
+            drinkMaking[order] = (line, cup);
+            if (OrderBoard.Instance != null) OrderBoard.Instance.NotifyChanged();
+        }
+
+        // 알바생이 지금 만들고 있는 음료 줄. 없으면 null
+        public OrderLine DrinkMakingLine(Order order) =>
+            order != null && drinkMaking.TryGetValue(order, out var making) ? making.line : null;
+
+        // "베테랑 영자 씨 제조 중 (1/2)". 알바생이 맡지 않았으면 null
+        public string DrinkMakerStatus(Order order)
+        {
+            string maker = DrinkMakerName(order);
+            if (maker == null) return null;
+            return drinkMaking.TryGetValue(order, out var making) ? $"{maker} 제조 중 ({making.cup}/{order.ItemCount})" : $"{maker} 제조 중";
         }
 
         // 이 주문을 만들고 있는 알바생 이름. 없으면 null

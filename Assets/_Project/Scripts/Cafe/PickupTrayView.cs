@@ -39,10 +39,12 @@ namespace CafeTime.Cafe
             this.order = order;
             numberText.text = $"#{order.Number}";
             GroupDeadline.Show(order, groupRow, deadlineText);
-            string maker = StaffManager.Instance != null ? StaffManager.Instance.DrinkMakerName(order) : null;
+            var staff = StaffManager.Instance;
+            string maker = staff != null ? staff.DrinkMakerStatus(order) : null;
+            var making = staff != null && !isCalled ? staff.DrinkMakingLine(order) : null; // 알바생이 지금 만드는 줄은 강조 (2026-12-13 사용자 요청)
             if (makerText != null)
             {
-                makerText.text = maker != null ? $"{maker} 제조 중" : "";
+                makerText.text = maker ?? "";
                 makerText.gameObject.SetActive(maker != null && !isCalled);
             }
             var sb = new StringBuilder();
@@ -50,7 +52,8 @@ namespace CafeTime.Cafe
             {
                 var line = order.PreparationLines[i];
                 if (i > 0) sb.Append('\n');
-                sb.Append($"{OrderText.ItemLabel(line.Menu, line.Temperature)} x{line.Quantity}");
+                string label = $"{OrderText.ItemLabel(line.Menu, line.Temperature)} x{line.Quantity}";
+                sb.Append(line == making ? $"<color={OrderText.MakingColor}><b>{label}</b></color>" : label);
             }
             linesText.text = sb.ToString();
 
