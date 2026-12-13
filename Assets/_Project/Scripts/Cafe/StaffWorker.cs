@@ -17,6 +17,9 @@ namespace CafeTime.Cafe
         StaffManager.Place idle;
         GameBalance balance;
         WorldGauge gauge; // 음료 제작 진행 (머리 위)
+        SpriteRenderer drinkIcon; // 지금 만드는 음료 그림 (게이지 위)
+        const float drinkIconBottom = 1.82f; // 게이지(1.7) 바로 위
+        const float drinkIconHeight = 0.5f;
 
         public void Init(StaffDefinition staff, Customer customer, StaffManager owner, StaffManager.Place idlePlace)
         {
@@ -108,10 +111,14 @@ namespace CafeTime.Cafe
                 gauge = WorldGauge.Create(transform, manager.GaugeFrame, manager.GaugeFill, warnColors: false);
                 gauge.transform.localPosition = new Vector3(0, 1.7f, 0); // 손님 머리 위 게이지와 같은 높이 (CustomerManager.headHeight)
             }
+            int cupNumber = 0;
             foreach (var line in order.PreparationLines)
             for (int i = 0; i < line.Quantity; i++)
             {
                 if (Gone()) break;
+                cupNumber++;
+                manager.SetDrinkMaking(order, line, cupNumber);
+                ShowDrinkIcon(ItemIcons.ForMenu(line.Menu, line.Temperature));
                 float total = balance.StaffDrinkSeconds, left = total;
                 gauge.Show(true);
                 while (left > 0f && !Gone())
@@ -123,13 +130,27 @@ namespace CafeTime.Cafe
                 var cupType = line.Temperature == Temperature.Hot ? CupType.Ceramic : CupType.Plastic;
                 while (!Gone() && !CupShelf.Instance.TryTakeForStaff(cupType)) yield return null;
                 gauge.Show(false);
+                ShowDrinkIcon(null);
                 if (Gone()) break;
                 var cup = new Cup(cupType);
                 cup.Finish(line.Menu, line.Temperature, DrinkGrade.Perfect);
                 if (!pickup.PlaceFromStaff(order, cup)) break;
             }
             gauge.Show(false);
+            ShowDrinkIcon(null);
             manager.ReleaseDrinkOrder(order);
+        }
+
+        // 게이지 바로 위에 지금 만드는 음료 그림을 띄운다. null 이면 숨김 (2026-12-13 사용자 요청)
+        void ShowDrinkIcon(Sprite sprite)
+        {
+            if (drinkIcon == null)
+            {
+                drinkIcon = new GameObject("DrinkIcon").AddComponent<SpriteRenderer>();
+                drinkIcon.transform.SetParent(transform, false);
+                drinkIcon.sortingOrder = 202; // 게이지(200·201)보다 앞
+            }
+            WorldItemSprite.Place(drinkIcon, sprite, 0f, drinkIconBottom, drinkIconHeight);
         }
 
         // 싱크대 앞에서 잔·접시를 닦는다. 청소도 맡은 알바생은 청소 요청이 뜨면 손을 멈추고 간다
