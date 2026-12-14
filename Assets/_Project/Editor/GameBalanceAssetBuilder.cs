@@ -33,6 +33,7 @@ namespace CafeTime.EditorTools
             MigrateEquipment(balance);
             MigrateAdr0074(balance);
             MigrateAdr0075(balance); // ADR-0073 의 엔딩 04 값(600000 → 450000) 이전보다 뒤에 둔다
+            MigrateStirTurns(balance);
             EditorUtility.SetDirty(balance);
             AssignIcons(balance);
             AssetDatabase.SaveAssets();
@@ -170,6 +171,15 @@ namespace CafeTime.EditorTools
             ("ending03Profit", 150000, 300000),
             ("ending04Profit", 450000, 600000),
         };
+
+        // 젓기 바퀴 수: 예전 기본값 3 그대로면 5로 (2026-12-14 사용자 요청, docs/GAME_DATA.md)
+        static void MigrateStirTurns(GameBalance balance)
+        {
+            var so = new SerializedObject(balance);
+            var p = so.FindProperty("stirTurns");
+            if (p != null && Mathf.Approximately(p.floatValue, 3f)) p.floatValue = 5f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         static void MigrateAdr0075(GameBalance balance)
         {

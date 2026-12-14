@@ -150,8 +150,8 @@ namespace CafeTime.Core
         [SerializeField] float rosettaBonus = 20f;
         [Tooltip("시럽 아트 정확도가 이 값 이상이어야 감점 없음 (0~1)")]
         [SerializeField] float syrupArtPass = 0.6f;
-        [Tooltip("젓기 완료에 필요한 바퀴 수")]
-        [SerializeField] float stirTurns = 3f;
+        [Tooltip("젓기 완료에 필요한 바퀴 수 (한 방향으로 돌린 만큼만 셈)")]
+        [SerializeField] float stirTurns = 5f; // 2026-12-14 사용자 요청 (예전 3)
 
         [Header("퇴식구·설거지 (SFR-060, 064, 065) — 임시값")]
         [SerializeField] int trayReturnSlots = 4;

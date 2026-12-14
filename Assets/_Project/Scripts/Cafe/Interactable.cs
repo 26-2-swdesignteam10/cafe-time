@@ -20,6 +20,8 @@ namespace CafeTime.Cafe
         Collider2D area;
 
         public UnityEvent OnInteract => onInteract;
+        // 기기 위에 완성 말풍선이 떠 있어 E 키 안내를 띄우지 않는다 (WorkStatusIcon 이 켬, 2026-12-14 사용자 요청). 상호작용은 그대로 된다
+        public bool HidePrompt { get; set; }
         public Vector3 PromptPosition => new Vector3(area.bounds.center.x, area.bounds.max.y + promptHeight, 0);
 
         void Awake()

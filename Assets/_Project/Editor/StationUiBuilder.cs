@@ -1002,6 +1002,15 @@ namespace CafeTime.EditorTools
             SetArray(so, "steepCeramic", Frames("TeaSteepCeramic"));
             SetArray(so, "steepPlastic", Frames("TeaSteepPlastic"));
 
+            // 젓는 동안 음료 면에 도는 소용돌이 덧그림 (컵과 같은 영역, 젓는 속도에 맞춰 재생)
+            var swirl = AddImage(TopLeft("StirSwirl", window, 616, 164, 256, 320), null, Color.clear);
+            swirl.preserveAspect = true;
+            swirl.raycastTarget = false;
+            swirl.enabled = false;
+            Set(so, "stirSwirlImage", swirl);
+            SetArray(so, "stirSwirlCeramic", Frames("StirSwirlCeramic"));
+            SetArray(so, "stirSwirlPlastic", Frames("StirSwirlPlastic"));
+
             var teaBag = AddImage(TopLeft("TeaBag", window, 616, 164, 256, 320), null, Color.clear);
             teaBag.preserveAspect = true;
             teaBag.raycastTarget = false;
@@ -1040,12 +1049,23 @@ namespace CafeTime.EditorTools
             // 젓기 스푼 (ADR-0059, Art/UI/DrinkTools/Generation.md 2026-12-01 배치): 저울 아래 받침 위에 누워 있고, 끌면 세워서 컵 안에서 돌린다.
             // 회전하므로 피벗을 그림 가운데로 둔다. stirTip·stirGrip 은 이 크기(300x48) 기준
             AddImage(TopLeft("StirRest", window, 790, 570, 220, 40), S(F, "StirRest"), Color.clear).raycastTarget = false;
-            var stir = TopLeft("StirSpoon", window, 750 + 150, 558 + 24, 300, 48);
+            // 스푼이 음료 면에 들어간 자리의 물결 고리 (위치·투명도는 코드가 스푼을 따라 바꾼다)
+            var ripple = TopLeft("StirRipple", window, 0, 0, 64, 24);
+            ripple.pivot = PivotCenter;
+            var rippleImage = AddImage(ripple, S(F, "StirRipple"), Color.clear);
+            rippleImage.raycastTarget = false;
+            rippleImage.enabled = false;
+            Set(so, "stirRipple", rippleImage);
+            // 스푼: 음료 면 아래로 잠긴 부분은 잘라 내 보이지 않게 한다 (창 전체 크기, 자르는 범위는 코드가 padding 으로)
+            var stirClip = Stretched("StirClip", window);
+            Set(so, "stirClip", stirClip.gameObject.AddComponent<RectMask2D>());
+            var stir = TopLeft("StirSpoon", stirClip, 750 + 150, 558 + 24, 300, 48);
             stir.pivot = PivotCenter;
             AddImage(stir, S(F, "StirSpoon"), new Color32(0xC8, 0xCC, 0xD0, 0xFF), true).preserveAspect = true;
             Set(so, "stirSpoon", stir);
             Set(so, "stirGrab", stir.gameObject.AddComponent<PointerDragRelay>());
             so.FindProperty("stirTip").vector2Value = new Vector2(-135, 0);
+            so.FindProperty("stirDip").vector2Value = new Vector2(-80, 0);
             so.FindProperty("stirGrip").vector2Value = new Vector2(120, 0);
             Set(so, "stirProgress", Progress(window, "StirProgress", 616, 140, 256));
             var stirHint = Label(window, "HintStir", S(F, "HintStir"), 60, 618, PivotLeft);

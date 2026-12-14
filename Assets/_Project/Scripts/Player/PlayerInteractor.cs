@@ -26,7 +26,7 @@ namespace CafeTime.Player
                 if (target != null) target.SetHighlighted(true);
             }
 
-            prompt.gameObject.SetActive(target != null);
+            prompt.gameObject.SetActive(target != null && !target.HidePrompt); // 완성 말풍선이 떠 있는 기기는 안내 생략
             if (target == null) return;
 
             prompt.transform.position = target.PromptPosition;
