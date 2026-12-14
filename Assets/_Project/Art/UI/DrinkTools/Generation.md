@@ -395,3 +395,40 @@ IoU는 알파 > 0 영역의 교집합 픽셀 수 / 합집합 픽셀 수다. 아�
 - Unity **6000.6.4f1**에서 새 PNG를 임포트해 `.meta`를 자동 생성한다. Sprite / Single / **Bilinear** / Mip Maps 끔 / Alpha Is Transparency 켬 / Max Size2048 / Mesh Full Rect. 연결 담당자가 표의 좌표를 적용하고 머리가 아래로 가는 회전과 HOT/ICE 컵 안의 젓기를 Play에서 확인한다.
 
 - ?? ??: `bash .github/scripts/check-repo.sh` ?? ?? 0, ?? ?? 2,700? ?? ??. ?? PNG 16? ?? ??(RGBA, ?? ??255??? ?? ??, ? ? ?? ???????, HOT ? ?? #FFE8C4, ?? RGB0, ????4? 1100?700)? ????. ? ??? `.meta`? Unity ????? ????.
+
+## 젓기 소용돌이 (2026-12-13)
+
+- 도구: OpenAI `image_gen.imagegen`으로 투명한 크림색 물결의 회화적 질감을 시안화하고, Windows System.Drawing으로 좌표·회전·알파를 정확히 후처리하여 PNG 16장을 제작했다. 생성 시안의 거친 외곽은 사용하지 않았다.
+- 스타일 참조: 같은 폴더의 `StirSpoon.png`, `../DrinkRoom/BigCupCeramicMixing.png`, `../DrinkRoom/BigCupPlasticMixing.png`. 부드러운 음료 셰이딩과 크림색 하이라이트에 맞췄다.
+- 공통 프롬프트: “Production Unity overlay for a cozy Korean cafe game; only two to three delicate tapered cream-white semi-transparent swirl strands and a faint edge glint on a truly transparent 512×640 canvas; soft painted liquid highlights; no drink fill, cup, outline, text, or background; a flattened surface ellipse viewed obliquely; one evenly sampled counterclockwise revolution across eight frames.”
+- 공통 후처리: 컵별 타원 비율에 맞춰 곡선을 납작하게 변환하고 각 프레임을 반시계 방향 45°씩 회전했다. 도자기는 중심 (238,350), 반지름 (116,43), 플라스틱은 중심 (247,280), 반지름 (128,25)를 적용했다. 바깥쪽은 부드럽게 감쇠시키고 타원 외부는 알파 0으로 마스킹했다. 최대 알파는 140/255(약 0.55)다.
+
+| 파일 | 파일별 프롬프트·후처리 |
+|---|---|
+| StirSwirlCeramic0.png | 도자기 음료 면의 기준 소용돌이, 시작 각도 0°. 타원 마스킹. |
+| StirSwirlCeramic1.png | 도자기 기준 곡선을 반시계 45° 회전. 타원 마스킹. |
+| StirSwirlCeramic2.png | 도자기 기준 곡선을 반시계 90° 회전. 타원 마스킹. |
+| StirSwirlCeramic3.png | 도자기 기준 곡선을 반시계 135° 회전. 타원 마스킹. |
+| StirSwirlCeramic4.png | 도자기 기준 곡선을 반시계 180° 회전. 타원 마스킹. |
+| StirSwirlCeramic5.png | 도자기 기준 곡선을 반시계 225° 회전. 타원 마스킹. |
+| StirSwirlCeramic6.png | 도자기 기준 곡선을 반시계 270° 회전. 타원 마스킹. |
+| StirSwirlCeramic7.png | 도자기 기준 곡선을 반시계 315° 회전. 다음 0번과 연결. |
+| StirSwirlPlastic0.png | 플라스틱 컵의 낮은 음료 면에 맞춘 기준 소용돌이, 시작 각도 0°. 타원 마스킹. |
+| StirSwirlPlastic1.png | 플라스틱 기준 곡선을 반시계 45° 회전. 타원 마스킹. |
+| StirSwirlPlastic2.png | 플라스틱 기준 곡선을 반시계 90° 회전. 타원 마스킹. |
+| StirSwirlPlastic3.png | 플라스틱 기준 곡선을 반시계 135° 회전. 타원 마스킹. |
+| StirSwirlPlastic4.png | 플라스틱 기준 곡선을 반시계 180° 회전. 타원 마스킹. |
+| StirSwirlPlastic5.png | 플라스틱 기준 곡선을 반시계 225° 회전. 타원 마스킹. |
+| StirSwirlPlastic6.png | 플라스틱 기준 곡선을 반시계 270° 회전. 타원 마스킹. |
+| StirSwirlPlastic7.png | 플라스틱 기준 곡선을 반시계 315° 회전. 다음 0번과 연결. |
+
+- 검수: 16장 모두 512×640 RGBA, 최대 알파 140. 컵 그림 위에 각각 합성한 16개 미리보기를 저장소 밖 `%TEMP%/CafeTimeSwirlPreview20261213/`에 만들고 확인했다. 두 컵 모두 타원 밖 유색 픽셀 0, 과도한 채색 없음. 회전 각도 간격은 일정한 45°이며 7번 다음 0번도 같은 간격이다.
+- Unity 6000.6.4f1에서 임포트해 `.meta`를 자동 생성하고 Sprite / Single / Bilinear / Mip Maps 끔 / Alpha Is Transparency 켬으로 확인한다.
+## 젓기 물결 고리 (2026-12-14)
+
+- 파일: `StirRipple.png` 한 장. 스푼 대가 음료 면에 들어가는 위치에 겹쳐 쓰는 작은 타원형 물결 고리다.
+- 도구: OpenAI 내장 `image_gen.imagegen`으로 투명 물결 시안을 생성하고, PowerShell / System.Drawing으로 크기·형태·알파를 후처리했다.
+- 스타일 참조: 같은 폴더의 `StirSwirlCeramic0.png`, `../DrinkRoom/BigCupCeramicMixing.png`. 부드러운 일러스트 셰이딩과 따뜻한 차 색 위의 크림색 반사광을 맞췄다.
+- 프롬프트: “차를 젓는 롱 스푼이 음료 면에 들어가는 자리에 놓일, 위에서 비스듬히 본 납작하고 가는 타원형 물결 고리 하나. 가운데는 투명하게 비우고, 크림·흰색 반투명 하이라이트와 매우 옅은 갈색 그림자만 사용. 배경은 완전 투명. 컵·음료 채움·스푼·글자·도트 표현 없음.” 완전한 고리와 가는 선을 강조해 재생성했다.
+- 후처리: 생성된 물결의 색감을 바탕으로 128×48 RGBA에 타원 고리와 옅은 안쪽 호를 정리했다. 최대 알파 153/255(약 0.6), 중심 알파 0, 바깥 경계는 투명하다. 고리의 유효 범위는 x 8~119, y 6~41이다.
+- 검수: `../DrinkRoom/BigCupCeramicMixing.png`의 음료 면 안 세 위치에 64×24로 줄여 합성하고 `%TEMP%/CafeTimeStirRipple20261214/PreviewCeramic.png`에 저장해 확인했다. 차 위에서 고리는 읽히되 음료를 가리지 않고, 중심은 비어 있다. PNG는 128×48, RGBA로 확인했다.

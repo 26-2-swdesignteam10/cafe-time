@@ -75,18 +75,41 @@ namespace CafeTime.Cafe
         [SerializeField] Sprite[] steepPlastic;
         [SerializeField] float steepFramesPerSecond = 8f;
 
-        [Header("젓기 스푼 (ADR-0059): 끌면 세워서 컵 안에서 돌린다")]
+        [Header("젓기 스푼 (ADR-0059): 끌면 스르륵 세워져 컵 안 음료 면에 갇힌 채 커서를 뒤따라 돈다 (2026-12-13 사용자 요청)")]
         [SerializeField] PointerDragRelay stirGrab;
         [SerializeField] RectTransform stirSpoon;
-        [Tooltip("드래그하는 동안 세우는 각도. 그림은 스푼 머리가 왼쪽으로 누워 있어 90도 돌리면 머리가 아래를 향한다")]
-        [SerializeField] float stirDragAngle = 90f;
-        [Tooltip("스푼 머리 끝, 커서가 잡는 손잡이 (스푼 중심 기준, 눕힌 그림)")]
+        [Tooltip("스푼을 담은 창 전체 크기 마스크. 음료 면 아래로 잠긴 부분을 padding 으로 잘라 보이지 않게 한다 (2026-12-14 사용자 요청)")]
+        [SerializeField] RectMask2D stirClip;
+        [Tooltip("스푼이 음료 면에 들어간 자리의 물결 고리")]
+        [SerializeField] Image stirRipple;
+        [Tooltip("젓는 동안 기울기. 그림은 머리가 왼쪽으로 누워 있어 90도면 똑바로 서고, 그보다 작으면 손잡이가 오른쪽 위로 기운다")]
+        [SerializeField] float stirDragAngle = 65f;
+        [Tooltip("스푼을 미는 속도에 따라 더 기우는 최대 각도 (액체 저항)")]
+        [SerializeField] float stirLeanMax = 8f;
+        [SerializeField] float stirLeanPerSpeed = 0.012f; // 도/(px/초)
+        [Tooltip("스푼 머리 끝, 음료 면에 닿는 자리, 커서가 잡는 손잡이 (스푼 중심 기준, 눕힌 그림)")]
         [SerializeField] Vector2 stirTip = new Vector2(-135, 0);
+        [SerializeField] Vector2 stirDip = new Vector2(-80, 0);
         [SerializeField] Vector2 stirGrip = new Vector2(60, 0);
-        [Tooltip("컵 그림 안에서 스푼 머리가 돌아야 하는 영역 (컵 그림 기준 정규화 x·y 최소, 최대)")]
-        [SerializeField] Rect stirArea = new Rect(0.15f, 0.25f, 0.7f, 0.6f);
+        [Tooltip("컵 그림 안의 음료 면 타원 (컵 그림 기준 정규화 x·y 최소, 크기): 도자기 잔, 플라스틱 컵. 스푼이 이 안에 갇힌다")]
+        [SerializeField] Rect[] stirLiquidAreas = { new Rect(0.219f, 0.377f, 0.49f, 0.153f), new Rect(0.209f, 0.523f, 0.545f, 0.089f) };
+        [Tooltip("음료 면 테두리에서 안쪽으로 띄우는 비율 (스푼이 잔 벽에 닿지 않게)")]
+        [SerializeField] float stirLiquidMargin = 0.04f; // 잔 벽에 거의 닿게 크게 돈다 (2026-12-14 사용자 요청)
+        [Tooltip("커서를 뒤따라가는 시간(초): 컵 밖에서 옮길 때, 음료 안에서 저을 때, 세우기·눕히기 회전")]
+        [SerializeField] float stirFollowSeconds = 0.05f;
+        [SerializeField] float stirFollowInLiquidSeconds = 0.09f;
+        [SerializeField] float stirTurnSeconds = 0.12f;
+        [Tooltip("음료에 담그는/빼는 데 걸리는 시간(초)")]
+        [SerializeField] float stirDipSeconds = 0.15f;
         [SerializeField] Image stirProgress;
         [SerializeField] GameObject stirHint;
+        [Tooltip("음료 면 소용돌이 덧그림 (시계 반대 방향 한 바퀴를 나눈 루프): 도자기 잔, 플라스틱 컵")]
+        [SerializeField] Image stirSwirlImage;
+        [SerializeField] Sprite[] stirSwirlCeramic;
+        [SerializeField] Sprite[] stirSwirlPlastic;
+        [Tooltip("소용돌이가 가장 진해지는 젓기 속도(바퀴/초)와, 멈춘 뒤 잦아드는 시간(초)")]
+        [SerializeField] float stirSwirlFullTurnsPerSecond = 1.2f;
+        [SerializeField] float stirSwirlFadeSeconds = 0.6f;
 
         IngredientDefinition ingredient;
         IngredientToolArt art; // 이 재료의 전용 그림 (없으면 null)
@@ -100,10 +123,23 @@ namespace CafeTime.Cafe
         float pumpStartY;    // 잡은 지점 (창 좌표)
         float pumpProgress;  // 0 = 올라옴, 1 = 끝까지 눌림
         bool pumped;         // 이번 누르기에서 이미 1펌프 넣음 (놓고 다시 눌러야 다음 펌프)
-        bool stirring;
-        Vector2 stirHome;
-        float stirAngle;     // 이번에 돌린 각도 합 (라디안)
+        bool stirring;       // 스푼을 잡고 있음
+        bool stirReturning;  // 놓아서 받침으로 돌아가는 중
+        bool stirInLiquid;   // 음료 면에 담겼음 (놓을 때까지 음료 면 안에 갇힘)
+        Vector3 stirHome;    // 받침 위 스푼 위치 (스푼 부모 기준)
+        Vector2 stirPointer; // 커서 (스푼 부모 기준)
+        Vector2 stirDipPos;  // 스푼의 음료 면 닿는 자리 (스푼 부모 기준)
+        Vector2 stirDipVel;
+        float stirRot;       // 지금 회전 각도
+        float stirRotVel;
+        float stirDepth;     // 0 = 음료 밖, 1 = 담김
+        float stirAngle;     // 이번에 한 방향으로 돌린 각도 (라디안). 게이지·완료 판정에 쓴다
+        float stirNet;       // 방향을 살린 각도 합 (라디안). 앞뒤로 흔들면 상쇄된다
+        Transform stirMaskCanvas; // RectMask2D 의 padding 이 쓰는 좌표계 (캔버스)
         float lastStirAngle = float.NaN;
+        float stirSpin;      // 이번 프레임에 스푼이 음료 면을 돈 속도 (라디안/초, 부호 = 방향)
+        float swirlSpeed;    // 음료가 도는 속도 (라디안/초, 부호 = 방향)
+        float swirlPhase;    // 소용돌이 프레임 위치 (바퀴)
 
         static DrinkStation Station => DrinkStation.Instance;
         bool IsPour => tool == Tool.Milk || tool == Tool.Soda || tool == Tool.ColdBrew;
@@ -122,10 +158,11 @@ namespace CafeTime.Cafe
                 grab.Dragging += Drag;
                 grab.Ended += EndDrag;
             }
-            stirHome = stirSpoon.anchoredPosition;
+            stirHome = stirSpoon.localPosition;
             stirGrab.Began += BeginStir;
             stirGrab.Dragging += DragStir;
             stirGrab.Ended += EndStir;
+            ResetStirSpoon();
             Station.Changed += Refresh;
         }
 
@@ -142,7 +179,9 @@ namespace CafeTime.Cafe
             dragging = false;
             steeping = false;
             pumpHeld = false;
-            if (stirring) LayStirSpoon();
+            stirring = false;
+            ResetStirSpoon();
+            swirlSpeed = 0f;
             dragImage.enabled = false;
             steepImage.enabled = false;
         }
@@ -306,49 +345,171 @@ namespace CafeTime.Cafe
         {
             if (dragging || steeping || activeTimer > 0 || Station.OnScale == null || Station.OnScale.IsEmpty) return;
             stirring = true;
-            stirAngle = 0f;
+            stirReturning = false;
+            stirAngle = stirNet = 0f;
             lastStirAngle = float.NaN;
-            // 세워서 머리가 아래를 향하게 하고, 손잡이가 커서 아래에 오도록 옮긴다
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(stirSpoon, e.position, e.pressEventCamera, out Vector2 grab);
-            stirSpoon.localRotation = Quaternion.Euler(0, 0, stirDragAngle);
-            stirSpoon.anchoredPosition += grab - (Vector2)(stirSpoon.localRotation * stirGrip);
-            stirSpoon.SetAsLastSibling();
+            SetStirPointer(e);
         }
 
         void DragStir(PointerEventData e)
         {
-            if (!stirring) return;
-            // 손잡이(stirGrip)가 커서 아래에 오도록 옮긴다
-            var parent = (RectTransform)stirSpoon.parent;
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, e.position, e.pressEventCamera, out var pointer)
-                && RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, RectTransformUtility.WorldToScreenPoint(e.pressEventCamera, stirSpoon.TransformPoint(stirGrip)), e.pressEventCamera, out var grip))
-                stirSpoon.anchoredPosition += pointer - grip;
-
-            // 스푼 머리가 컵 안에 있으면 컵 가운데를 도는 각도를 더한다
-            Vector2 tipScreen = RectTransformUtility.WorldToScreenPoint(e.pressEventCamera, stirSpoon.TransformPoint(stirTip));
-            var cupRt = cupImage.rectTransform;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(cupRt, tipScreen, e.pressEventCamera, out var local)) return;
-            var r = cupRt.rect;
-            var n = new Vector2((local.x - r.xMin) / r.width, (local.y - r.yMin) / r.height);
-            if (!stirArea.Contains(n)) { lastStirAngle = float.NaN; return; }
-            var c = stirArea.center;
-            float angle = Mathf.Atan2(n.y - c.y, (n.x - c.x) * stirArea.width / stirArea.height); // 가로로 납작한 원을 원형으로 보정
-            if (!float.IsNaN(lastStirAngle)) stirAngle += Mathf.Abs(Mathf.DeltaAngle(lastStirAngle * Mathf.Rad2Deg, angle * Mathf.Rad2Deg)) * Mathf.Deg2Rad;
-            lastStirAngle = angle;
-            stirSpoon.localRotation = Quaternion.Euler(0, 0, stirDragAngle + Mathf.Sin(stirAngle * 2f) * 8f); // 돌리는 동안 살짝 기울어짐
-            if (stirAngle >= GameBalance.Instance.StirTurns * Mathf.PI * 2f && !Station.OnScale.Stirred) Station.Stir();
+            if (stirring) SetStirPointer(e);
         }
 
         void EndStir(PointerEventData e)
         {
-            if (stirring) LayStirSpoon();
+            if (!stirring) return;
+            stirring = false;
+            stirReturning = true; // 음료에서 빼며 받침으로 부드럽게 돌아간다
+            stirInLiquid = false;
         }
 
-        void LayStirSpoon()
+        void SetStirPointer(PointerEventData e)
         {
-            stirring = false;
-            stirSpoon.localRotation = Quaternion.identity;
-            stirSpoon.anchoredPosition = stirHome;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)stirSpoon.parent, e.position, e.pressEventCamera, out var pointer))
+                stirPointer = pointer;
+        }
+
+        // 받침 위에 눕힌 상태로 바로 되돌린다
+        void ResetStirSpoon()
+        {
+            stirReturning = false;
+            stirInLiquid = false;
+            stirDepth = 0f;
+            stirRot = stirRotVel = 0f;
+            stirDipVel = Vector2.zero;
+            stirDipPos = (Vector2)stirHome + stirDip;
+            PlaceStirSpoon();
+        }
+
+        // 음료 면 타원 (스푼 부모 기준 중심, 반지름). 잔이 없으면 false
+        bool StirLiquid(out Vector2 center, out Vector2 radius)
+        {
+            center = radius = Vector2.zero;
+            var cup = Station.OnScale;
+            if (cup == null) return false;
+            var area = stirLiquidAreas[cup.Type == CupType.Plastic ? 1 : 0];
+            var cupRt = cupImage.rectTransform;
+            var layer = (RectTransform)stirSpoon.parent;
+            var r = cupRt.rect;
+            Vector2 min = layer.InverseTransformPoint(cupRt.TransformPoint(new Vector2(r.xMin + area.xMin * r.width, r.yMin + area.yMin * r.height)));
+            Vector2 max = layer.InverseTransformPoint(cupRt.TransformPoint(new Vector2(r.xMin + area.xMax * r.width, r.yMin + area.yMax * r.height)));
+            center = (min + max) / 2f;
+            radius = (max - min) / 2f;
+            return true;
+        }
+
+        void UpdateStir(float dt)
+        {
+            stirSpin = 0f;
+            bool hasLiquid = StirLiquid(out var center, out var radius);
+            var inner = radius * (1f - stirLiquidMargin);
+            Vector2 target;
+            float targetRot;
+            if (stirring)
+            {
+                // 손잡이(stirGrip)가 커서에 오도록. 음료 면에 한 번 담기면 놓을 때까지 그 안에 갇힌다
+                target = stirPointer + (Vector2)(Quaternion.Euler(0, 0, stirDragAngle) * (stirDip - stirGrip));
+                var q = hasLiquid ? new Vector2((target.x - center.x) / inner.x, (target.y - center.y) / inner.y) : Vector2.positiveInfinity;
+                if (!stirInLiquid && hasLiquid && q.sqrMagnitude <= 1f) stirInLiquid = true;
+                if (stirInLiquid && q.sqrMagnitude > 1f)
+                {
+                    q.Normalize();
+                    target = center + new Vector2(q.x * inner.x, q.y * inner.y);
+                }
+                // 미는 방향으로 손잡이가 조금 더 기운다 (머리는 음료 저항으로 뒤처짐)
+                float lean = stirInLiquid ? Mathf.Clamp(-stirDipVel.x * stirLeanPerSpeed, -stirLeanMax, stirLeanMax) : 0f;
+                targetRot = stirDragAngle + lean;
+            }
+            else if (stirReturning)
+            {
+                target = (Vector2)stirHome + stirDip;
+                targetRot = 0f;
+            }
+            else return;
+
+            stirDipPos = Vector2.SmoothDamp(stirDipPos, target, ref stirDipVel, stirInLiquid ? stirFollowInLiquidSeconds : stirFollowSeconds, Mathf.Infinity, dt);
+            stirRot = Mathf.SmoothDampAngle(stirRot, targetRot, ref stirRotVel, stirTurnSeconds, Mathf.Infinity, dt);
+            stirDepth = Mathf.MoveTowards(stirDepth, stirInLiquid ? 1f : 0f, dt / Mathf.Max(0.01f, stirDipSeconds));
+            if (stirReturning && (stirDipPos - target).sqrMagnitude < 0.25f && Mathf.Abs(Mathf.DeltaAngle(stirRot, 0f)) < 0.5f)
+            {
+                ResetStirSpoon();
+                return;
+            }
+            PlaceStirSpoon();
+
+            // 음료 면 가운데를 도는 각도를 더한다 (가운데 근처는 각도가 튀므로 세지 않음)
+            float turned = 0f;
+            if (stirring && stirInLiquid && hasLiquid)
+            {
+                var n = new Vector2((stirDipPos.x - center.x) / inner.x, (stirDipPos.y - center.y) / inner.y); // 납작한 타원을 원으로 보정
+                if (n.sqrMagnitude < 0.0625f) lastStirAngle = float.NaN;
+                else
+                {
+                    float angle = Mathf.Atan2(n.y, n.x);
+                    if (!float.IsNaN(lastStirAngle)) turned = Mathf.DeltaAngle(lastStirAngle * Mathf.Rad2Deg, angle * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                    lastStirAngle = angle;
+                    // 한 방향으로 돈 만큼만 센다: 앞뒤로 흔들면 상쇄되고, 반대로 돌면 그쪽으로 지금까지보다 더 돌아야 늘어난다 (2026-12-14 사용자 요청)
+                    stirNet += turned;
+                    stirAngle = Mathf.Max(stirAngle, Mathf.Abs(stirNet));
+                }
+                if (stirAngle >= GameBalance.Instance.StirTurns * Mathf.PI * 2f && !Station.OnScale.Stirred) Station.Stir();
+            }
+            else lastStirAngle = float.NaN;
+            if (dt > 0f) stirSpin = turned / dt;
+        }
+
+        // 스푼을 지금 자세로 놓고, 음료 면 아래로 잠긴 부분을 잘라 낸다
+        void PlaceStirSpoon()
+        {
+            var rot = Quaternion.Euler(0, 0, stirRot);
+            Vector2 pos = stirDipPos - (Vector2)(rot * stirDip);
+            stirSpoon.localRotation = rot;
+            stirSpoon.localPosition = new Vector3(pos.x, pos.y, stirHome.z);
+
+            var layer = (RectTransform)stirSpoon.parent;
+            bool show = stirDepth > 0f;
+            stirClip.padding = Vector4.zero;
+            if (show)
+            {
+                // 담긴 깊이만큼 머리 끝에서 음료 면 닿는 자리까지 잘라 낸다.
+                // RectMask2D 의 padding 은 창(1.3배 확대)이 아니라 캔버스 좌표 단위라 캔버스 기준으로 잰다
+                var canvas = MaskCanvas();
+                float cutY = canvas.InverseTransformPoint(stirSpoon.TransformPoint(Vector2.Lerp(stirTip, stirDip, stirDepth))).y;
+                float bottomY = canvas.InverseTransformPoint(layer.TransformPoint(new Vector2(0f, layer.rect.yMin))).y;
+                stirClip.padding = new Vector4(0, Mathf.Max(0f, cutY - bottomY), 0, 0);
+            }
+            if (stirRipple == null) return;
+            stirRipple.enabled = show && stirRipple.sprite != null;
+            if (!stirRipple.enabled) return;
+            stirRipple.rectTransform.position = layer.TransformPoint(stirDipPos);
+            stirRipple.color = new Color(1f, 1f, 1f, stirDepth);
+        }
+
+        // RectMask2D 가 자르는 영역을 계산하는 캔버스 (부모 중 맨 위 캔버스)
+        Transform MaskCanvas()
+        {
+            if (stirMaskCanvas != null) return stirMaskCanvas;
+            var canvases = stirClip.GetComponentsInParent<Canvas>(false);
+            stirMaskCanvas = canvases.Length > 0 ? canvases[canvases.Length - 1].transform : stirClip.transform.root;
+            return stirMaskCanvas;
+        }
+
+        // 음료 면 소용돌이: 젓는 속도만큼 진해지고 같은 방향으로 돈다
+        void ShowSwirl(float dt)
+        {
+            // 빨라질 땐 금방 따라 돌고, 멈추면 천천히 잦아든다
+            float follow = Mathf.Abs(stirSpin) > Mathf.Abs(swirlSpeed) ? 0.15f : stirSwirlFadeSeconds / 3f;
+            swirlSpeed = Mathf.Lerp(swirlSpeed, stirSpin, 1f - Mathf.Exp(-dt / follow));
+            var cup = Station.OnScale;
+            var frames = cup != null && cup.Type == CupType.Plastic ? stirSwirlPlastic : stirSwirlCeramic;
+            float alpha = Mathf.Clamp01(Mathf.Abs(swirlSpeed) / (stirSwirlFullTurnsPerSecond * Mathf.PI * 2f));
+            bool show = cup != null && frames != null && frames.Length > 0 && alpha > 0.02f;
+            stirSwirlImage.enabled = show;
+            if (!show) return;
+            swirlPhase = Mathf.Repeat(swirlPhase + swirlSpeed / (Mathf.PI * 2f) * dt, 1f); // 프레임 한 바퀴 = 음료 한 바퀴 (시계 반대 방향이 +)
+            stirSwirlImage.sprite = frames[Mathf.Min(frames.Length - 1, (int)(swirlPhase * frames.Length))];
+            stirSwirlImage.color = new Color(1f, 1f, 1f, alpha);
         }
 
         // 숟가락 붓기 줄기 위치 (도자기 잔, 플라스틱 컵)
@@ -376,6 +537,8 @@ namespace CafeTime.Cafe
             }
             steepImage.enabled = steeping;
             ShowTool();
+            UpdateStir(Time.deltaTime);
+            ShowSwirl(Time.deltaTime);
             ShowStir();
 
             if (AudioManager.Instance != null)

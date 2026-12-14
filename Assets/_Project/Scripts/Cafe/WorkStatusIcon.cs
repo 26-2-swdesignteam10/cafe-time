@@ -23,6 +23,7 @@ namespace CafeTime.Cafe
         [SerializeField] float spacing = 0.05f;      // 나란히 놓을 때 말풍선 사이 간격(유닛)
 
         IWorkStatus status;
+        Interactable station; // 이 표시가 붙은 기기. 완성 말풍선이 떠 있는 동안 E 키 안내를 숨긴다
         WorldGauge gauge;
         WorkKind shown;
         float[] popTime;
@@ -33,6 +34,7 @@ namespace CafeTime.Cafe
         void Start()
         {
             status = source as IWorkStatus;
+            station = GetComponentInParent<Interactable>();
             gauge = WorldGauge.Create(transform, gaugeFrame, gaugeFill, warnColors: false);
             popTime = new float[doneIcons.Length];
             baseScale = new Vector3[doneIcons.Length];
@@ -51,6 +53,7 @@ namespace CafeTime.Cafe
                 gauge.Set(progress);
 
             var done = progress < 0 ? status.Done : WorkKind.None;
+            if (station != null) station.HidePrompt = done != WorkKind.None; // 말풍선과 E 키 안내가 겹치지 않게
 
             // SFR-022: 새 완료 말풍선이 켜지는 순간 한 번만 재생
             if ((done & ~shown) != WorkKind.None && AudioManager.Instance != null)

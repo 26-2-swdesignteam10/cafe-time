@@ -1169,7 +1169,7 @@ MonoBehaviour:
   heartBonus: 10
   rosettaBonus: 20
   syrupArtPass: 0.6
-  stirTurns: 3
+  stirTurns: 5
   trayReturnSlots: 4
   napkinChance: 0.5
   scrubDistance: 1200
