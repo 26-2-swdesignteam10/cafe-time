@@ -49,6 +49,11 @@ MonoBehaviour:
   bgmSource: {fileID: 1559249578115293906}
   sfxSource: {fileID: 7469517873085855791}
   cafeBgm: {fileID: 8300000, guid: 51cfa738c778f6a45bb120125f5f4e40, type: 3}
+  storyA: {fileID: 8300000, guid: 511b0f13de5d9884289d751ca69c742b, type: 3}
+  storyB: {fileID: 8300000, guid: af9809dbe0404fa4c935aee07890845c, type: 3}
+  storyC: {fileID: 8300000, guid: fb707a6fe18c20e44ad2ac84a7e3aa6f, type: 3}
+  storyD: {fileID: 8300000, guid: 666b7cad23267504faa37f05d60b6c4d, type: 3}
+  storyE: {fileID: 8300000, guid: 05807be8339b26741bd9cddaf0826505, type: 3}
   paymentClip: {fileID: 8300000, guid: 399031a0e402c214a898db4e5696bbff, type: 3}
   buttonClickClip: {fileID: 8300000, guid: cd7115a3736b7e246b51a293c849771b, type: 3}
   customerEnterClip: {fileID: 8300000, guid: d930255a250fb5d4898723f89bec8790, type: 3}
