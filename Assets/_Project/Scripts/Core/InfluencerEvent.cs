@@ -2,13 +2,13 @@ using UnityEngine;
 
 namespace CafeTime.Core
 {
-    // 영업 중 인플루언서 방문 이벤트 1건의 설정 (SFR-009 DAY 6, ADR-0048). GameBalance 의 인플루언서 목록 한 줄이다.
+    // 영업 중 인플루언서 방문 이벤트 1건의 설정 (SFR-009, ADR-0048). GameBalance 의 인플루언서 목록 한 줄이다.
     // 시각은 게임 시간(시, 소수 가능: 13.5 = 13:30). 평판 변동은 그날 정산에 더해지고,
     // 손님 수 배율은 다음 DAY 부터 손님 입장 빈도에 곱해진다 (1.15 = 손님 약 15% 증가)
     [System.Serializable]
     public class InfluencerEvent
     {
-        [Tooltip("이벤트가 일어나는 DAY")]
+        [Tooltip("이 DAY 부터 쓰는 설정 (ADR-0080)")]
         public int day;
         [Tooltip("인플루언서가 방문해 추천·촬영을 요청하는 게임 시각 (시)")]
         public float requestHour;

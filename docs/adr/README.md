@@ -62,7 +62,7 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0048](0048-influencer-visit-event.md) | DAY 6 인플루언서는 영업 중 대화창으로 대표 메뉴 촬영을 요청하고, 결과로 평판과 다음 날부터의 손님 수가 바뀐다 | 제안 |
 | [0049](0049-regular-customers.md) | 단골손님은 DAY 7부터 매일 혼자 와서 늘 마시는 음료를 주문하고, 세 번째 방문부터는 메뉴를 말하지 않는다 | 제안 |
 | [0050](0050-lunch-rush-event.md) | DAY 11 점심시간 러시는 정해진 시간 동안 손님이 몰려와 대부분 ICE 아메리카노를 주문하고 금방 떠난다 | 제안 |
-| [0051](0051-group-order-reservation.md) | DAY 14 에 다음 날 단체 주문 예약을 받고, 수락하면 DAY 15 에 단체 주문이 들어온다 | 제안 |
+| [0051](0051-group-order-reservation.md) | DAY 14 에 다음 날 단체 주문 예약을 받고, 수락하면 DAY 15 에 단체 주문이 들어온다 | 대체됨 (ADR-0080) |
 | [0052](0052-carry-dirty-dishes-by-hand.md) | 퇴식구의 잔·접시는 손으로 운반해 설거지실 설거지 대기 바구니에 넣는다 | 승인 |
 | [0053](0053-show-served-items-on-map.md) | 서빙한 음료·베이커리를 맵의 픽업대 카운터와 손님 테이블 위에 그림으로 보여 준다 | 승인 |
 | [0054](0054-audio-manager-prefab-builder.md) | AudioManager 는 빌더가 만든 프리팹으로 두고, 씬 빌더가 그 프리팹을 넣는다 | 승인 |
@@ -91,3 +91,4 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0077](0077-table-serving-and-staff-roles.md) | 진동벨을 없애고 쟁반째 테이블로 서빙하며, 알바생 업무를 청소·서빙·음료로 바꾼다 | 승인 |
 | [0078](0078-menu-unlock-and-drink-options.md) | 메뉴 DAY별 해금과 음료 주문 옵션 | 승인 |
 | [0079](0079-chapter-maps-and-kitchen-layouts.md) | 구간별 카페 맵과 DAY별 주방 배치·장애물 | 승인 |
+| [0080](0080-daily-random-events.md) | DAY 3부터 매일 랜덤 이벤트 하나와 까다로운 단골(중간보스) | 승인 |

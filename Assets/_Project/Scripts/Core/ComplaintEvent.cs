@@ -2,12 +2,12 @@ using UnityEngine;
 
 namespace CafeTime.Core
 {
-    // 영업 중 진상 손님 이벤트 1건의 설정 (SFR-009 DAY 8, ADR-0058). GameBalance 의 진상 손님 목록 한 줄이다.
+    // 영업 중 진상 손님 이벤트 1건의 설정 (SFR-009, ADR-0058). GameBalance 의 진상 손님 목록 한 줄이다.
     // 시각은 게임 시간(시, 소수 가능: 11.5 = 11:30). 평판 변동은 그날 정산에 더해진다
     [System.Serializable]
     public class ComplaintEvent
     {
-        [Tooltip("이벤트가 일어나는 DAY")]
+        [Tooltip("이 DAY 부터 쓰는 설정 (ADR-0080)")]
         public int day;
         [Tooltip("진상 손님이 들어오는 게임 시각 범위 (시). 이 사이에서 무작위. 만석·줄 가득이면 자리가 날 때까지 기다린다")]
         public Vector2 visitHours;

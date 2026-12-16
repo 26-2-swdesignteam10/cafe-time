@@ -67,20 +67,23 @@ namespace CafeTime.Core
         [SerializeField] Vector2 regularVisitHours = new Vector2(9.5f, 16.5f);
 
         [Header("단체 주문 이벤트 (SFR-009, ADR-0042) — 임시값")]
-        [Tooltip("DAY별 영업 중 단체 주문. 해당 DAY가 없으면 이벤트 없음")]
+        [Tooltip("단체 주문이 나온 날의 설정. 그 DAY 이하에서 가장 늦은 줄을 쓴다 (DAY 순서로)")]
         [SerializeField] List<GroupOrderEvent> groupOrders = DefaultGroupOrders();
 
         [Header("인플루언서 방문 이벤트 (SFR-009, ADR-0048) — 임시값")]
-        [Tooltip("DAY별 영업 중 인플루언서 방문. 해당 DAY가 없으면 이벤트 없음")]
+        [Tooltip("인플루언서가 나온 날의 설정. 그 DAY 이하에서 가장 늦은 줄을 쓴다 (DAY 순서로)")]
         [SerializeField] List<InfluencerEvent> influencerEvents = DefaultInfluencerEvents();
 
         [Header("점심시간 러시 이벤트 (SFR-009, ADR-0050) — 임시값")]
-        [Tooltip("DAY별 점심시간 러시. 해당 DAY가 없으면 이벤트 없음")]
+        [Tooltip("점심 러시가 나온 날의 설정. 그 DAY 이하에서 가장 늦은 줄을 쓴다 (DAY 순서로)")]
         [SerializeField] List<LunchRushEvent> lunchRushes = DefaultLunchRushes();
 
         [Header("진상 손님 이벤트 (SFR-009, ADR-0058) — 임시값")]
-        [Tooltip("DAY별 진상 손님. 해당 DAY가 없으면 이벤트 없음")]
+        [Tooltip("진상 손님이 나온 날의 설정. 그 DAY 이하에서 가장 늦은 줄을 쓴다 (DAY 순서로)")]
         [SerializeField] List<ComplaintEvent> complaintEvents = DefaultComplaintEvents();
+
+        [Header("까다로운 단골 이벤트 (SFR-009, ADR-0080) — 임시값")]
+        [SerializeField] RegularBossEvent regularBoss = new RegularBossEvent();
 
         [Header("주문 옵션 (ADR-0078) — 임시값")]
         [Tooltip("이 DAY부터 손님이 옵션을 붙인다 (음료 1잔에 최대 1개)")]
@@ -290,10 +293,11 @@ namespace CafeTime.Core
                 orderedIngredients.Add(ingredients.Find(i => i.Id == ingredient.Id) ?? ingredient);
             ingredients = orderedIngredients; // 코드에서 뺀 재료(예: 2026-11-18 일반 시럽)는 지운다
 
-            // 새로 생긴 단체 주문(예: DAY 15 예약, ADR-0051)만 추가하고, 이미 있는 줄의 설정은 보존한다
-            groupOrders ??= new List<GroupOrderEvent>();
-            foreach (var ev in DefaultGroupOrders())
-                if (!groupOrders.Exists(g => g.choiceId == ev.choiceId)) groupOrders.Add(ev);
+            // DAY 가 정해져 있던 예전 이벤트 설정은 랜덤 이벤트용 기본값으로 바꾼다 (ADR-0080)
+            if (groupOrders == null || groupOrders.Exists(e => e.choiceId == "day4_group_order")) groupOrders = DefaultGroupOrders();
+            if (influencerEvents == null || influencerEvents.Exists(e => e.choiceId == "day6_influencer")) influencerEvents = DefaultInfluencerEvents();
+            if (complaintEvents == null || complaintEvents.Exists(e => e.choiceId == "day8_complaint")) complaintEvents = DefaultComplaintEvents();
+            if (lunchRushes == null || !lunchRushes.Exists(e => e.day < 11)) lunchRushes = DefaultLunchRushes();
         }
 
         static bool SameKeys(RecipeDefinition a, RecipeDefinition b) =>
@@ -319,18 +323,17 @@ namespace CafeTime.Core
         public float ReputationVisitorRate(float reputation) => Mathf.Max(0.1f, 1f + reputationVisitorRatePerStar * (reputation - ReputationBaseline));
         // 평판에 따른 1명당 팁 금액, 10원 단위 반올림 (ADR-0075)
         public int TipPerPersonAt(float reputation) => Mathf.Max(0, Mathf.RoundToInt((tipPerPerson + reputationTipPerStar * (reputation - ReputationBaseline)) / 10f) * 10);
-        // 그 DAY의 단체 주문 이벤트. 없으면 null (SFR-009)
-        public GroupOrderEvent GroupOrderFor(int day) => groupOrders?.Find(e => e.day == day);
-        // 그 DAY 영업 중에 받는 단체 주문 예약 (다음 날 이후 주문). 없으면 null (SFR-009 DAY 14, ADR-0051)
-        public GroupOrderEvent GroupReservationFor(int day) => groupOrders?.Find(e => e.reserveDay > 0 && e.reserveDay == day);
+        // 이벤트 설정: 그 DAY 이하에서 가장 늦은 줄. 오늘 어떤 이벤트가 일어나는지는 DailyEvents 가 정한다 (SFR-009, ADR-0080)
+        public GroupOrderEvent GroupOrderFor(int day) => groupOrders?.FindLast(e => e.day <= day);
         public IReadOnlyList<RegularCustomer> Regulars => regulars;
         public int RegularVisitsToRemember => regularVisitsToRemember;
         public int RegularTip => regularTip;
         public float RegularTipMinSatisfaction => regularTipMinSatisfaction;
         public Vector2 RegularVisitHours => regularVisitHours;
-        public InfluencerEvent InfluencerFor(int day) => influencerEvents?.Find(e => e.day == day);
-        public LunchRushEvent LunchRushFor(int day) => lunchRushes?.Find(e => e.day == day);
-        public ComplaintEvent ComplaintFor(int day) => complaintEvents?.Find(e => e.day == day);
+        public InfluencerEvent InfluencerFor(int day) => influencerEvents?.FindLast(e => e.day <= day);
+        public LunchRushEvent LunchRushFor(int day) => lunchRushes?.FindLast(e => e.day <= day);
+        public ComplaintEvent ComplaintFor(int day) => complaintEvents?.FindLast(e => e.day <= day);
+        public RegularBossEvent RegularBoss => regularBoss;
 
         public IReadOnlyList<RecipeDefinition> Recipes => recipes;
         public RecipeDefinition FindRecipe(string menuId, Temperature temperature) =>
@@ -468,25 +471,22 @@ namespace CafeTime.Core
             new DayDifficulty(20, 32, new[] { 2, 3, 3, 2 }, 18, 210), // DAY 15
         };
 
-        // DAY 4 단체 주문 (SFR-009, docs/GAME_DATA.md 9장): 11:00 요청, 16:00 마감, ICE 6잔 ₩26,000 + 정확히 맞추면 30% 보너스
+        // 단체 주문 (SFR-009, docs/GAME_DATA.md 9장). DAY 6 부터: 11:00 요청, 16:00 마감, ICE 6잔 ₩26,000 + 정확히 맞추면 30% 보너스
         static List<GroupOrderEvent> DefaultGroupOrders() => new List<GroupOrderEvent>
         {
-            new GroupOrderEvent(4, 11f, 16f, 0.3f, "day4_group_order", new List<GroupOrderEntry>
+            new GroupOrderEvent(6, 11f, 16f, 0.3f, "group_order", new List<GroupOrderEntry>
             {
                 new GroupOrderEntry("americano", Temperature.Ice, 3),
                 new GroupOrderEntry("cafe_latte", Temperature.Ice, 2),
                 new GroupOrderEntry("vanilla_latte", Temperature.Ice, 1),
             }),
-            // DAY 14 14:00 에 예약 요청 → 수락하면 DAY 15 10:00 주문, 15:00 마감, ICE 10잔 ₩44,500 + 정확히 맞추면 40% 보너스 (ADR-0051)
-            new GroupOrderEvent(15, 10f, 15f, 0.4f, "day14_group_reserve", new List<GroupOrderEntry>
+            // DAY 11 부터: 10:00 요청, 15:00 마감, ICE 10잔 ₩44,500 + 정확히 맞추면 40% 보너스
+            new GroupOrderEvent(11, 10f, 15f, 0.4f, "group_order", new List<GroupOrderEntry>
             {
                 new GroupOrderEntry("americano", Temperature.Ice, 4),
                 new GroupOrderEntry("cafe_latte", Temperature.Ice, 3),
                 new GroupOrderEntry("vanilla_latte", Temperature.Ice, 3),
-            })
-            {
-                reserveDay = 14, reserveHour = 14f,
-            },
+            }),
         };
 
         // 단골손님 (SFR-009, docs/GAME_DATA.md 9장): DAY 7 부터 매일 방문 → 3번째 방문(DAY 9)부터 '늘 마시던 걸로'
@@ -498,22 +498,23 @@ namespace CafeTime.Core
             new RegularCustomer("junho", "준호", 3, "vanilla_latte", Temperature.Ice, 7), // DAY 9 스토리의 아이스 바닐라라떼 단골
         };
 
-        // DAY 6 인플루언서 방문 (SFR-009, docs/GAME_DATA.md 9장): 13:00 방문, 15:00 마감, 대표 메뉴 ICE 바닐라라떼 1잔
-        // DAY 11 점심시간 러시 (SFR-009, docs/GAME_DATA.md 9장): 11:30~13:30 손님이 몰려와 대부분 ICE 아메리카노를 주문
+        // 점심시간 러시 (SFR-009, docs/GAME_DATA.md 9장): 11:30~13:30 손님이 몰려와 대부분 ICE 아메리카노를 주문
         static List<LunchRushEvent> DefaultLunchRushes() => new List<LunchRushEvent>
         {
+            new LunchRushEvent(6, 11.5f, 13.5f, 9f, 14f, new[] { 5, 4, 1, 0 }, "americano", Temperature.Ice, 1f, 0.5f),
             new LunchRushEvent(11, 11.5f, 13.5f, 6f, 10f, new[] { 5, 4, 1, 0 }, "americano", Temperature.Ice, 1f, 0.5f),
         };
 
-        // DAY 8 진상 손님 (SFR-009, docs/GAME_DATA.md 9장): 11:00~15:00 사이에 혼자 와서 음료를 받은 뒤 불만을 말한다
+        // 진상 손님 (SFR-009, docs/GAME_DATA.md 9장): 11:00~15:00 사이에 혼자 와서 음료를 받은 뒤 불만을 말한다
         static List<ComplaintEvent> DefaultComplaintEvents() => new List<ComplaintEvent>
         {
-            new ComplaintEvent(8, new Vector2(11f, 15f), 1, "day8_complaint"),
+            new ComplaintEvent(3, new Vector2(11f, 15f), 1, "complaint"),
         };
 
+        // 인플루언서 방문 (SFR-009, docs/GAME_DATA.md 9장): 13:00 방문, 15:00 마감, 대표 메뉴 ICE 바닐라라떼 1잔
         static List<InfluencerEvent> DefaultInfluencerEvents() => new List<InfluencerEvent>
         {
-            new InfluencerEvent(6, 13f, 15f, "vanilla_latte", Temperature.Ice, "day6_influencer")
+            new InfluencerEvent(3, 13f, 15f, "vanilla_latte", Temperature.Ice, "influencer")
             {
                 greatReputation = 0.3f, greatVisitorRate = 1.15f,
                 goodReputation = 0.1f, goodVisitorRate = 1.05f,

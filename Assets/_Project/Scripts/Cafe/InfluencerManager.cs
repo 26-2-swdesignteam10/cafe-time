@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CafeTime.Cafe
 {
-    // 영업 중 인플루언서 방문 이벤트 (SFR-009 DAY 6, ADR-0048)
+    // 영업 중 인플루언서 방문 이벤트 (SFR-009, ADR-0048). 오늘 일어나는지는 DailyEvents 가 정한다 (ADR-0080)
     //  1. 정해진 시각에 인플루언서가 대화창으로 대표 메뉴 추천과 촬영을 요청 → 수락/거절 (SFR-008 선택지, 결과는 SaveData.choices)
     //  2. 수락하면 포스기 입력 없이 대표 메뉴 1잔 주문이 주문 내역·픽업대에 등록된다
     //  3. 마감 시각 전에 픽업대에서 '전달하기'로 건네면 받아 가며 음료 값을 내고, 맛(등급)에 대한 소감을 대화창으로 말한다
@@ -39,7 +39,7 @@ namespace CafeTime.Cafe
 
         void Start()
         {
-            ev = GameBalance.Instance.InfluencerFor(SaveSystem.Current.day);
+            if (DailyEvents.Today == DailyEvent.Influencer) ev = GameBalance.Instance.InfluencerFor(SaveSystem.Current.day);
         }
 
         void Update()
