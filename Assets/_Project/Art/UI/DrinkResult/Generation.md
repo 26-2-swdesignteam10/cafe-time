@@ -299,3 +299,60 @@
 - 생성 원본: `C:\Users\k9425\.codex\generated_images\01a1ed3d-1c3d-7672-b46c-190ecf1a7ffd\exec-101fc17c-563d-4de4-97c6-c239b9efadad.png`
 
 > Use case: precise-object-edit. EDIT supplied LatteIce.png for production Unity cafe game HazelnutLatteIce. Change ONLY drink contents to rich toasted nut brown hazelnut latte distinctly darker than original caffe latte, less white milk, visible ice, a few small golden chopped hazelnuts resting on TOP ice and thin nut-brown syrup trails inside cup. No whipped cream or lid. Preserve EXACT vessel geometry, white ceramic cup right handle saucer and steam if HOT, clear tapered plastic cup rolled rim and cream straw on RIGHT if ICE. Preserve original size, position, perspective, soft upper-left lighting, warm thin contours, smooth painted illustration for Bilinear. Same portrait 640x800 composition centered x320 bottom y784. Change only contents and requested topping. REAL transparent alpha exterior, no text digits logos hands watermark checkerboard props backdrop or cast shadow.
+
+
+## 2026-12-16 주문 옵션·잠금·신메뉴
+
+- 도구: OpenAI 내장 `image_gen.imagegen`으로 기존 PNG를 입력 참조로 지정해 파일별 개별 생성. Python 3 / Pillow / NumPy로 실제 알파 보존, 알파 12 미만 헤이즈 제거, 투명 RGB=0 정리, 경계 크롭, Lanczos 리샘플링 및 검수용 배경 합성. CLI/API 대체 없음.
+- 입력 스타일 참조: ICE는 `../DrinkRoom/BigCupPlasticMixing.png`, HOT은 `../DrinkRoom/BigCupCeramicMixing.png`. 완성품의 구도·컵·빨대·재질 비교 참조는 `LatteIce.png`, `MochaHot.png`, `AdeBlueLemon.png`이며 생성 입력에도 함께 지정했다.
+- 기존 공통 완성품 프롬프트를 그대로 사용하고 파일별 음료 지시를 덧붙였다. 동일한 투명 플라스틱 컵·롤드 림·오른쪽 크림 빨대 또는 오른쪽 손잡이 흰 도자기 잔·받침, 부드러운 명암·얇은 따뜻한 외곽선·왼쪽 위 조명을 유지한다. 글자·로고·배경·바닥 그림자·별도 소품은 없다.
+- 공통 후처리: 실제 알파를 보존하고 알파 12 미만 헤이즈만 제거, 내용물 포함 실체 경계를 크롭한 뒤 Lanczos 비례 리샘플링. HOT 최대 폭 560px / ICE 최대 폭 450px / 공통 최대 높이 736px. 640×800 RGBA, 가로 중심 x320, 모든 바닥 경계 y784(마지막 보이는 픽셀 y783), 아래 투명 여백 16px. 기존 컵 그림과 나란히 놓아 시점·크기·바닥 정렬·음료별 층·기포·시나몬을 육안 검수했다.
+
+### 공통 완성품 프롬프트
+
+> Use case: stylized-concept. Single production Unity cafe drink sprite with REAL alpha transparent background. Reference is EXACT vessel identity and soft illustrated style to preserve. HOT: glossy white ceramic cup with RIGHT round handle and oval white saucer, exact reference shape, visible drink surface. ICE: transparent tapered disposable PLASTIC cup with rolled rim, NO LID, same reference shape, ONE pale cream drinking straw. Slightly elevated front camera. Soft painted shading, thin warm charcoal contours, upper-left light, cute casual cafe game, not photo, not pixel art. Full vessel visible with generous padding, portrait intended 640x800. No floor shadow, backdrop, words, menu name, logo or extra props.
+
+### 파일별 프롬프트·최종 크기
+
+| 파일 | 고정 문구 / 내용 | 크기(px) | 실체 bbox(좌,상,우,하; 우·하 제외) |
+|---|---|---|---|
+| NightBoostLatteIce.png | 야근 부스터 라떼 ICE: 바닥 연유 크림·진한 더블 에스프레소·우유·얼음 | 640×800 | (95, 70, 545, 784) |
+| MeetingCinnamonMochaHot.png | 회의실 시나몬 모카 HOT: 초콜릿 우유 거품·시나몬 가루·도자기 잔과 받침 | 640×800 | (40, 316, 600, 784) |
+| PotionAde.png | 포션 에이드 ICE: 아래 파란 시럽→보라→위 분홍 자몽·기포·얼음 | 640×800 | (95, 94, 545, 784) |
+| GunpowderTonicIce.png | 화약 에스프레소 토닉 ICE: 노란 레몬 탄산수·상단 짙은 에스프레소층·기포·얼음 | 640×800 | (95, 88, 545, 784) |
+
+**NightBoostLatteIce.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-b322cfc3-1c47-49f7-817b-d9e1b8f3b370.png`
+
+```text
+Use case: stylized-concept. Single production Unity cafe drink sprite with REAL alpha transparent background. Reference is EXACT vessel identity and soft illustrated style to preserve. HOT: glossy white ceramic cup with RIGHT round handle and oval white saucer, exact reference shape, visible drink surface. ICE: transparent tapered disposable PLASTIC cup with rolled rim, NO LID, same reference shape, ONE pale cream drinking straw. Slightly elevated front camera. Soft painted shading, thin warm charcoal contours, upper-left light, cute casual cafe game, not photo, not pixel art. Full vessel visible with generous padding, portrait intended 640x800. No floor shadow, backdrop, words, menu name, logo or extra props. ICE. Reference1 BigCupPlasticMixing is vessel identity, reference2 LatteIce is EXACT finished cup geometry, size, composition and RIGHT straw to preserve. Change ONLY contents. Night boost condensed milk double espresso latte: a clearly visible thick pale condensed-milk CREAM layer at bottom, above it a rich dark brown double espresso layer, above that creamy white milk layer, clear ice on top. Distinct layered structure with a few subtle darker coffee swirls, slightly stronger brown energetic appearance. No toppings garnish or whipped cream. Preserve cup rolled rim and straw; centered x320, base boundary y784 on640x800.
+```
+
+**MeetingCinnamonMochaHot.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-69841e37-2ccc-4bdf-bd01-202a8cf670bf.png`
+
+```text
+Use case: stylized-concept. Single production Unity cafe drink sprite with REAL alpha transparent background. Reference is EXACT vessel identity and soft illustrated style to preserve. HOT: glossy white ceramic cup with RIGHT round handle and oval white saucer, exact reference shape, visible drink surface. ICE: transparent tapered disposable PLASTIC cup with rolled rim, NO LID, same reference shape, ONE pale cream drinking straw. Slightly elevated front camera. Soft painted shading, thin warm charcoal contours, upper-left light, cute casual cafe game, not photo, not pixel art. Full vessel visible with generous padding, portrait intended 640x800. No floor shadow, backdrop, words, menu name, logo or extra props. HOT. Reference1 BigCupCeramicMixing is exact vessel identity, reference2 MochaHot is EXACT finished cup white ceramic, RIGHT handle, oval saucer, size, perspective and placement to preserve. Change ONLY contents surface. Meeting room cinnamon mocha: delicious warm chocolate milk foam, fine visibly cinnamon-brown powder sprinkled across foam surface, delicate darker chocolate drizzle may remain subtle. Flat microfoam, no whipped cream mountain, no cinnamon sticks no garnish props. Preserve same white cup and saucer shape. Centered x320 base boundary y784 on640x800.
+```
+
+**PotionAde.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-9e62ef33-993e-4730-b858-cdec1b0d5aa1.png`
+
+```text
+Use case: stylized-concept. Single production Unity cafe drink sprite with REAL alpha transparent background. Reference is EXACT vessel identity and soft illustrated style to preserve. HOT: glossy white ceramic cup with RIGHT round handle and oval white saucer, exact reference shape, visible drink surface. ICE: transparent tapered disposable PLASTIC cup with rolled rim, NO LID, same reference shape, ONE pale cream drinking straw. Slightly elevated front camera. Soft painted shading, thin warm charcoal contours, upper-left light, cute casual cafe game, not photo, not pixel art. Full vessel visible with generous padding, portrait intended 640x800. No floor shadow, backdrop, words, menu name, logo or extra props. ICE. Reference1 BigCupPlasticMixing is exact plastic vessel identity; reference2 AdeBlueLemon is EXACT cup silhouette, rolled rim and right cream straw, size perspective placement and rendering to preserve. Change ONLY drink contents. Potion ade: vivid BLUE syrup at bottom transitions upward through mysterious translucent violet and purple into PINK GRAPEFRUIT soda upper half, clean blue-to-violet-to-pink vertical gradient. Many tiny sparkling carbonation bubbles and visible clear ice cubes. Subtle magical jewel-like purple-blue luminosity INSIDE LIQUID ONLY, no external glow sparkles or props. Remove all lemon slices, no fruit garnish, no labels, no fantasy bottle: SAME PLASTIC CUP. Center x320 base boundary y784 final640x800.
+```
+
+**GunpowderTonicIce.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-92c0435e-5d8a-4647-b1e9-037037b32014.png`
+
+```text
+Use case: stylized-concept. Single production Unity cafe drink sprite with REAL alpha transparent background. Reference is EXACT vessel identity and soft illustrated style to preserve. HOT: glossy white ceramic cup with RIGHT round handle and oval white saucer, exact reference shape, visible drink surface. ICE: transparent tapered disposable PLASTIC cup with rolled rim, NO LID, same reference shape, ONE pale cream drinking straw. Slightly elevated front camera. Soft painted shading, thin warm charcoal contours, upper-left light, cute casual cafe game, not photo, not pixel art. Full vessel visible with generous padding, portrait intended 640x800. No floor shadow, backdrop, words, menu name, logo or extra props. ICE. Reference1 BigCupPlasticMixing is exact vessel identity; reference2 LatteIce exact finished cup rolled rim and right pale cream straw; reference3 AdeBlueLemon carbonation and ice rendering. Single identical clear tapered PLASTIC CUP. Gunpowder espresso tonic: transparent pale YELLOW LEMON sparkling tonic lower two thirds, a dramatically DARK RICH BROWN espresso layer FLOATING ON TOP, crisp dark brown/yellow stratification with just subtle tendrils at boundary, many tiny carbonation bubbles rising in yellow tonic and clear ice on top tinted dark brown. Strong intense battlefield mood ONLY through darker brown top color, NO weapons smoke flames sparks military symbols or props. No milk foam whipped cream or fruit garnish. Same soft painted cafe game style. Preserve EXACT cup size shape right cream straw perspective. Center x320 base y784 final640x800.
+```
+
+- 육안 검수 자료: 저장소 밖 임시 폴더 `C:/Users/k9425/AppData/Local/Temp/CafeTimeArt20261216/`의 `PosContact.png`, `DrinkContact.png`. 검수 합성에 사용한 파일 이름과 배경은 납품 PNG에 포함되지 않는다.
+- Unity 임포트: Unity 6000.6.4f1로 돌아가 PNG를 임포트하여 `.meta` 자동 생성 → Sprite (2D and UI) / Single / Bilinear / Generate Mip Maps 끔 / Alpha Is Transparency 켬. 실제 절반 크기 표시와 컵 바닥 정렬은 Unity에서 확인한다.
+- 변경 범위: 이 절과 요청된 신규 PNG만 추가했다. 코드·씬·프리팹·`.asset`·`.meta`는 직접 생성·수정하지 않았다. 새 ADR 또는 기존 ADR 변경 없음.

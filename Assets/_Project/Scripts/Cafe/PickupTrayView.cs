@@ -56,7 +56,7 @@ namespace CafeTime.Cafe
             {
                 var line = order.PreparationLines[i];
                 if (i > 0) sb.Append('\n');
-                string label = $"{OrderText.ItemLabel(line.Menu, line.Temperature)} x{line.Quantity}";
+                string label = $"{OrderText.LineLabel(line)} x{line.Quantity}";
                 sb.Append(line == making ? $"<color={OrderText.MakingColor}><b>{label}</b></color>" : label);
             }
             linesText.text = sb.ToString();

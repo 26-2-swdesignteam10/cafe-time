@@ -41,6 +41,9 @@ namespace CafeTime.EditorTools
             ("strawberry_smoothie", null, $"{Result}/SmoothieStrawberry"), ("mango_smoothie", null, $"{Result}/SmoothieMango"),
             ("hallabong_smoothie", null, $"{Result}/SmoothieHallabong"), ("melon_smoothie", null, $"{Result}/SmoothieMelon"),
             ("cookie_shake", null, $"{Result}/CookieShake"), ("milk_shake", null, $"{Result}/MilkShake"),
+            // 구간 테마 메뉴 (ADR-0078)
+            ("night_boost_latte", null, $"{Result}/NightBoostLatteIce"), ("meeting_cinnamon_mocha", $"{Result}/MeetingCinnamonMochaHot", null),
+            ("potion_ade", null, $"{Result}/PotionAde"), ("gunpowder_tonic", null, $"{Result}/GunpowderTonicIce"),
             // 베이커리는 따로 그림을 두지 않고 재료 아이콘(다른 빵과 같은 화풍, 접시 없음)을 쓴다 (2026-11-17 사용자 요청)
         };
 
@@ -436,7 +439,7 @@ namespace CafeTime.EditorTools
             Set(so, "tabOn", B("TabOn"));
             Set(so, "tabOff", B("TabOff"));
 
-            // 왼쪽 메뉴 목록: 음료 분류 10개도 창 안에 모두 표시한다
+            // 왼쪽 메뉴 목록: 커피 12개도 창 안에 모두 표시한다 (ADR-0078)
             var list = TopLeft("Menus", window, 60, 212, 356, 536);
             var column = list.gameObject.AddComponent<VerticalLayoutGroup>();
             column.spacing = 4;
@@ -445,14 +448,23 @@ namespace CafeTime.EditorTools
             column.childForceExpandHeight = false;
             var item = NewUI("Menu", list);
             // 둥근 끝이 높이에 맞는 비율로 보이게 (그림 높이 128px → 화면 49px)
-            Sliced(item, B("MenuItem"), true).pixelsPerUnitMultiplier = 128f / 49f;
-            item.gameObject.AddComponent<LayoutElement>().preferredHeight = 49;
+            Sliced(item, B("MenuItem"), true).pixelsPerUnitMultiplier = 128f / 40f;
+            item.gameObject.AddComponent<LayoutElement>().preferredHeight = 40;
             var itemButton = item.gameObject.AddComponent<Button>();
             var itemText = NewUI("Name", item);
             Stretch(itemText);
             itemText.offsetMin = new Vector2(44, 0); // 선택 화살표 자리
             itemText.offsetMax = new Vector2(-12, 0);
             AddText(itemText, "", 22, DarkCoffee, TextAlignmentOptions.Left);
+            // 잠긴 메뉴 자물쇠 (RecipeBookScreen 이 "Lock" 이름으로 찾음, ADR-0078)
+            var itemLock = AddImage(NewUI("Lock", item), LoadSprite($"{Pos}/LockIcon.png"), Color.white);
+            var lockRect = itemLock.rectTransform;
+            lockRect.anchorMin = lockRect.anchorMax = lockRect.pivot = new Vector2(1, 0.5f);
+            lockRect.anchoredPosition = new Vector2(-10, 0);
+            lockRect.sizeDelta = new Vector2(32, 32);
+            itemLock.preserveAspect = true;
+            itemLock.raycastTarget = false;
+            itemLock.gameObject.SetActive(false);
             item.gameObject.SetActive(false);
             Set(so, "menuContainer", list);
             Set(so, "menuTemplate", itemButton);
@@ -651,6 +663,16 @@ namespace CafeTime.EditorTools
             name.fontSizeMax = 22;
             Set(so, "nameText", name);
             Set(so, "detailText", AddText(TopLeft("Price", rt, 124, 94, 146, 30), "", 22, TextBrown, TextAlignmentOptions.Left));
+            // 잠긴 메뉴: 어두운 덮개 + 자물쇠 (ADR-0078)
+            var lockMark = NewUI("Lock", rt);
+            Stretch(lockMark);
+            var shade = AddImage(lockMark, null, new Color(0.1f, 0.06f, 0.03f, 0.55f));
+            shade.raycastTarget = false;
+            var lockIcon = AddImage(TopLeft("LockIcon", lockMark, 226, 6, 48, 48), LoadSprite($"{Pos}/LockIcon.png"), Color.white);
+            lockIcon.preserveAspect = true;
+            lockIcon.raycastTarget = false;
+            lockMark.gameObject.SetActive(false);
+            Set(so, "lockMark", lockMark.gameObject);
             so.ApplyModifiedPropertiesWithoutUndo();
             return view;
         }
@@ -714,14 +736,36 @@ namespace CafeTime.EditorTools
             Set(so, "tabSelected", LoadSprite($"{Pos}/TabSelected.png"));
             Set(so, "temperature", TemperatureButtons(window, 90, 248));
 
-            var grid = Grid(window, "Menus", 90, 318, 870, 490, new Vector2(280, 150), 3);
-            grid.GetComponent<GridLayoutGroup>().spacing = new Vector2(15, 20);
+            // 메뉴가 3줄(9개)을 넘으면 세로 스크롤 (2026-12-16 사용자 요청, ADR-0078 신메뉴)
+            var scroll = TopLeft("MenuScroll", window, 90, 318, 870, 490);
+            scroll.gameObject.AddComponent<RectMask2D>();
+            AddImage(scroll, null, Color.clear, true).color = Color.clear; // 빈 곳에서도 휠·끌기가 먹도록
+            var grid = NewUI("Menus", scroll);
+            grid.anchorMin = new Vector2(0, 1);
+            grid.anchorMax = new Vector2(1, 1);
+            grid.pivot = new Vector2(0.5f, 1);
+            grid.anchoredPosition = Vector2.zero;
+            grid.sizeDelta = new Vector2(0, 490);
+            var gridLayout = grid.gameObject.AddComponent<GridLayoutGroup>();
+            gridLayout.cellSize = new Vector2(280, 150);
+            gridLayout.spacing = new Vector2(15, 20);
+            gridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            gridLayout.constraintCount = 3;
+            grid.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var menuScroll = scroll.gameObject.AddComponent<ScrollRect>();
+            menuScroll.content = grid;
+            menuScroll.viewport = scroll;
+            menuScroll.horizontal = false;
+            menuScroll.vertical = true;
+            menuScroll.movementType = ScrollRect.MovementType.Clamped;
+            menuScroll.inertia = false;
+            menuScroll.scrollSensitivity = 40;
             Set(so, "menuContainer", grid);
             Set(so, "menuTemplate", PosMenuCard(grid));
             // 메뉴 카드 그림은 MenuPictures 표를 ItemIcons 에 넣어 손 칸 아이콘과 함께 쓴다 (CafeSceneBuilder)
 
             // 오른쪽 주문 목록
-            var rows = TopLeft("Rows", window, 1015, 180, 520, 360);
+            var rows = TopLeft("Rows", window, 1015, 180, 520, 250); // 아래에 주문 옵션 버튼 자리 (ADR-0078)
             var layout = rows.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 4;
             layout.childControlWidth = true;
@@ -729,6 +773,26 @@ namespace CafeTime.EditorTools
             layout.childForceExpandHeight = false;
             Set(so, "rowContainer", rows);
             Set(so, "rowTemplate", RowTemplate(rows));
+
+            // 주문 옵션 (ADR-0078): 고른 줄에 붙일 수 있는 것만 보이고 빈자리 없이 채운다. 바탕 250x88 → 125x44, 라벨은 절반 크기
+            var optionArea = TopLeft("Options", window, 1015, 440, 520, 94);
+            var optionGrid = optionArea.gameObject.AddComponent<GridLayoutGroup>();
+            optionGrid.cellSize = new Vector2(125, 44);
+            optionGrid.spacing = new Vector2(6, 6);
+            optionGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            optionGrid.constraintCount = 4;
+            var optionNormal = LoadSprite($"{Pos}/OptionNormal.png");
+            string[] optionLabels = { "OptionLessSweet", "OptionExtraSyrup", "OptionExtraShot", "OptionMild", "OptionHeartArt", "OptionRosettaArt", "OptionNoCinnamon" };
+            var options = new Object[optionLabels.Length];
+            for (int i = 0; i < optionLabels.Length; i++)
+            {
+                var option = NewUI(optionLabels[i], optionArea);
+                options[i] = AddButton(option, optionNormal, Cream);
+                CenterLabel(option, "Label", LoadSprite($"{Pos}/{optionLabels[i]}.png"));
+            }
+            SetArray(so, "optionButtons", options);
+            Set(so, "optionNormal", optionNormal);
+            Set(so, "optionSelected", LoadSprite($"{Pos}/OptionSelected.png"));
 
             Set(so, "minusButton", AddButton(TopLeft("Minus", window, 1015, 556, 56, 56), LoadSprite($"{Pos}/MinusButton.png"), Cream));
             Set(so, "plusButton", AddButton(TopLeft("Plus", window, 1081, 556, 56, 56), LoadSprite($"{Pos}/PlusButton.png"), Cream));

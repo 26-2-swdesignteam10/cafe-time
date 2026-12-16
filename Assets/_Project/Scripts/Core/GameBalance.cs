@@ -82,6 +82,16 @@ namespace CafeTime.Core
         [Tooltip("DAY별 진상 손님. 해당 DAY가 없으면 이벤트 없음")]
         [SerializeField] List<ComplaintEvent> complaintEvents = DefaultComplaintEvents();
 
+        [Header("주문 옵션 (ADR-0078) — 임시값")]
+        [Tooltip("이 DAY부터 손님이 옵션을 붙인다 (음료 1잔에 최대 1개)")]
+        [SerializeField] int drinkOptionStartDay = 6;
+        [Tooltip("이 DAY부터 음료 1잔에 옵션 최대 2개")]
+        [SerializeField] int drinkOptionTwoDay = 11;
+        [Tooltip("음료 1잔에 옵션이 붙을 확률")]
+        [Range(0f, 1f)] [SerializeField] float drinkOptionChance = 0.4f;
+        [Tooltip("옵션 최대 2개인 DAY에, 옵션이 붙은 잔이 2개가 될 확률")]
+        [Range(0f, 1f)] [SerializeField] float secondDrinkOptionChance = 0.4f;
+
         [Header("레시피 (SFR-051) — 정량 임시값")]
         [SerializeField] List<RecipeDefinition> recipes = DefaultRecipes();
         [Tooltip("재료별 오차 비율이 이 값 이하면 '완벽'")]
@@ -323,6 +333,12 @@ namespace CafeTime.Core
         public ComplaintEvent ComplaintFor(int day) => complaintEvents?.Find(e => e.day == day);
 
         public IReadOnlyList<RecipeDefinition> Recipes => recipes;
+        public RecipeDefinition FindRecipe(string menuId, Temperature temperature) =>
+            recipes.Find(r => r.MenuId == menuId && r.Temperature == temperature);
+        // 그 DAY에 손님이 음료 1잔에 붙이는 옵션 최대 개수 (ADR-0078)
+        public int MaxDrinkOptions(int day) => day >= drinkOptionTwoDay ? 2 : day >= drinkOptionStartDay ? 1 : 0;
+        public float DrinkOptionChance => drinkOptionChance;
+        public float SecondDrinkOptionChance => secondDrinkOptionChance;
         public float PerfectTolerance => perfectTolerance;
         public float GoodTolerance => goodTolerance;
         public int CeramicCups => ceramicCups;
@@ -571,6 +587,11 @@ namespace CafeTime.Core
                 new("melon_smoothie", "멜론 스무디", smoothie, 6000, false, true),
                 new("cookie_shake", "쿠키앤크림 쉐이크", smoothie, 6000, false, true),
                 new("milk_shake", "밀크쉐이크", smoothie, 6000, false, true),
+                // 구간 테마 메뉴 (ADR-0078, 가격 임시). 해금 전에는 포스기·레시피북에 보이지 않음
+                new("night_boost_latte", "야근 부스터 라떼", coffee, 6000, false, true, unlockDay: 6, hiddenUntilUnlocked: true),
+                new("meeting_cinnamon_mocha", "회의실 시나몬 모카", coffee, 6000, true, false, unlockDay: 6, hiddenUntilUnlocked: true),
+                new("potion_ade", "포션 에이드", beverage, 6500, false, true, unlockDay: 11, hiddenUntilUnlocked: true),
+                new("gunpowder_tonic", "화약 에스프레소 토닉", coffee, 6500, false, true, unlockDay: 11, hiddenUntilUnlocked: true),
                 new("strawberry_cake", "딸기 케이크", dessert, 6500, false, false, "dessert_strawberry_cake"),
                 new("croissant", "크루아상", dessert, 4000, false, false, "dessert_croissant"),
                 new("cookie", "쿠키", dessert, 3000, false, false, "dessert_cookie"),
@@ -652,6 +673,16 @@ namespace CafeTime.Core
                 list.Add(new RecipeDefinition(id, ice, A(fruit, 150, 0), A("milk", 100, 0), Cube(0)));
             list.Add(new("cookie_shake", ice, A("smoothie_cookie", 150, 0), A("milk", 150, 0), Cube(0)));
             list.Add(new("milk_shake", ice, A("vanilla_ice_cream", 150, 0), A("milk", 150, 0), Cube(0)));
+            // 구간 테마 메뉴 (ADR-0078)
+            // 야근 부스터 라떼: 연유 + 샷 2 → 얼음 → 우유
+            list.Add(new("night_boost_latte", ice, A("condensed_milk", 30, 0), A(RecipeKeys.Shot, 2, 0), Cube(1), A("milk", 150, 2)));
+            // 회의실 시나몬 모카: 초코시럽 + 샷 → 스팀 우유 → 시나몬 토핑 (숟가락 1번)
+            list.Add(new RecipeDefinition("meeting_cinnamon_mocha", hot, A("syrup_chocolate", 30, 0), Shot(0), Steamed(1), A("cinnamon", 10, 1))
+                .WithTopping("cinnamon"));
+            // 포션 에이드: 블루시럽 + 자몽청 → 얼음 → 탄산수
+            list.Add(new("potion_ade", ice, A("syrup_blue", 20, 0), A("cheong_grapefruit", 30, 0), Cube(1), Soda(2)));
+            // 화약 에스프레소 토닉: 레몬청 → 얼음 → 탄산수 → 샷 (위에 띄움)
+            list.Add(new("gunpowder_tonic", ice, A("cheong_lemon", 20, 0), Cube(1), A("soda", 150, 2), Shot(3)));
             return list;
         }
 

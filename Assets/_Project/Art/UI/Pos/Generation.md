@@ -254,3 +254,135 @@ Use case: stylized-concept. ONE premium cafe game primary UI action button, wide
 - 대상: `PayButton.png`, `ReceiptConfirmButton.png`. 스타일 참조: 각 원본과 `docs/ART_STYLE.md` 2·3장.
 - 방법: 생성형 재작화 없이 Python + Pillow/numpy로 초록·올리브 계열 픽셀만 명도 순서대로 `#8A3F08 → #B5560E → #DF7015 → #EE9A3C → #F1C97D` 램프에 연속 보간했다. 크림·흰 글자, 금색 테두리와 비초록 아이콘 부분은 보존했다. 글자 대비 육안 확인 후 외곽선은 추가하지 않았다.
 - 검사: 캔버스 크기·실루엣·글자·아이콘 위치 유지, 원본 대비 알파 채널 바이트 완전 일치, 비초록 픽셀 및 완전 투명 픽셀 RGBA 동일 검사 통과.
+
+
+## 2026-12-16 주문 옵션·잠금·신메뉴
+
+- 도구: OpenAI 내장 `image_gen.imagegen`으로 기존 PNG를 입력 참조로 지정해 파일별 개별 생성. Python 3 / Pillow / NumPy로 실제 알파 보존, 알파 12 미만 헤이즈 제거, 투명 RGB=0 정리, 경계 크롭, Lanczos 리샘플링 및 검수용 배경 합성. CLI/API 대체 없음.
+- 스타일 참조: `TabNormal.png`(크림 재질), `TabSelected.png`(세이지·앰버 밑줄), `TabCoffee.png`(둥근 Jua 느낌의 다크 커피 글자·크림 외곽선), `MinusButton.png`(부드러운 베벨·조명). 생성한 OptionNormal 원화를 OptionSelected 편집 입력으로도 사용했다. 도트가 아닌 기기 UI의 부드러운 일러스트 예외를 따른다.
+- 후처리: 바탕 원화 실체를 234×72로 맞추고 250×88 캔버스에 사방 8px 투명 여백으로 배치했다. 바탕의 알파 240 이상은 255로 정규화해 내부를 불투명하게 하고, 선택 바탕은 Normal의 알파를 재사용하여 두 파일의 실루엣·크기·알파가 바이트 단위로 동일하다. 두 바탕 모두 글자·아이콘이 없다. 자물쇠는 112×112 안에 비례 축소해 128×128 중앙에 배치했다.
+- 라벨: 각 문구를 TabCoffee 입력 참조로 개별 생성했고, 처음 4종은 후광 제거 편집도 수행했다. 생성된 글자 형태를 보존했다(별도 폰트 재조판 없음). 외곽선 포함 실체 높이 최대 62px, 사방 8px 투명 여백, 최종 폭 최대 220px. 긴 문구는 왜곡 없이 비례 축소했으므로 시럽 추가 실체 높이 58px, 시나몬 빼기 45px이다. 한글 철자와 공백을 최종 PNG에서 육안 확인했다.
+- 표시: 바탕 125×44, 라벨은 원본 크기의 절반으로 바탕 가운데에 겹친다. 두 상태를 원본·절반 크기로 합성해 글자 대비와 잘림을 확인했다. 자물쇠에 글자는 없다.
+
+### 파일별 프롬프트·최종 크기
+
+| 파일 | 고정 문구 / 내용 | 크기(px) | 실체 bbox(좌,상,우,하; 우·하 제외) |
+|---|---|---|---|
+| OptionNormal.png | 꺼진 크림 바탕, 글자 없음 | 250×88 | (8, 8, 242, 80) |
+| OptionSelected.png | 켜진 세이지 바탕·앰버 밑줄, 글자 없음 | 250×88 | (8, 8, 242, 80) |
+| LockIcon.png | 황동·갈색 닫힌 자물쇠, 글자 없음 | 128×128 | (18, 8, 109, 120) |
+| OptionLessSweet.png | 덜 달게 | 193×78 | (8, 8, 185, 70) |
+| OptionExtraSyrup.png | 시럽 추가 | 220×74 | (8, 8, 212, 66) |
+| OptionExtraShot.png | 샷 추가 | 185×78 | (8, 8, 177, 70) |
+| OptionMild.png | 연하게 | 186×78 | (8, 8, 178, 70) |
+| OptionHeartArt.png | 하트 | 130×78 | (8, 8, 122, 70) |
+| OptionRosettaArt.png | 로제타 | 188×78 | (8, 8, 180, 70) |
+| OptionNoCinnamon.png | 시나몬 빼기 | 220×61 | (8, 8, 212, 53) |
+
+**OptionNormal.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-51637138-ea69-42bb-82c4-96b7cee3d4c3.png`
+
+```text
+Use case: precise-object-edit. Production Unity UI sprite OptionNormal. References: Pos/TabNormal.png is exact cream material and silhouette family; TabSelected.png sage counterpart; MinusButton.png finish. ONE EMPTY rounded rectangular small touchscreen option toggle, cream pale warm enamel, fine warm greige contour, upper-left lighting and subtle shallow bevel. Match reference TabNormal but proportions 250 wide by 88 tall, small equal transparent padding. NO text, icons or decorations. Smooth soft illustrated cafe UI, no pixel steps. Transparent alpha exterior; opaque cream inside. Save generated PNG; intended final 250x88.
+```
+
+**OptionSelected.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-2273aaa9-028d-41ad-96de-7aeabcfa0c01.png`
+
+```text
+Use case: precise-object-edit. Target first supplied generated empty cream option button. Change ONLY material/color to selected sage green enamel matching second reference Pos/TabSelected.png, fine dark sage edge, slim amber bottom underline. Preserve EXACT outline silhouette, proportions, thickness, corner rounding, position and size of first input. Blank no text or icons. Smooth soft painted cafe UI, upper-left light, real transparent alpha exterior and opaque sage face. Intended final 250x88.
+```
+
+**LockIcon.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-f51e9a7f-6798-4ffe-b817-ad2b7c01af60.png`
+
+```text
+Use case: stylized-concept. Single production Unity cafe game UI padlock icon, final square 128x128. References Pos/MinusButton.png soft smooth painted material, TabNormal.png cream warmth, TabSelected.png restrained outlines. Closed small brass padlock, rounded rectangular warm honey brass body, rounded dark bronze metal shackle, simple dark brown keyhole, upper-left highlight, thin warm coffee contour, warm gold-brown metal tones. Clean readable silhouette at small overlay size, centered full object with generous transparent padding. NO text digits logos, no background, no floor shadow, no ribbon, no pixel steps. Real alpha transparent exterior.
+```
+
+**OptionLessSweet.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-051c1a63-594b-49cf-ade2-72f69dbff254.png`
+
+```text
+Use case: text-localization. Production Unity cafe option label OptionLessSweet. Reference 1 TabCoffee.png is EXACT Korean rounded Jua typography feel, dark coffee #380F00 fill and fine cream #FCF0CA outline. Other references are intended backing colors ONLY, DO NOT paint buttons. Create ONLY single line Korean text verbatim "덜 달게". Carefully preserve every syllable and space. Bold friendly rounded Jua style exactly like 커피 reference, even strokes, no perspective. Tight natural letter spacing, fine cream outline readable on BOTH cream and sage. True alpha transparent exterior AND letter counters. No button rectangle, plaque, shadows, decorative shapes, other text or watermark. Centered lettering with clear padding; intended glyph height about56px and final label width <=220px. Only this phrase.
+```
+
+후광 제거 편집 프롬프트:
+
+```text
+Use case: precise-object-edit. Edit supplied Korean text sprite. Preserve EXACT letters spelling, word spacing, font contours and dark coffee fill. REMOVE ALL outer glow, blurry white/gray halo, diffuse shadow and cloudy cream backing around or behind text. Only solid dark coffee lettering with a precise crisp thin CREAM OUTLINE remains, exactly like supplied reference TabCoffee. True alpha transparent exterior and letter counters, no other visible pixels outside sharp cream stroke, no plaque or shadow. Keep full text centered with ample transparent padding. No new text or shape.
+```
+
+**OptionExtraSyrup.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-70baed67-7586-4b2f-ade6-4640cfb6e7ac.png`
+
+```text
+Use case: text-localization. Production Unity cafe option label OptionExtraSyrup. Reference 1 TabCoffee.png is EXACT Korean rounded Jua typography feel, dark coffee #380F00 fill and fine cream #FCF0CA outline. Other references are intended backing colors ONLY, DO NOT paint buttons. Create ONLY single line Korean text verbatim "시럽 추가". Carefully preserve every syllable and space. Bold friendly rounded Jua style exactly like 커피 reference, even strokes, no perspective. Tight natural letter spacing, fine cream outline readable on BOTH cream and sage. True alpha transparent exterior AND letter counters. No button rectangle, plaque, shadows, decorative shapes, other text or watermark. Centered lettering with clear padding; intended glyph height about56px and final label width <=220px. Only this phrase.
+```
+
+후광 제거 편집 프롬프트:
+
+```text
+Use case: precise-object-edit. Edit supplied Korean text sprite. Preserve EXACT letters spelling, word spacing, font contours and dark coffee fill. REMOVE ALL outer glow, blurry white/gray halo, diffuse shadow and cloudy cream backing around or behind text. Only solid dark coffee lettering with a precise crisp thin CREAM OUTLINE remains, exactly like supplied reference TabCoffee. True alpha transparent exterior and letter counters, no other visible pixels outside sharp cream stroke, no plaque or shadow. Keep full text centered with ample transparent padding. No new text or shape.
+```
+
+**OptionExtraShot.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-5f00031a-90e1-4de9-8051-68580ba89903.png`
+
+```text
+Use case: text-localization. Production Unity cafe option label OptionExtraShot. Reference 1 TabCoffee.png is EXACT Korean rounded Jua typography feel, dark coffee #380F00 fill and fine cream #FCF0CA outline. Other references are intended backing colors ONLY, DO NOT paint buttons. Create ONLY single line Korean text verbatim "샷 추가". Carefully preserve every syllable and space. Bold friendly rounded Jua style exactly like 커피 reference, even strokes, no perspective. Tight natural letter spacing, fine cream outline readable on BOTH cream and sage. True alpha transparent exterior AND letter counters. No button rectangle, plaque, shadows, decorative shapes, other text or watermark. Centered lettering with clear padding; intended glyph height about56px and final label width <=220px. Only this phrase.
+```
+
+후광 제거 편집 프롬프트:
+
+```text
+Use case: precise-object-edit. Edit supplied Korean text sprite. Preserve EXACT letters spelling, word spacing, font contours and dark coffee fill. REMOVE ALL outer glow, blurry white/gray halo, diffuse shadow and cloudy cream backing around or behind text. Only solid dark coffee lettering with a precise crisp thin CREAM OUTLINE remains, exactly like supplied reference TabCoffee. True alpha transparent exterior and letter counters, no other visible pixels outside sharp cream stroke, no plaque or shadow. Keep full text centered with ample transparent padding. No new text or shape.
+```
+
+**OptionMild.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-5ecd2ed4-fdd0-484f-b2f6-b595d34f3e27.png`
+
+```text
+Use case: text-localization. Production Unity cafe option label OptionMild. Reference 1 TabCoffee.png is EXACT Korean rounded Jua typography feel, dark coffee #380F00 fill and fine cream #FCF0CA outline. Other references are intended backing colors ONLY, DO NOT paint buttons. Create ONLY single line Korean text verbatim "연하게". Carefully preserve every syllable and space. Bold friendly rounded Jua style exactly like 커피 reference, even strokes, no perspective. Tight natural letter spacing, fine cream outline readable on BOTH cream and sage. True alpha transparent exterior AND letter counters. No button rectangle, plaque, shadows, decorative shapes, other text or watermark. Centered lettering with clear padding; intended glyph height about56px and final label width <=220px. Only this phrase.
+```
+
+후광 제거 편집 프롬프트:
+
+```text
+Use case: precise-object-edit. Edit supplied Korean text sprite. Preserve EXACT letters spelling, word spacing, font contours and dark coffee fill. REMOVE ALL outer glow, blurry white/gray halo, diffuse shadow and cloudy cream backing around or behind text. Only solid dark coffee lettering with a precise crisp thin CREAM OUTLINE remains, exactly like supplied reference TabCoffee. True alpha transparent exterior and letter counters, no other visible pixels outside sharp cream stroke, no plaque or shadow. Keep full text centered with ample transparent padding. No new text or shape.
+```
+
+**OptionHeartArt.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-1b1856b0-2300-4dab-8836-1d2be76921e0.png`
+
+```text
+Use case: text-localization. Production Unity cafe option label OptionHeartArt. Reference 1 TabCoffee.png is EXACT rounded Korean Jua typography, dark coffee #380F00 solid flat fill, fine cream #FCF0CA outline 3px relative to56px letters. Other references are button colors ONLY. Create ONLY single line Korean text verbatim "하트". Preserve every syllable and space. Same friendly Jua font as 커피. Natural compact spacing. True alpha transparent exterior AND letter counters, ONLY letters and precise thin outline, absolutely NO glow NO shadow NO blurry haze. No rectangle plaque button or other shapes, no other text watermark. Centered with clear padding; intended glyph height about56px, final label width <=220px.
+```
+
+**OptionRosettaArt.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-61dfc81c-a866-40a9-b0c1-06f7578fa0df.png`
+
+```text
+Use case: text-localization. Production Unity cafe option label OptionRosettaArt. Reference 1 TabCoffee.png is EXACT rounded Korean Jua typography, dark coffee #380F00 solid flat fill, fine cream #FCF0CA outline 3px relative to56px letters. Other references are button colors ONLY. Create ONLY single line Korean text verbatim "로제타". Preserve every syllable and space. Same friendly Jua font as 커피. Natural compact spacing. True alpha transparent exterior AND letter counters, ONLY letters and precise thin outline, absolutely NO glow NO shadow NO blurry haze. No rectangle plaque button or other shapes, no other text watermark. Centered with clear padding; intended glyph height about56px, final label width <=220px.
+```
+
+**OptionNoCinnamon.png**
+
+- 생성 원본: `C:\Users\k9425\.codex\generated_images\01a27d18-8fc5-7453-8f22-c38b5a77ac97\exec-ba16cb24-2506-4775-b73f-0473e713e12b.png`
+
+```text
+Use case: text-localization. Production Unity cafe option label OptionNoCinnamon. Reference 1 TabCoffee.png is EXACT rounded Korean Jua typography, dark coffee #380F00 solid flat fill, fine cream #FCF0CA outline 3px relative to56px letters. Other references are button colors ONLY. Create ONLY single line Korean text verbatim "시나몬 빼기". Preserve every syllable and space. Same friendly Jua font as 커피. Natural compact spacing. True alpha transparent exterior AND letter counters, ONLY letters and precise thin outline, absolutely NO glow NO shadow NO blurry haze. No rectangle plaque button or other shapes, no other text watermark. Centered with clear padding; intended glyph height about56px, final label width <=220px.
+```
+
+- 육안 검수 자료: 저장소 밖 임시 폴더 `C:/Users/k9425/AppData/Local/Temp/CafeTimeArt20261216/`의 `PosContact.png`, `DrinkContact.png`. 검수 합성에 사용한 파일 이름과 배경은 납품 PNG에 포함되지 않는다.
+- Unity 임포트: Unity 6000.6.4f1로 돌아가 PNG를 임포트하여 `.meta` 자동 생성 → Sprite (2D and UI) / Single / Bilinear / Generate Mip Maps 끔 / Alpha Is Transparency 켬. 실제 절반 크기 표시와 컵 바닥 정렬은 Unity에서 확인한다.
+- 변경 범위: 이 절과 요청된 신규 PNG만 추가했다. 코드·씬·프리팹·`.asset`·`.meta`는 직접 생성·수정하지 않았다. 새 ADR 또는 기존 ADR 변경 없음.

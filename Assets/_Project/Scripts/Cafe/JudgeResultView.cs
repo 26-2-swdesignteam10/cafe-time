@@ -46,6 +46,8 @@ namespace CafeTime.Cafe
             drinkImage.sprite = sprite;
             stampImage.sprite = stamps[(int)cup.Grade];
             menuText.text = cup.Menu != null ? OrderText.ItemLabel(cup.Menu, cup.Temperature) : "알 수 없는 음료";
+            string options = DrinkOptions.Describe(cup.Options); // 맞춘 주문 옵션 (ADR-0078)
+            if (options.Length > 0) menuText.text += $"\n<size=75%>{options}</size>";
 
             gameObject.SetActive(true);
             transform.SetAsLastSibling();

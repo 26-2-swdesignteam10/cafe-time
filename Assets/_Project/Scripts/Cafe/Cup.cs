@@ -24,6 +24,8 @@ namespace CafeTime.Cafe
         public float SyrupArtScore { get; private set; }
         LatteArt latteArt;
         public override LatteArt LatteArt => latteArt;
+        DrinkOption options; // 판정 때 맞춘 옵션 (라떼아트 제외, ADR-0078)
+        public override DrinkOption Options => IsFinished ? options | DrinkOptions.FromLatteArt(latteArt) : DrinkOption.None;
         public bool HasMilk => Contents.Get("milk") > 0 || Contents.Get(RecipeKeys.SteamedMilk) > 0;
         public bool AddedAfterMilk(string key) => addedAfterMilk.Contains(key);
 
@@ -100,8 +102,10 @@ namespace CafeTime.Cafe
             latteArt = LatteArt.None;
         }
 
-        public void Finish(MenuDefinition judgedMenu, Temperature judgedTemperature, DrinkGrade judgedGrade)
+        public void Finish(MenuDefinition judgedMenu, Temperature judgedTemperature, DrinkGrade judgedGrade,
+                           DrinkOption judgedOptions = DrinkOption.None)
         {
+            options = judgedOptions & ~DrinkOptions.Art;
             menu = judgedMenu;
             temperature = judgedTemperature;
             grade = judgedGrade;

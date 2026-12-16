@@ -22,6 +22,11 @@ namespace CafeTime.Cafe
         [SerializeField] MenuButtonView menuTemplate;
         [SerializeField] TemperatureSelector temperature;
 
+        [Header("주문 옵션 (ADR-0078): DrinkOptions.All 순서. 고른 줄의 메뉴에 붙일 수 있는 옵션만 보인다")]
+        [SerializeField] Button[] optionButtons;
+        [SerializeField] Sprite optionNormal;
+        [SerializeField] Sprite optionSelected;
+
         [Header("주문 목록")]
         [SerializeField] Transform rowContainer;
         [SerializeField] OrderRowView rowTemplate;
@@ -46,6 +51,7 @@ namespace CafeTime.Cafe
         CustomerParty party;
         int selected = -1;
         int openedFrame = -1;
+        int day = 1;
 
         protected override void Awake()
         {
@@ -70,6 +76,12 @@ namespace CafeTime.Cafe
             deleteButton.onClick.AddListener(DeleteSelected);
             cancelButton.onClick.AddListener(() => { lines.Clear(); selected = -1; Refresh(); }); // 입력한 음료·베이커리 목록을 비운다
             payButton.onClick.AddListener(Pay);
+            optionButtons ??= new Button[0]; // 옵션 버튼이 없는 예전 씬에서도 포스기가 열리도록
+            for (int i = 0; i < optionButtons.Length && i < DrinkOptions.All.Length; i++)
+            {
+                var option = DrinkOptions.All[i];
+                optionButtons[i].onClick.AddListener(() => ToggleOption(option));
+            }
         }
 
         public void Open(CustomerParty customerParty)
@@ -78,7 +90,9 @@ namespace CafeTime.Cafe
             openedFrame = Time.frameCount;
             lines.Clear();
             selected = -1;
-            Open();
+            Open(); // 처음 열 때 Awake 에서 메뉴 카드를 만든다
+            day = SaveSystem.Current != null ? SaveSystem.Current.day : 1;
+            foreach (var view in menuButtons) view.SetLocked(!view.Menu.IsUnlocked(day)); // 해금 전 메뉴는 잠금 (ADR-0078)
             ShowCategory(MenuCategory.Coffee);
             Refresh();
             if (chat != null) chat.Show(party.Sentences); // 주문 대사를 보면서 입력하도록 함께 표시
@@ -110,7 +124,10 @@ namespace CafeTime.Cafe
 
         void ShowCategory(MenuCategory category)
         {
-            foreach (var view in menuButtons) view.gameObject.SetActive(view.Menu.Category == category);
+            // 해금 전 테마 신메뉴는 카드 자체를 숨긴다 (ADR-0078)
+            foreach (var view in menuButtons) view.gameObject.SetActive(view.Menu.Category == category && view.Menu.IsListed(day));
+            var scroll = menuContainer.GetComponentInParent<ScrollRect>();
+            if (scroll != null) scroll.verticalNormalizedPosition = 1f; // 탭을 바꾸면 맨 위부터
             // HOT/ICE 를 고를 수 있는 메뉴가 있는 분류(커피)에서만 온도 선택 버튼을 보인다 (2026-11-17 사용자 요청)
             temperature.gameObject.SetActive(menuButtons.Any(v => v.Menu.Category == category && !v.Menu.IsDessert &&
                                                                   v.Menu.OnlyTemperature == Temperature.None));
@@ -126,7 +143,7 @@ namespace CafeTime.Cafe
         void Add(MenuDefinition menu)
         {
             var temp = temperature.For(menu);
-            int index = lines.FindIndex(l => l.Matches(menu, temp));
+            int index = lines.FindIndex(l => l.Matches(menu, temp, DrinkOption.None));
             if (index >= 0) lines[index].Quantity++;
             else
             {
@@ -134,6 +151,22 @@ namespace CafeTime.Cafe
                 index = lines.Count - 1;
             }
             selected = index;
+            Refresh();
+        }
+
+        // 고른 줄의 옵션을 켜고 끈다. 같은 메뉴·옵션 줄이 생기면 하나로 합친다 (ADR-0078)
+        void ToggleOption(DrinkOption option)
+        {
+            if (selected < 0) return;
+            var line = lines[selected];
+            line.Options = DrinkOptions.Toggle(line.Options, option);
+            int same = lines.FindIndex(l => l != line && l.Matches(line.Menu, line.Temperature, line.Options));
+            if (same >= 0)
+            {
+                lines[same].Quantity += line.Quantity;
+                lines.RemoveAt(selected);
+                selected = same > selected ? same - 1 : same;
+            }
             Refresh();
         }
 
@@ -180,12 +213,27 @@ namespace CafeTime.Cafe
             payButton.interactable = lines.Count > 0; // 주문 목록이 비어 있으면 결제 비활성화
             bool hasSelection = selected >= 0;
             minusButton.interactable = plusButton.interactable = deleteButton.interactable = hasSelection;
+            RefreshOptions();
+        }
+
+        // 고른 줄의 메뉴에 붙일 수 있는 옵션 버튼만 보이고, 켜진 옵션은 강조
+        void RefreshOptions()
+        {
+            var line = selected >= 0 ? lines[selected] : null;
+            var applicable = line == null || line.Menu.IsDessert ? DrinkOption.None
+                : DrinkOptions.Applicable(GameBalance.Instance.FindRecipe(line.Menu.Id, line.Temperature), GameBalance.Instance);
+            for (int i = 0; i < optionButtons.Length && i < DrinkOptions.All.Length; i++)
+            {
+                var option = DrinkOptions.All[i];
+                optionButtons[i].gameObject.SetActive((applicable & option) != 0);
+                optionButtons[i].image.sprite = line != null && (line.Options & option) != 0 ? optionSelected : optionNormal;
+            }
         }
 
         void Pay()
         {
             if (lines.Count == 0 || party == null) return;
-            var order = CustomerManager.Instance.TakeOrder(party, lines.Select(l => new OrderLine(l.Menu, l.Temperature, l.Quantity)).ToList());
+            var order = CustomerManager.Instance.TakeOrder(party, lines.Select(l => l.Copy()).ToList());
             party = null;
             Close();
             if (order != null)

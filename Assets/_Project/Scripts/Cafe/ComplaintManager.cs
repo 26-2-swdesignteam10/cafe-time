@@ -145,7 +145,7 @@ namespace CafeTime.Cafe
         void StartRemake(CustomerParty party)
         {
             var lines = party.Wanted.Where(l => !l.Menu.IsDessert)
-                .Select(l => new OrderLine(l.Menu, l.Temperature, l.Quantity)).ToList();
+                .Select(l => l.Copy()).ToList();
             party.Remaking = true;
             party.Order = OrderBoard.Instance.Register(lines, 0, party);
             customers.WaitForRemake(party, ev.remakePatience);

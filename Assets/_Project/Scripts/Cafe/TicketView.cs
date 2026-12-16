@@ -28,7 +28,7 @@ namespace CafeTime.Cafe
             {
                 var line = order.Lines[i];
                 if (i > 0) sb.Append('\n');
-                string label = OrderText.ItemLabel(line.Menu, line.Temperature);
+                string label = OrderText.LineLabel(line);
                 sb.Append(line == making ? $"<color={OrderText.MakingColor}><b>{label}</b></color>" : label);
                 sb.Append($"\n<size=18><pos=55%>{line.Quantity}개<pos=72%>{line.Price:N0}원</size>");
             }

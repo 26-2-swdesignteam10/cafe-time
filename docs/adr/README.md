@@ -89,3 +89,4 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0075](0075-reputation-effects-equipment-profit.md) | 평판의 손님 수·팁 효과, 장비 가치를 포함한 최종 수익, DAY 1 오픈 준비 생략 | 승인 |
 | [0076](0076-screen-fit-graphics-settings.md) | 화면 비율 맞춤, 백그라운드 실행, 그래픽 설정 탭 | 승인 |
 | [0077](0077-table-serving-and-staff-roles.md) | 진동벨을 없애고 쟁반째 테이블로 서빙하며, 알바생 업무를 청소·서빙·음료로 바꾼다 | 승인 |
+| [0078](0078-menu-unlock-and-drink-options.md) | 메뉴 DAY별 해금과 음료 주문 옵션 | 승인 |

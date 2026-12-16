@@ -81,7 +81,8 @@ namespace CafeTime.Cafe
             for (int i = 0; i < tabs.Length; i++) tabs[i].image.sprite = i == category ? tabOn : tabOff;
 
             var balance = GameBalance.Instance;
-            menus = balance.Menus.Where(m => m.Category == Categories[category]).ToList();
+            int day = SaveSystem.Current != null ? SaveSystem.Current.day : 1;
+            menus = balance.Menus.Where(m => m.Category == Categories[category] && m.IsListed(day)).ToList(); // 해금 전 테마 신메뉴는 목록에서 뺀다
             while (menuButtons.Count < menus.Count)
             {
                 var button = Instantiate(menuTemplate, menuContainer);
@@ -92,8 +93,17 @@ namespace CafeTime.Cafe
             for (int i = 0; i < menuButtons.Count; i++)
             {
                 menuButtons[i].gameObject.SetActive(i < menus.Count);
-                if (i < menus.Count) menuButtons[i].GetComponentInChildren<TMP_Text>().text = menus[i].DisplayName;
+                if (i >= menus.Count) continue;
+                // 해금 전 메뉴는 어둡게 + 자물쇠 + "DAY n 해금", 누를 수 없음 (ADR-0078)
+                bool locked = !menus[i].IsUnlocked(day);
+                menuButtons[i].interactable = !locked;
+                menuButtons[i].GetComponentInChildren<TMP_Text>().text = locked
+                    ? $"{menus[i].DisplayName} <size=75%>DAY {menus[i].UnlockDay} 해금</size>" : menus[i].DisplayName;
+                var lockMark = menuButtons[i].transform.Find("Lock");
+                if (lockMark != null) lockMark.gameObject.SetActive(locked);
             }
+            if (selected >= menus.Count || (selected < menus.Count && !menus[selected].IsUnlocked(day)))
+                selected = Mathf.Max(0, menus.FindIndex(m => m.IsUnlocked(day)));
             ShowMenu(Mathf.Clamp(selected, 0, Mathf.Max(0, menus.Count - 1)));
         }
 
@@ -152,6 +162,7 @@ namespace CafeTime.Cafe
                 var shown = part;
                 // 토핑 재료는 우유 전에 넣는 양과 위에 뿌리는 양(숟가락 1번)을 나눠 보여 준다
                 if (part.Key == recipe.Topping) shown = part.WithAmount(part.Amount - balance.SyrupPerClick);
+                if (shown.Amount <= 0.01f) continue; // 토핑만 있는 재료(회의실 시나몬 모카)는 토핑 줄로만
                 var (icon, label, amount) = Describe(shown);
                 rows.Add((part.Step, icon, label, amount));
             }

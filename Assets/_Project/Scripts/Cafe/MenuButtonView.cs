@@ -13,6 +13,8 @@ namespace CafeTime.Cafe
         [SerializeField] TMP_Text nameText;
         [SerializeField] TMP_Text detailText;
         [SerializeField] Image icon; // 없으면 비워 둠
+        [Tooltip("잠긴 메뉴 표시 (어두운 덮개 + 자물쇠). 포스기만, 없으면 비워 둠 (ADR-0078)")]
+        [SerializeField] GameObject lockMark;
 
         public MenuDefinition Menu { get; private set; }
 
@@ -37,5 +39,13 @@ namespace CafeTime.Cafe
         public void SetInteractable(bool value) => button.interactable = value;
 
         public void SetDetail(string text) => detailText.text = text;
+
+        // 아직 해금되지 않은 메뉴: 어둡게 + 자물쇠 + "DAY n 해금", 누를 수 없음 (ADR-0078)
+        public void SetLocked(bool locked)
+        {
+            button.interactable = !locked;
+            if (lockMark != null) lockMark.SetActive(locked);
+            detailText.text = locked ? $"DAY {Menu.UnlockDay} 해금" : $"{Menu.Price:N0}원";
+        }
     }
 }
