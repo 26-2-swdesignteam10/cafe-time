@@ -4,7 +4,7 @@ namespace CafeTime.Core
     [System.Serializable]
     public class ChoiceRecord
     {
-        public string id;     // 선택 지점 (예: "day4_group_order")
+        public string id;     // 선택 지점 (예: "group_order")
         public string result; // 고른 결과 (예: "accept", "decline")
     }
 }

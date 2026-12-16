@@ -2,12 +2,12 @@ using UnityEngine;
 
 namespace CafeTime.Core
 {
-    // 점심시간 러시 이벤트 1건의 설정 (SFR-009 DAY 11, ADR-0050). GameBalance 의 점심 러시 목록 한 줄이다.
+    // 점심시간 러시 이벤트 1건의 설정 (SFR-009, ADR-0050). GameBalance 의 점심 러시 목록 한 줄이다.
     // 시각은 게임 시간(시, 소수 가능: 11.5 = 11:30), 입장 간격은 실제 초
     [System.Serializable]
     public class LunchRushEvent
     {
-        [Tooltip("이벤트가 일어나는 DAY")]
+        [Tooltip("이 DAY 부터 쓰는 설정 (ADR-0080)")]
         public int day;
         [Tooltip("러시가 시작되는 게임 시각 (시)")]
         public float startHour;

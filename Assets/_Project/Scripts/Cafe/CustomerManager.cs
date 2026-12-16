@@ -53,6 +53,9 @@ namespace CafeTime.Cafe
         ComplaintEvent complaint;   // 오늘의 진상 손님. 없거나 이미 들어왔으면 null (ADR-0058)
         float complaintMinutes;     // 진상 손님이 들어오는 게임 시각 (분)
         ComplaintManager complaints;
+        RegularCustomer bossRegular; // 오늘 보스로 올 단골. 없거나 이미 들어왔으면 null (ADR-0080)
+        float bossMinutes;           // 보스가 들어오는 게임 시각 (분)
+        RegularBossManager regularBoss;
 
         static DayResult Result => DayResult.Today;
         static SaveData Save => SaveSystem.Current;
@@ -76,6 +79,7 @@ namespace CafeTime.Cafe
             visitorRate = Mathf.Max(0.1f, Save.visitorRate);
             reputationRate = balance.ReputationVisitorRate(Save.reputation);
             tipPerPerson = balance.TipPerPersonAt(Save.reputation);
+            SetUpRegularBoss();
             ScheduleRegulars();
             SetUpLunchRush();
             SetUpComplaint();
@@ -84,7 +88,7 @@ namespace CafeTime.Cafe
         // 오늘 진상 손님이 오면 들어올 시각을 정하고 대응을 맡을 ComplaintManager 를 붙인다 (SFR-009 DAY 8, ADR-0058)
         void SetUpComplaint()
         {
-            complaint = balance.ComplaintFor(Save.day);
+            if (DailyEvents.Today == DailyEvent.Complaint) complaint = balance.ComplaintFor(Save.day);
             if (complaint == null || looks.Length == 0)
             {
                 complaint = null;
@@ -127,7 +131,7 @@ namespace CafeTime.Cafe
         // 오늘 점심시간 러시가 있으면 메뉴를 확인해 둔다 (SFR-009 DAY 11, ADR-0050)
         void SetUpLunchRush()
         {
-            rush = balance.LunchRushFor(Save.day);
+            if (DailyEvents.Today == DailyEvent.LunchRush) rush = balance.LunchRushFor(Save.day);
             if (rush == null) return;
             rushMenu = balance.FindMenu(rush.menuId);
             if (rushMenu == null || rushMenu.IsDessert)
@@ -163,6 +167,34 @@ namespace CafeTime.Cafe
 
         Temperature RushTemperature => rushMenu.OnlyTemperature != Temperature.None ? rushMenu.OnlyTemperature : rush.temperature;
 
+        // 까다로운 단골 이벤트: 단골 한 명이 평소 방문 대신 보스로 온다 (SFR-009, ADR-0080)
+        void SetUpRegularBoss()
+        {
+            if (DailyEvents.Today != DailyEvent.RegularBoss || looks.Length == 0) return;
+            var candidates = balance.Regulars.Where(r => balance.FindMenu(r.menuId) is { IsDessert: false }).ToList();
+            if (candidates.Count == 0) return;
+            bossRegular = candidates[Random.Range(0, candidates.Count)];
+            var hours = balance.RegularBoss.visitHours;
+            bossMinutes = Random.Range(hours.x, hours.y) * 60f;
+            regularBoss = gameObject.AddComponent<RegularBossManager>();
+            regularBoss.Init(balance.RegularBoss, bossRegular, LookOf(bossRegular).portrait, this);
+        }
+
+        CustomerLook LookOf(RegularCustomer regular) => looks[Mathf.Clamp(regular.lookIndex, 0, looks.Length - 1)];
+
+        // 들어오면 true
+        bool TrySpawnBoss()
+        {
+            if (!TrySpawnRegular(bossRegular, out var party)) return false;
+            party.IsBoss = true;
+            party.Wanted = regularBoss.FirstWants(party.Wanted[0].Menu, party.Wanted[0].Temperature);
+            party.BossGauge = WorldGauge.Create(party.transform, gaugeFrame, gaugeFill, warnColors: false);
+            party.BossGauge.transform.position = party.Table.GaugePoint.position + Vector3.up * 0.3f; // 인내심 게이지 위
+            party.BossGauge.Show(false);
+            regularBoss.Announce();
+            return true;
+        }
+
         // 오늘 방문할 단골과 시각을 정한다 (SFR-009 DAY 9, ADR-0049)
         void ScheduleRegulars()
         {
@@ -170,7 +202,7 @@ namespace CafeTime.Cafe
             var hours = balance.RegularVisitHours;
             foreach (var regular in balance.Regulars)
             {
-                if (regular == null || Save.day < regular.firstDay || looks.Length == 0) continue;
+                if (regular == null || regular == bossRegular || Save.day < regular.firstDay || looks.Length == 0) continue;
                 var menu = balance.FindMenu(regular.menuId);
                 if (menu == null || menu.IsDessert)
                 {
@@ -189,11 +221,12 @@ namespace CafeTime.Cafe
             {
                 // 방문 시각이 된 단골. 만석·줄이 가득 차면 자리가 날 때까지 기다렸다 들어온다 (ADR-0049)
                 for (int i = dueRegulars.Count - 1; i >= 0; i--)
-                    if (GameClock.Instance.Minutes >= dueRegulars[i].minutes && TrySpawnRegular(dueRegulars[i].regular))
+                    if (GameClock.Instance.Minutes >= dueRegulars[i].minutes && TrySpawnRegular(dueRegulars[i].regular, out _))
                         dueRegulars.RemoveAt(i);
                 UpdateLunchRush();
                 // 진상 손님도 단골처럼 자리가 날 때까지 기다렸다 들어온다 (ADR-0058)
                 if (complaint != null && GameClock.Instance.Minutes >= complaintMinutes && TrySpawnComplainer()) complaint = null;
+                if (bossRegular != null && GameClock.Instance.Minutes >= bossMinutes && TrySpawnBoss()) bossRegular = null;
                 nextArrival -= dt;
                 if (nextArrival <= 0)
                 {
@@ -266,13 +299,13 @@ namespace CafeTime.Cafe
         }
 
         // 단골은 혼자 와서 늘 마시는 메뉴 한 잔을 주문한다. 들어오면 true (ADR-0049)
-        bool TrySpawnRegular(RegularCustomer regular)
+        bool TrySpawnRegular(RegularCustomer regular, out CustomerParty party)
         {
+            party = null;
             if (!CanSpawn(out var free)) return false;
             var menu = balance.FindMenu(regular.menuId);
             var temperature = menu.OnlyTemperature != Temperature.None ? menu.OnlyTemperature : regular.temperature;
-            var look = looks[Mathf.Clamp(regular.lookIndex, 0, looks.Length - 1)];
-            var party = Spawn(free, new List<OrderLine> { new OrderLine(menu, temperature, 1) }, new List<CustomerLook> { look });
+            party = Spawn(free, new List<OrderLine> { new OrderLine(menu, temperature, 1) }, new List<CustomerLook> { LookOf(regular) });
             party.Regular = regular;
             party.RegularVisits = Save.GetRegularVisits(regular.id);
             party.RegularRemembered = party.RegularVisits >= balance.RegularVisitsToRemember;
@@ -457,7 +490,7 @@ namespace CafeTime.Cafe
             Result.ordersCompleted++;
             Result.satisfactionSum += satisfaction;
             Result.drinksSold += items.Count(i => !(i is DessertItem));
-            party.Served = items.ToList();
+            party.Served = (party.Served ?? new List<HeldItem>()).Concat(items).ToList(); // 보스는 둘째 잔까지 함께 반납 (ADR-0080)
             party.EatenBakery = party.CollectedBakery.ToList(); // 테이블에 놓고 먹는다 (ADR-0053)
             party.CollectedBakery.Clear(); // 베이커리는 셀프서비스 포장으로 제공, 설거지 접시를 만들지 않음
 
@@ -465,7 +498,8 @@ namespace CafeTime.Cafe
             int tip = 0;
             if (party.Regular != null)
             {
-                if (satisfaction >= balance.RegularTipMinSatisfaction) tip = balance.RegularTip;
+                // 보스 팁은 이겼을 때 RegularBossManager 가 준다 (ADR-0080)
+                if (!party.IsBoss && satisfaction >= balance.RegularTipMinSatisfaction) tip = balance.RegularTip;
             }
             else if (Random.value < balance.MaxTipChance * satisfaction / 100f) tip = tipPerPerson * party.Members.Count;
             Save.money += tip;
@@ -476,6 +510,7 @@ namespace CafeTime.Cafe
             party.StayLeft = balance.StayDuration * (party.LunchRush ? rush.stayMultiplier : 1f); // 러시 손님은 금방 회사로 돌아감 (ADR-0050)
             party.StayTotal = party.StayLeft; // 먹는 진행률 기준 (ADR-0053)
             party.Current = CustomerParty.State.Drinking;
+            if (party.IsBoss) regularBoss.Served(party, items); // 첫 잔이면 둘째 잔을 주문하고 다시 기다린다
         }
 
         // 진상 손님에게 다시 만든 음료 (ADR-0058). 주문 완료·만족도·팁은 처음 서빙 때 이미 셌으므로 다시 세지 않는다.
@@ -536,6 +571,11 @@ namespace CafeTime.Cafe
         {
             if (lost) Result.customersLost++;
             if (party.Remaking) complaints.RemakeExpired(party); // 다시 만든 음료를 못 받고 떠남 (ADR-0058)
+            if (party.IsBoss)
+            {
+                regularBoss.Left();
+                party.BossGauge.Show(false);
+            }
             party.CollectedBakery.Clear();
             if (party.QueueIndex >= 0) LeaveQueue(party);
             if (party.Table.Party == party) party.Table.Party = null;
@@ -653,6 +693,7 @@ namespace CafeTime.Cafe
                         party.MaxPatience = party.Patience = Difficulty.servePatience;
                         party.Gauge.transform.position = party.Table.GaugePoint.position;
                         party.Gauge.Show(true);
+                        if (party.IsBoss) party.BossGauge.Show(true);
                     }
                     break;
 

@@ -694,7 +694,7 @@ MonoBehaviour:
   regularTipMinSatisfaction: 70
   regularVisitHours: {x: 9.5, y: 16.5}
   groupOrders:
-  - day: 4
+  - day: 6
     requestHour: 11
     deadlineHour: 16
     bonusRate: 0.3
@@ -708,10 +708,8 @@ MonoBehaviour:
     - menuId: vanilla_latte
       temperature: 2
       quantity: 1
-    choiceId: day4_group_order
-    reserveDay: 0
-    reserveHour: 0
-  - day: 15
+    choiceId: group_order
+  - day: 11
     requestHour: 10
     deadlineHour: 15
     bonusRate: 0.4
@@ -725,16 +723,14 @@ MonoBehaviour:
     - menuId: vanilla_latte
       temperature: 2
       quantity: 3
-    choiceId: day14_group_reserve
-    reserveDay: 14
-    reserveHour: 14
+    choiceId: group_order
   influencerEvents:
-  - day: 6
+  - day: 3
     requestHour: 13
     deadlineHour: 15
     menuId: vanilla_latte
     temperature: 2
-    choiceId: day6_influencer
+    choiceId: influencer
     greatReputation: 0.3
     greatVisitorRate: 1.15
     goodReputation: 0.1
@@ -742,6 +738,15 @@ MonoBehaviour:
     badReputation: -0.3
     badVisitorRate: 0.9
   lunchRushes:
+  - day: 6
+    startHour: 11.5
+    endHour: 13.5
+    arrivalInterval: {x: 9, y: 14}
+    partySizeWeights: 05000000040000000100000000000000i
+    menuId: americano
+    temperature: 2
+    menuChance: 1
+    stayMultiplier: 0.5
   - day: 11
     startHour: 11.5
     endHour: 13.5
@@ -752,10 +757,10 @@ MonoBehaviour:
     menuChance: 1
     stayMultiplier: 0.5
   complaintEvents:
-  - day: 8
+  - day: 3
     visitHours: {x: 11, y: 15}
     lookIndex: 1
-    choiceId: day8_complaint
+    choiceId: complaint
     complainAfter: 0.3
     slowServeRatio: 0.5
     remakePatience: 120
@@ -764,6 +769,18 @@ MonoBehaviour:
     apologizeReputation: -0.05
     refuseJustifiedReputation: -0.3
     refuseUnjustReputation: -0.1
+  regularBoss:
+    visitHours: {x: 11, y: 15}
+    maxOptions: 3
+    hp: 100
+    perfectDamage: 70
+    goodDamage: 50
+    badDamage: 20
+    slowestRate: 0.5
+    optionMissDamage: 15
+    winTip: 15000
+    winReputation: 0.1
+    loseReputation: -0.1
   drinkOptionStartDay: 6
   drinkOptionTwoDay: 11
   drinkOptionChance: 0.4

@@ -73,7 +73,7 @@ namespace CafeTime.Core
 
         static SaveData CreateNewData(string nickname)
         {
-            var data = new SaveData { nickname = nickname };
+            var data = new SaveData { nickname = nickname, eventSeed = Random.Range(1, int.MaxValue) };
             var balance = GameBalance.Instance;
             if (balance != null)
             {

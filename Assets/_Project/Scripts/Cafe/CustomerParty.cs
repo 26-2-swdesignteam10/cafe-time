@@ -34,6 +34,9 @@ namespace CafeTime.Cafe
         public int RegularVisits { get; set; }
         public bool RegularRemembered { get; set; } // true 면 메뉴를 말하지 않고 '늘 마시던 걸로' 주문
 
+        public bool IsBoss { get; set; }          // 까다로운 단골: 중간보스 (ADR-0080)
+        public WorldGauge BossGauge { get; set; } // 보스 HP. 보스가 아니면 null
+
         public bool LunchRush { get; set; } // 점심시간 러시에 들어온 손님 (ADR-0050). 음료를 받고 금방 떠난다
 
         // 진상 손님 (SFR-009 DAY 8, ADR-0058). null 이면 일반 손님
@@ -64,7 +67,14 @@ namespace CafeTime.Cafe
         {
             string name = Regular.displayName;
             if (RegularRemembered)
-                return new List<string> { $"{name}{Copula(name)}! 사장님, 또 왔어요.", "늘 마시던 걸로 주세요." };
+            {
+                string options = DrinkOptions.Describe(Wanted[0].Options); // 보스만 옵션이 붙는다 (ADR-0080)
+                return new List<string>
+                {
+                    $"{name}{Copula(name)}! 사장님, 또 왔어요.",
+                    options.Length == 0 ? "늘 마시던 걸로 주세요." : $"늘 마시던 걸로, ({options}) 주세요.",
+                };
+            }
             string greeting = RegularVisits == 0
                 ? $"안녕하세요, 근처에 사는 {name}{Copula(name)}."
                 : $"{name}{Copula(name)}! 오늘도 들렀어요.";
