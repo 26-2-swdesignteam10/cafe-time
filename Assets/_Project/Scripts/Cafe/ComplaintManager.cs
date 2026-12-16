@@ -6,10 +6,10 @@ using UnityEngine;
 namespace CafeTime.Cafe
 {
     // 영업 중 진상 손님 이벤트 (SFR-009 DAY 8, ADR-0058)
-    //  1. 진상 손님은 혼자 와서 평소처럼 주문하고 진동벨로 음료를 받는다 (입장·동선은 CustomerManager)
+    //  1. 진상 손님은 혼자 와서 평소처럼 주문하고 테이블에서 음료를 받는다 (ADR-0077) (입장·동선은 CustomerManager)
     //  2. 조금 마신 뒤 대화창으로 불만을 말한다. 불만은 대접한 결과로 정한다: 맛(등급·메뉴) → 대기 시간 → 그 밖에는 옵션 트집
     //  3. 플레이어가 대응을 고른다
-    //     - 다시 만들기: 주문한 메뉴가 0원 주문으로 다시 들어온다. 진동벨로 다시 대접하면 결과에 따라 평판이 오르거나 내린다
+    //     - 다시 만들기: 주문한 메뉴가 0원 주문으로 다시 들어온다. 테이블로 다시 가져다주면 결과에 따라 평판이 오르거나 내린다
     //     - 사과하기: 결제 금액을 돌려주고 평판이 조금 내린다. 손님은 마저 마시고 간다
     //     - 거절하기: 손님이 바로 떠난다. 손님 말이 맞았으면 평판이 크게, 억지였으면 조금 내린다
     //  평판 변동은 그날 정산에 더하고(SFR-072), 고른 대응은 SaveData.choices 에 남긴다(SFR-071)
@@ -153,7 +153,7 @@ namespace CafeTime.Cafe
 
         // ───────── 다시 만든 음료 ─────────
 
-        // 진동벨로 다시 받음 (CustomerManager.Serve). 주문한 메뉴를 완벽·좋음 등급으로 받으면 성공
+        // 테이블에서 다시 받음 (CustomerManager.Serve). 주문한 메뉴를 완벽·좋음 등급으로 받으면 성공
         public void FinishRemake(CustomerParty party, IReadOnlyList<HeldItem> items)
         {
             party.Remaking = false;

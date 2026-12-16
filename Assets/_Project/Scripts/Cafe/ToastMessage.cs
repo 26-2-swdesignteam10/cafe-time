@@ -27,12 +27,13 @@ namespace CafeTime.Cafe
         ReturnScoop,            // 스쿱을 먼저 반납해 주세요. (SFR-040)
         Extracting,             // 추출 중에는 뺄 수 없습니다. (SFR-033, 034)
         EmptyCupOnly,           // 빈 컵만 되돌릴 수 있습니다. (SFR-028)
-        OrderSkipped,           // 먼저 들어온 주문부터 서빙해 주세요. (ADR-0022)
         WaterFirst,             // 물을 먼저 받아 주세요. (티백, ADR-0028)
         CloseLid,               // 뚜껑을 덮어 주세요. (믹서기, ADR-0036)
         OpenLid,                // 뚜껑을 열어 주세요. (믹서기, ADR-0036)
         PitcherFull,            // 피처가 가득 찼습니다. (스팀, ADR-0046)
         PitcherEmpty,           // 피처에 우유를 먼저 부어 주세요. (스팀, ADR-0046)
         GroupOrderExpired,      // 단체 주문 시간이 지나 취소되었습니다. (SFR-009, ADR-0042)
+        WrongTable,             // 이 테이블 주문이 아니에요. (ADR-0077)
+        NeedTray,               // 픽업대에서 쟁반을 들고 와 주세요. (ADR-0077)
     }
 }

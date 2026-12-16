@@ -61,9 +61,9 @@ namespace CafeTime.Score
             rowAlpha = new float[rows.Length];
             for (int i = 0; i < rowAlpha.Length; i++) rowAlpha[i] = 1f;
 
-            int[] counts = { result.customersLost, result.itemsDiscarded, result.traysLeft, result.cleaningMissed, result.ordersSkipped, result.overtimeMinutes };
-            int[] points = { score.LostPenalty, score.DiscardPenalty, score.TrayLeftPenalty, score.CleaningPenalty, score.SkippedPenalty, score.OvertimePenalty };
-            string[] units = { "회", "회", "회", "회", "회", "분" }; // 마감 초과는 넘긴 게임 시간 (ADR-0055)
+            int[] counts = { result.customersLost, result.itemsDiscarded, result.traysLeft, result.cleaningMissed, result.overtimeMinutes };
+            int[] points = { score.LostPenalty, score.DiscardPenalty, score.TrayLeftPenalty, score.CleaningPenalty, score.OvertimePenalty };
+            string[] units = { "회", "회", "회", "회", "분" }; // 마감 초과는 넘긴 게임 시간 (ADR-0055)
             for (int i = 0; i < counts.Length && i < penaltyCounts.Length; i++)
             {
                 penaltyCounts[i].text = $"{counts[i]}{units[i]}";

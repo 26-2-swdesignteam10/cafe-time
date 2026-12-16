@@ -183,3 +183,23 @@ Use case: stylized-concept. ONE premium cafe game primary UI action button, wide
 - 대상: `BellButton.png`. 스타일 참조: 원본과 `docs/ART_STYLE.md` 2·3장.
 - 방법: 생성형 재작화 없이 Python + Pillow/numpy로 초록·올리브 계열 픽셀만 명도 순서대로 `#8A3F08 → #B5560E → #DF7015 → #EE9A3C → #F1C97D` 램프에 연속 보간했다. 크림·흰 글자, 금색 테두리와 비초록 아이콘 부분은 보존했다. 글자 대비 육안 확인 후 외곽선은 추가하지 않았다.
 - 검사: 캔버스 크기·실루엣·글자·아이콘 위치 유지, 원본 대비 알파 채널 바이트 완전 일치, 비초록 픽셀 및 완전 투명 픽셀 RGBA 동일 검사 통과.
+
+
+## 2026-12-16 테이블 서빙 버튼·상태 배지
+
+- 도구: OpenAI 내장 `image_gen.imagegen`(파일별 원화 생성) + Python 3 / Pillow(크롭·크기 정렬·Jua 조판·검증). API/CLI 대체 없음.
+- 스타일 참조: 같은 폴더 `BellButton.png`, `CalledBadge.png`, `docs/ART_STYLE.md`. 참조 PNG를 직접 열고 ImageGen에도 전달했다. 기기 창의 부드러운 일러스트 예외, 버튼은 허니 앰버·배지는 세이지 그린을 유지한다.
+- 공통 스타일 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. Stations는 stepped pixel 대신 smooth modern illustration, transparent outside, shallow bevel and cream inset rim. ONE isolated UI asset. Remove existing letters; exact Jua lettering composed locally. No bell, ringing strokes, letters, numerals or extra marks in generated art.
+
+| 파일 | 크기 | 파일별 생성 프롬프트 | 원화 경로 |
+|---|---|---|---|
+| TrayLiftButton.png | 640×160 | Use case precise-object-edit. BellButton.png EDIT TARGET. Preserve amber orange rounded bevel silhouette, thin cream inset rim, smooth enamel subtle texture and padding. Replace left bell with small brown wooden serving tray and two cream coffee cups. Leave right lettering area empty. One button, true transparency. | `C:/Users/k9425/.codex/generated_images/01a27cb7-48fe-76d0-92eb-a8dfedad5be4/exec-d1a84e01-930c-4517-8497-11bf2a9188f6.png` |
+| TrayHandOverButton.png | 640×160 | Use case precise-object-edit. BellButton.png EDIT TARGET. Preserve amber rounded bevel button, fine cream inset rim and shallow bottom depth. Replace bell with small cream hand holding out kraft paper takeaway bag with folded top, icon left of x200. Right lettering area blank. No bell or ringing strokes. | `C:/Users/k9425/.codex/generated_images/01a27cb7-48fe-76d0-92eb-a8dfedad5be4/exec-d6ae857b-830d-4349-afd2-744a8435f2d0.png` |
+| ServingBadge.png | 256×80 | Use case precise-object-edit. CalledBadge.png EDIT TARGET. Preserve muted sage rounded pill, thin cream inset border and soft shallow bevel. Replace gold bell with small wooden serving tray and two tiny cream cups at left. Right two thirds plain sage for Jua. No bell or ringing strokes. | `C:/Users/k9425/.codex/generated_images/01a27cb7-48fe-76d0-92eb-a8dfedad5be4/exec-f0033ed6-031a-448b-8ca5-6560993ea116.png` |
+
+- 후처리: 생성 알파128 이상 실체 경계로 크롭하고 버튼은624×144로 맞춰(8,8), 배지는248×72로 맞춰(4,4)에 배치했다. 작은 외부 잡점은 제외했으며 실제 알파 투명 배경을 유지했다. 투명 픽셀 RGB는0이다.
+- `Art/Fonts/Jua-Regular.ttf`로 **쟁반 들기**, **전달하기**, **서빙 중**을 정확히 조판했다. 글자 채움은#FCF0CA, 버튼 글자 높이64px·배지34px, 4배 마스크에서 Lanczos 축소. 원화의 빈 글자 영역에 합성했다.
+- 검수: 세 파일 PNG/RGBA, 알파0~255, 버튼 사방8px·배지 사방4px 투명 외곽 확인. 한글 철자·공백을 최종 PNG에서 눈으로 확인했다. 버튼260×65 축소본에서도 글자와 아이콘이 구별된다. 벨 그림·주문 번호 없음.
+- Unity6000.6.4f1에서 신규 PNG를 임포트하여 `.meta` 자동 생성 후 Sprite/Single/Bilinear/Mip Maps 끔/Alpha Is Transparency 켬 및 실제 표시 크기를 확인한다. 코드·씬·프리팹·.asset·.meta는 직접 변경하지 않았다. 새 ADR 없음.
+
+- 이번 7장 전체 검사: Pillow PNG 디코딩·RGBA·지정 크기·투명 외곽·알파0 픽셀의 RGB0 검사 통과. 토스트 여백8px 및 NumberStand 하단 접촉 검사 통과. 최종 한글 눈 검수 완료. 대상 Generation.md 4개의 `git diff --check` 통과. `bash .github/scripts/check-repo.sh`는 수 분간 출력 없이 실행되어 중단했으며 전체 저장소 검사 통과 여부는 확인하지 못했다. 검수 미리보기·검사 결과는 저장소 밖 `C:/Users/k9425/AppData/Local/Temp/cafe-serving-20261216/Review.png`, `Validation.json`에만 저장했다. 이번 작업에서 저장소에 쓴 파일은 요청 PNG7장과 Generation.md4개뿐이며 동시 작업 변경은 보존했다.

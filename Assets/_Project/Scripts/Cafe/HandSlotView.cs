@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -12,6 +13,8 @@ namespace CafeTime.Cafe
         [SerializeField] int hand;
         [SerializeField] Image frame;
         [SerializeField] Image icon;
+        [Tooltip("아이콘 위에 겹쳐 쓰는 글자 (서빙 쟁반의 주문 번호, ADR-0077)")]
+        [SerializeField] TMP_Text badge;
         [SerializeField] HandInventoryView owner;
 
         static readonly Color Normal = Color.white;
@@ -28,6 +31,7 @@ namespace CafeTime.Cafe
         {
             icon.sprite = ItemIcons.Of(item);
             ShowIcon();
+            if (badge != null) badge.text = item?.Badge ?? "";
             frame.color = selected ? Selected : Normal;
         }
 

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using CafeTime.Cafe;
 using CafeTime.Player;
+using TMPro;
 using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
@@ -318,6 +319,16 @@ namespace CafeTime.EditorTools
                 cso.ApplyModifiedPropertiesWithoutUndo();
                 cleanSpot.enabled = false; // 청소 요청이 있을 때만
                 Set(so, "cleanSpot", cleanSpot);
+                // 테이블 서빙 (ADR-0077): 상판 가운데 번호표(숫자는 TMP) + 쟁반을 들고 E
+                var stand = Decoration("NumberStand", table.transform, LoadSprite($"{MapArtDir}/NumberStand.png"), x, y + 0.62f, 2);
+                Set(so, "numberStand", stand);
+                Set(so, "numberText", NumberTag(stand.transform));
+                var serveSpot = table.AddComponent<TableServeSpot>();
+                var sso = new SerializedObject(serveSpot);
+                Set(sso, "table", component);
+                sso.ApplyModifiedPropertiesWithoutUndo();
+                serveSpot.enabled = false; // 일행이 앉아 기다릴 때만
+                Set(so, "serveSpot", serveSpot);
                 so.ApplyModifiedPropertiesWithoutUndo();
                 tables.Add(component);
             }
@@ -523,6 +534,24 @@ namespace CafeTime.EditorTools
         {
             var go = WorldObject(name, parent, LoadSprite($"{MapArtDir}/{sprite}.png"), x, y, collider);
             go.GetComponent<SpriteRenderer>().sortingOrder = -1; // 캐릭터와 위에 올라가는 기기보다 항상 뒤
+        }
+
+        // 테이블 번호표 위 주문 번호 (ADR-0077). NumberStand.png(96px = 0.75칸)의 번호판(아래에서 33~63px) 가운데에 쓴다
+        static TextMeshPro NumberTag(Transform stand)
+        {
+            var go = new GameObject("Number", typeof(RectTransform));
+            go.transform.SetParent(stand, false);
+            go.transform.localPosition = new Vector3(0, 0.37f, 0);
+            var text = go.AddComponent<TextMeshPro>();
+            text.font = GameFont;
+            text.text = "";
+            text.fontSize = 2.2f;
+            text.color = new Color32(0x38, 0x0F, 0x00, 0xFF); // 다크 커피 (ART_STYLE 2장)
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.rectTransform.sizeDelta = new Vector2(0.6f, 0.25f);
+            text.sortingOrder = 3;
+            return text;
         }
 
         // 충돌 없는 그림 (테이블 위 쟁반, 머리 위 아이콘). 처음엔 꺼 둔다

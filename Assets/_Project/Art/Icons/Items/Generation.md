@@ -185,3 +185,15 @@ Prompt set: Production Unity sprites for a cozy Korean pixel art cafe game. Cris
 - 참조 PNG 4장과 `FailedDrink.png`의 SHA-256이 작업 전과 일치한다. 기존 생성 기록은 보존하고 이 절만 추가했다. 새 ADR 및 게임 데이터 변경 없음.
 - Unity 6000.6.4f1에서 돌아와 새 PNG 2장을 임포트하고 `.meta`가 자동 생성되는지 확인한다. Texture Type Sprite (2D and UI), Single, Bilinear, Mip Maps 끔, Alpha Is Transparency 켬을 확인한다. 이번 작업에서는 `.meta`·코드·씬·프리팹·`.asset`·`docs/`를 수정하지 않았다. 런타임 연결 및 Unity Play 검증은 이번 에셋 추가 범위에 포함되지 않는다.
 - `git diff --check` 대상 파일 통과. `bash .github/scripts/check-repo.sh`는 수 분간 출력 없이 실행되어 중단했으며 전체 검사 통과 여부는 확인하지 못했다. 위 이미지별 검증 결과와 구분한다.
+
+
+## 2026-12-16 테이블 서빙 손 칸 아이콘
+
+- 도구: OpenAI 내장 `image_gen.imagegen` + Python 3 / Pillow(실체 크롭·최근접 축소·알파·규격 검사).
+- 스타일 참조: 같은 폴더 `Towel.png`, `Plate.png`, `docs/ART_STYLE.md`. 두 PNG를 직접 열고 ImageGen에 스타일 참조로 전달했다.
+- 공통 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding.
+- `ServingTray.png` 파일별 프롬프트: Use case stylized-concept. ONE 256x256 inventory item. Mandatory Towel.png and Plate.png style references for viewpoint, padding, contour thickness and shade clusters. Round oval walnut brown wooden serving tray, two small loop handles at left and right, exactly TWO cream ceramic cups containing dark coffee. Orthographic 3/4 slightly top-down RPG front view, horizontal front ellipse, no isometric diamond. Cups at rear and left half; lower-right quadrant largely clear low-detail tray surface and transparent exterior for runtime number. Dark coffee #380F00 stepped outline about4px final, walnut #90471B #5D2608 #B5652B, cream #FAEAC2 #FCF0CA #F7DCA5, 2-3 flat shades, upper-left light. No writing, number, bell, hand, steam, cutlery, extra objects, blur, fine texture or floor shadow. At least20px transparent side padding.
+- 원화 경로: `C:/Users/k9425/.codex/generated_images/01a27cb7-48fe-76d0-92eb-a8dfedad5be4/exec-b7558558-2ec6-477a-bc1f-e0169e858895.png`.
+- 후처리: 알파128 이상 실체로 크롭·알파0/255 정리, 종횡비 유지216×129 최근접 축소 후256×256 중앙 배치. 실체 bbox=(20,63)-(236,192), 투명 픽셀 RGB0. 실체 외곽의 도트 계단을 유지했다.
+- 검수: 256×256 PNG/RGBA, 알파0/255, 사방 투명 외곽, 손잡이2개·커피잔2개·글자와 숫자 없음 확인. 우하단에 잔이 없고 단순한 쟁반 면과 투명 영역이 남아 있다.
+- Unity6000.6.4f1로 돌아가 임포트하여 `.meta` 자동 생성, Sprite/Single/Point/Mip Maps 끔/Alpha Is Transparency 켬, 손 칸에서 번호 겹침과 가독성을 확인한다. .meta·코드·씬·프리팹·.asset 직접 변경 없음. 새 ADR 없음.

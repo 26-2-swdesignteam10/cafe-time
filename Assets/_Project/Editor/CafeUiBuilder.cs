@@ -542,6 +542,9 @@ namespace CafeTime.EditorTools
                 sso.FindProperty("hand").intValue = i;
                 Set(sso, "frame", frame);
                 Set(sso, "icon", icon);
+                // 서빙 쟁반의 주문 번호 (ADR-0077). 아이콘 오른쪽 아래
+                var badge = AddText(TopLeft("Badge", slot, 50, 70, 54, 32), "", 24, DarkCoffee, TextAlignmentOptions.Right);
+                Set(sso, "badge", badge);
                 Set(sso, "owner", view);
                 sso.ApplyModifiedPropertiesWithoutUndo();
                 slots[i] = slotView;
@@ -865,43 +868,12 @@ namespace CafeTime.EditorTools
             Set(so, "trayContainer", content);
             Set(so, "trayTemplate", TrayTemplate(content, popup));
             Set(so, "emptyLabel", empty.gameObject);
-            Set(so, "bellButton", AddButton(TopLeft("BellButton", window, 64, 48, 320, 80), LoadSprite($"{Stations}/BellButton.png"), Cream));
-            Set(so, "bellScreen", BuildBellCall(canvas, popup));
             so.ApplyModifiedPropertiesWithoutUndo();
             SetClose(popup, CloseButton(window, PickupWidth - 150, 74));
             return popup;
         }
 
-        static BellCallScreen BuildBellCall(Transform canvas, PickupScreen pickup)
-        {
-            // SFR-056, SFR-058: 입력 번호·상태는 TMP, 고정 키는 패널과 같은 원화에서 잘라 쓴다.
-            var (popup, window) = Window<BellCallScreen>(canvas, "BellCallScreen", LoadSprite($"{Stations}/BellPanel.png"), 600, 800);
-            var so = new SerializedObject(popup);
-            Set(so, "pickup", pickup);
-            Set(so, "numberText", AddText(TopLeft("Number", window, 74, 140, 452, 68), "", 54, DarkCoffee, TextAlignmentOptions.Right));
-            Set(so, "messageText", AddText(TopLeft("Message", window, 66, 234, 468, 34), "", 22, Warning));
-            var digits = new Object[10];
-            for (int digit = 1; digit <= 9; digit++)
-            {
-                int index = digit - 1;
-                digits[digit] = Key($"Key{digit}", 58 + index % 3 * 166, 286 + index / 3 * 87, 154, 78);
-            }
-            digits[0] = Key("Key0", 224, 547, 154, 78);
-            SetArray(so, "digitButtons", digits);
-            Set(so, "clearButton", Key("ClearKey", 58, 547, 154, 78));
-            Set(so, "backButton", Key("BackKey", 390, 547, 154, 78));
-            Set(so, "callButton", Key("CallButton", 54, 643, 492, 88));
-            so.ApplyModifiedPropertiesWithoutUndo();
-            SetClose(popup, CloseButton(window, 520, 30, 48));
-            return popup;
-
-            Button Key(string name, float x, float y, float width, float height)
-            {
-                return AddButton(TopLeft(name, window, x, y, width, height), LoadSprite($"{Stations}/{name}.png"), Cream);
-            }
-        }
-
-        // 트레이 1개: 주문 번호·호출됨 표시, 메뉴 줄, 음료 자리 격자(2열). 서빙 행 없이 내용 높이에 맞춘다.
+        // 트레이 1개: 주문 번호·서빙 중 표시, 메뉴 줄, 음료 자리 격자(2열), 쟁반 들기 버튼 (ADR-0077). 내용 높이에 맞춘다.
         static PickupTrayView TrayTemplate(Transform parent, PickupScreen owner)
         {
             var rt = NewUI("Tray", parent);
@@ -935,11 +907,11 @@ namespace CafeTime.EditorTools
             var header = NewUI("Header", ticket);
             header.gameObject.AddComponent<LayoutElement>().preferredHeight = 40;
             Set(so, "numberText", AddText(TopLeft("Number", header, 0, 0, 112, 40), "#1", 28, DarkCoffee, TextAlignmentOptions.Left));
-            var called = AddImage(TopLeft("CalledMark", header, 100, 2, 120, 36), LoadSprite($"{Stations}/CalledBadge.png"), Cream);
-            called.preserveAspect = true;
-            called.raycastTarget = false;
-            Set(so, "calledMark", called.gameObject);
-            called.gameObject.SetActive(false);
+            var serving = AddImage(TopLeft("ServingMark", header, 100, 2, 120, 36), LoadSprite($"{Stations}/ServingBadge.png"), Cream);
+            serving.preserveAspect = true;
+            serving.raycastTarget = false;
+            Set(so, "servingMark", serving.gameObject);
+            serving.gameObject.SetActive(false);
             GroupRow(so, ticket);
             // 알바생 제조 중 표시 (ADR-0074). 이름이 데이터라 TMP 글자
             var maker = AddText(NewUI("Maker", ticket), "", 18, new Color32(0x4E, 0x7A, 0x4F, 0xFF), TextAlignmentOptions.Left);
@@ -963,6 +935,16 @@ namespace CafeTime.EditorTools
             var icon = AddImage(Centered("Icon", slot, 0, 0, 104, 104), null, Color.clear);
             icon.preserveAspect = true;
             Set(so, "slotTemplate", slotButton);
+
+            // 쟁반 들기 / 전달하기 (ADR-0077). 놓인 음료가 있을 때만 보인다
+            var lift = NewUI("LiftButton", rt);
+            lift.gameObject.AddComponent<LayoutElement>().preferredHeight = 65;
+            var liftButton = AddButton(lift, LoadSprite($"{Stations}/TrayLiftButton.png"), Cream);
+            liftButton.image.preserveAspect = true;
+            Set(so, "liftButton", liftButton);
+            Set(so, "liftSprite", LoadSprite($"{Stations}/TrayLiftButton.png"));
+            Set(so, "handOverSprite", LoadSprite($"{Stations}/TrayHandOverButton.png"));
+            lift.gameObject.SetActive(false);
 
             so.ApplyModifiedPropertiesWithoutUndo();
             rt.gameObject.SetActive(false);

@@ -704,3 +704,15 @@ Unity 확인 순서:
 - 뒷다리: 기둥 8px + 발 캡(원래 110~128행)을 상판 캡 바로 아래(126~144행)에 붙였다.
 - 의자(`ChairLeft`, `ChairRight`)와 나란히 놓아 상판 앞 모서리가 의자 좌석 조금 위에 오는 것을 확인했다.
 - 최종 크기: 256×192px, RGBA PNG. 쟁반·청소 아이콘 위치는 `CafeSceneBuilder.BuildSeating` 에서 0.31칸 내렸다.
+
+
+## 2026-12-16 테이블 주문 번호표 받침
+
+- 도구: OpenAI 내장 `image_gen.imagegen` + Python 3 / Pillow(크롭·최근접 축소·알파·피벗 배치 검사).
+- 스타일 참조: 같은 폴더 `Table.png`, `CleanRequest.png`, `docs/ART_STYLE.md`12장 빈티지 레트로 팔레트. 두 PNG를 직접 열고 ImageGen에 스타일 참조로 전달했다.
+- 공통 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding.
+- `NumberStand.png` 파일별 프롬프트: Use case stylized-concept. Table.png and CleanRequest.png STYLE references only. ONE small vintage retro cafe tabletop number stand, target96x96. Small brass oval pedestal foot, short centered brass stem, wide horizontally rounded rectangular cream signboard, slim brass rim. Cream center completely blank and broad, front-facing for runtime digits, board aspect about1.55:1. Orthographic front3/4 RPG, slight top visibility of foot, no skew or isometric diamond. Dark coffee#380F00 stepped2-3px final outline; brass#B8892E #E3B65A, cream#FAEAC2 #FCF0CA #F7DCA5, 2-3 flat shade blocks, upper-left light. No numbers, text, icon, cup, furniture, hands, bell, ground or cast shadow. True transparent background, centered, base bottom aligned to canvas bottom as bottom-center pivot, slight top/side padding.
+- 원화 경로: `C:/Users/k9425/.codex/generated_images/01a27cb7-48fe-76d0-92eb-a8dfedad5be4/exec-4eac5753-a343-4493-972d-0b6c1f44dbd0.png`.
+- 후처리: 실체 경계 크롭·알파128 기준0/255, 종횡비 유지88×69 최근접 축소,96×96의(4,27)에 배치. bbox=(4,27)-(92,96), 받침 바닥이 마지막 행 y95에 닿는다. 좌우4px·상단27px 투명, 하단0px은 사용자 지정 피벗 규격이다. 투명 RGB0.
+- 검수:96×96 PNG/RGBA, 알파0/255, 도트 외곽선·황동 받침·넓은 크림 빈 번호판·글자와 숫자 없음 눈 확인. 하단 접촉과 나머지 외곽 투명 검사 통과.
+- Unity6000.6.4f1에서 임포트하여 `.meta` 자동 생성 후 Sprite/Single/Point/PPU128/Bottom Center/Mip Maps 끔/Alpha Is Transparency 켬을 확인하고, 테이블 위 크기·TMP 번호 위치를 확인한다. .meta·코드·씬·프리팹·.asset 직접 변경 없음. 새 ADR 없음.

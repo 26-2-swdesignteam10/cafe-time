@@ -12,7 +12,7 @@ namespace CafeTime.Cafe
 {
     // 연습 튜토리얼 진행 (SFR-005, ADR-0067). 영업 씬 HudCanvas 의 안내 패널에 붙어 있고, 튜토리얼이 아니면 꺼진다.
     // 단계마다 안내 글과 맵의 목표 기기 위 화살표를 보여 주고, 플레이어가 실제로 해내면(게임 상태로 판정) 다음 단계로 넘어간다.
-    // 흐름: 손님 1 ICE 아메리카노 (주문 → 샷 → 컵 → 얼음 → 물 → 완성 → 픽업대 → 진동벨) → 손님 2 베이커리 계산 → 퇴식구 → 설거지 → 테이블 청소
+    // 흐름: 손님 1 ICE 아메리카노 (주문 → 샷 → 컵 → 얼음 → 물 → 완성 → 픽업대 → 테이블 서빙) → 손님 2 베이커리 계산 → 퇴식구 → 설거지 → 테이블 청소
     public class TutorialDirector : MonoBehaviour
     {
         [SerializeField] RectTransform panel;
@@ -148,10 +148,10 @@ namespace CafeTime.Cafe
             });
             steps.Add(new Step
             {
-                Text = "픽업대 화면의 <b>진동벨</b> 버튼을 누르고 주문 번호를 입력해 호출하세요. 번호는 트레이에 적혀 있어요.\n\n" +
-                       "호출하면 손님이 직접 와서 받아 가요. 먼저 들어온 주문부터 호출해야 감점이 없어요.",
-                Target = () => Station("픽업대"),
-                Done = () => drinkCustomer != null && drinkCustomer.Current >= CustomerParty.State.ToPickup,
+                Text = "트레이 아래 <b>쟁반 들기</b>를 눌러 쟁반째 손에 드세요. 손 칸에 주문 번호가 보여요.\n\n" +
+                       "테이블 위 <b>번호표</b>가 같은 번호인 손님에게 가서 <b>E</b>를 누르면 전달돼요.",
+                Target = () => drinkCustomer != null ? Pos(drinkCustomer.Table) : null,
+                Done = () => drinkCustomer != null && drinkCustomer.Current >= CustomerParty.State.Drinking,
             });
             steps.Add(new Step
             {

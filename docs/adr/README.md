@@ -33,7 +33,7 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0019](0019-recipe-toggle-scoop-return-station-headers.md) | 레시피북 온도 선택, 빈 스쿱 자동 반납, 기기 창 제목·안내 문구 제거 | 승인 |
 | [0020](0020-ten-minute-day-and-difficulty-table.md) | 하루 영업을 약 10분으로 줄이고 DAY별 난이도 표를 둔다 | 대체됨 (ADR-0021, 하루 시간 부분) |
 | [0021](0021-seven-minute-day.md) | 하루 영업을 약 7분으로 더 줄인다 | 승인 |
-| [0022](0022-pickup-fifo-penalty.md) | 픽업대에서 선입선출을 어기면 감점한다 | 승인 |
+| [0022](0022-pickup-fifo-penalty.md) | 픽업대에서 선입선출을 어기면 감점한다 | 대체됨 (ADR-0077) |
 | [0023](0023-hide-hud-stock.md) | 영업 HUD 에 재료 재고를 표시하지 않는다 | 대체됨 (ADR-0056) |
 | [0024](0024-drink-ingredient-tool-windows.md) | 음료 제조실 재료는 재료별 작업 창에서 넣는다 | 대체됨 (ADR-0028 청·티백 조작 부분, ADR-0035 펌프 조작 부분) |
 | [0025](0025-customers-and-chairs-no-collision.md) | 손님과 의자는 플레이어와 충돌하지 않는다 | 승인 |
@@ -51,7 +51,7 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0037](0037-cup-contents-layers.md) | 컵 내용물을 재료 층으로 겹쳐 그리기 | 승인 |
 | [0038](0038-menu-revamp-fixed-temperature-four-slots.md) | 메뉴 개편, 온도 고정 음료, 손 칸 4개, 재료별 작업 창 그림 | 대체됨 (ADR-0041 콜드브루 ICE 고정 부분) |
 | [0039](0039-hud-day-image-no-rent.md) | 영업 HUD에서 임대료를 빼고 DAY 그림·원 표기·평판 숫자를 쓴다 | 승인 |
-| [0040](0040-pickup-bell-call.md) | 픽업대 진동벨 번호 호출로 서빙 | 승인 |
+| [0040](0040-pickup-bell-call.md) | 픽업대 진동벨 번호 호출로 서빙 | 대체됨 (ADR-0077) |
 | [0041](0041-cold-brew-hot-temperature-pictures.md) | 콜드브루 HOT 추가, 포스기 카드 그림을 HOT/ICE 에 맞춰 바꾼다 | 승인 |
 | [0042](0042-group-order-event.md) | DAY 4 단체 주문은 영업 중 대화창으로 수락하고 픽업대 마감 주문으로 처리한다 | 제안 |
 | [0043](0043-restore-shot-recipes.md) | 샷이 빠진 커피 레시피는 에셋 동기화 때 코드 레시피로 복구한다 | 제안 |
@@ -85,6 +85,7 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0071](0071-unify-close-and-primary-buttons.md) | 닫기 버튼과 주요 버튼 색 통일 | 승인 |
 | [0072](0072-title-modal-vintage-retro.md) | 타이틀·일시정지 모달 빈티지 레트로 통일 | 승인 |
 | [0073](0073-balance-patch-upgrades-wages.md) | 장비 효과·가격과 알바생 일당, 엔딩 04 기준을 다시 맞춘다 | 대체됨 (ADR-0074 장비 효과·알바생 맡는 일 부분, ADR-0075 엔딩 04 기준 부분) |
-| [0074](0074-rebalance-equipment-staff-drinks.md) | 시작 자금 0원과 임대료, 제빙기 업그레이드 제외, 장비 효과와 알바생 업무 재조정 | 승인 |
+| [0074](0074-rebalance-equipment-staff-drinks.md) | 시작 자금 0원과 임대료, 제빙기 업그레이드 제외, 장비 효과와 알바생 업무 재조정 | 대체됨 (ADR-0077 알바생 업무 부분) |
 | [0075](0075-reputation-effects-equipment-profit.md) | 평판의 손님 수·팁 효과, 장비 가치를 포함한 최종 수익, DAY 1 오픈 준비 생략 | 승인 |
 | [0076](0076-screen-fit-graphics-settings.md) | 화면 비율 맞춤, 백그라운드 실행, 그래픽 설정 탭 | 승인 |
+| [0077](0077-table-serving-and-staff-roles.md) | 진동벨을 없애고 쟁반째 테이블로 서빙하며, 알바생 업무를 청소·서빙·음료로 바꾼다 | 승인 |

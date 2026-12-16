@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace CafeTime.Cafe
@@ -17,6 +18,13 @@ namespace CafeTime.Cafe
         [SerializeField] GameObject cleanIcon;    // 청소 요청 아이콘
         [SerializeField] GameObject trayOnTable;  // 두고 간 쟁반 그림
         [SerializeField] TableCleanSpot cleanSpot; // 행주를 들고 E (요청이 있을 때만 켜짐)
+
+        [Header("테이블 서빙 (ADR-0077)")]
+        [Tooltip("주문한 일행이 앉아 있는 동안 테이블 위에 세우는 번호표")]
+        [SerializeField] GameObject numberStand;
+        [SerializeField] TMP_Text numberText;
+        [Tooltip("쟁반을 들고 E (일행이 앉아 음료를 기다릴 때만 켜짐)")]
+        [SerializeField] TableServeSpot serveSpot;
 
         [Header("식사 (ADR-0053)")]
         [Tooltip("자리별 음식 놓는 곳 (테이블 기준점 기준, 아래 끝): 왼쪽 의자, 오른쪽 의자, 뒤 왼쪽, 뒤 오른쪽")]
@@ -111,11 +119,24 @@ namespace CafeTime.Cafe
 
         void Update()
         {
+            RefreshServing();
             if (sipLeft <= 0f) return;
             sipLeft = Mathf.Max(0f, sipLeft - GameClock.Delta);
             float lift = sipLift * Mathf.Sin((1f - sipLeft / sipSeconds) * Mathf.PI); // 음료를 들었다 내려놓음
             foreach (var item in meal)
                 if (!item.Dessert) item.Renderer.transform.localPosition = item.Home + Vector3.up * lift;
+        }
+
+        // 주문한 일행이 있으면 번호표에 주문 번호를 보이고, 앉아 기다리는 동안 쟁반을 받을 수 있다 (ADR-0077)
+        void RefreshServing()
+        {
+            var order = Party != null ? Party.Order : null;
+            if (numberStand != null)
+            {
+                numberStand.SetActive(order != null);
+                if (order != null) numberText.text = order.Number.ToString();
+            }
+            if (serveSpot != null) serveSpot.enabled = Party != null && Party.Current == CustomerParty.State.Waiting;
         }
 
         public void RequestCleaning(float timeLimit)
