@@ -716,3 +716,20 @@ Unity 확인 순서:
 - 후처리: 실체 경계 크롭·알파128 기준0/255, 종횡비 유지88×69 최근접 축소,96×96의(4,27)에 배치. bbox=(4,27)-(92,96), 받침 바닥이 마지막 행 y95에 닿는다. 좌우4px·상단27px 투명, 하단0px은 사용자 지정 피벗 규격이다. 투명 RGB0.
 - 검수:96×96 PNG/RGBA, 알파0/255, 도트 외곽선·황동 받침·넓은 크림 빈 번호판·글자와 숫자 없음 눈 확인. 하단 접촉과 나머지 외곽 투명 검사 통과.
 - Unity6000.6.4f1에서 임포트하여 `.meta` 자동 생성 후 Sprite/Single/Point/PPU128/Bottom Center/Mip Maps 끔/Alpha Is Transparency 켬을 확인하고, 테이블 위 크기·TMP 번호 위치를 확인한다. .meta·코드·씬·프리팹·.asset 직접 변경 없음. 새 ADR 없음.
+
+
+## 2026-12-17 정면 의자 추가
+
+- 도구: OpenAI 내장 image_gen.imagegen(transparent_background=true), Python / Pillow / NumPy.
+- 참조: ChairLeft.png, ChairRight.png; 합성 검수: Table.png, ../Customers/Customer1Sit.png.
+- 생성 원본: C:/Users/k9425/.codex/generated_images/01a2802b-f904-7291-b67d-77d70b3c0038/exec-db95460d-1b44-4f52-80c4-70145415069d.png
+
+### ChairFront.png 실제 전체 생성 프롬프트
+
+> Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. Use case: stylized-concept. Create ONE ChairFront.png, target96x128 RGBA, as the exact SAME CHAIR DESIGN as input ChairLeft.png and ChairRight.png, rotated to face straight toward the viewer. Reference images are compulsory identity/material/pixel-size references, not objects to include beside it. Vintage bent walnut wood cafe chair: curved loop bentwood backrest with inner curved wooden arch, burgundy padded seat, slim bent wooden legs, same warm brown highlights, very dark brown outlines and tiny pixel clusters as references. Perfect left-right symmetric geometry. Backrest behind seat extending upward, TWO front legs visible in front, rear legs subtly visible only if natural. No arms. Orthographic RPG front view from slightly above, NOT side view or isometric. Preserve reference proportions and placement: object bounds x4..92 y4..124 on96x128, floor at y124; top seat cushion starts around y53, lower front cushion edge around y76, matching ChairLeft seat height. Thin wood members, same tall backrest, same burgundy cushion thickness; do not turn it into a chunky upholstered armchair. Seat and backrest centered. Light upper-left as original, flat stepped pixel shading, no blur, no gradients, no new ornament. Transparent background including openings in backrest and between legs. No ground shadow, furniture, person, lettering, numbers, watermark.
+
+- 후처리: 원화 x246~838을 사용. 등받이 y45~638→최종 y4~53, 방석 y638~850→y53~76, 다리 y850~1397→y76~124로 최근접 리사이즈. ChairLeft 불투명 영역에서 추출한 32색 팔레트 적용. 왼쪽 절반을 오른쪽에 반전하여 좌우 대칭 확보. bbox=(4,4,92,124). 알파는0/255, 투명 픽셀 RGBA는(0,0,0,0)으로 정리했다.
+- 육안 검수: 96×128 RGBA. 기존 양방향 의자와 나란히 확대해 같은 휜 나무 등받이·버건디 방석·재질을 확인했다. 방석 뒤 위쪽의 등받이와 앞다리 두 개가 보인다. Table 256×192 중심에서 좌우64px에 의자 두 개, 의자 캔버스 바닥은 테이블보다124px 위에 배치했다. 빈 의자 합성과 Customer1Sit 원본을 의자 앞에 같은 하단 기준으로 앉힌 뒤 테이블을 앞에 합성한 착석본 모두 확인했다. 손님 이미지 자체는 변경하지 않았다. 잘림·외부 그림자·체커보드·배경 잔여물 없음.
+- 규격·알파·투명RGB 검사 통과. ChairFront 좌우 픽셀 대칭 검사 통과. 기존 참조 PNG와 ServingTray.png.meta의 SHA-256 보존 확인.
+- 검수 이미지: 저장소 밖 임시 폴더 C:/Users/k9425/AppData/Local/Temp/cafe-art-1o39rdfw/ 의 review.png(나란히 비교·76px), empty.png(빈 의자), occupied.png(착석).
+- Unity 6000.6.4f1에서 재임포트 후 실제 표시 확인. ChairFront의 .meta는 Unity가 자동 생성하도록 한다. Sprite/Single/Point/Mip Maps 끔/Alpha Is Transparency 켬, 의자는 PPU128/Bottom Center 확인. 코드·씬·프리팹·.asset·.meta·docs/ 직접 변경 및 커밋 없음. 새 ADR 없음.

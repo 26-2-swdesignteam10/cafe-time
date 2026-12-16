@@ -34,6 +34,8 @@ namespace CafeTime.Core
         [SerializeField] float entryCloseHour = 20f; // ADR-0055
         [Tooltip("마감 시각. 이때까지 손님을 다 보내지 못하면 넘긴 시간만큼 감점 (영업은 계속된다)")]
         [SerializeField] int closeHour = 21;         // ADR-0055
+        [Tooltip("이 시각이 되면 손님이 남아 있어도 영업을 끝낸다")]
+        [SerializeField] int forceCloseHour = 22;    // ADR-0082
 
         [Header("손님 (SFR-024, 025, 057, 058) — 임시값, 시간은 실제 초")]
         [Tooltip("DAY 1 ~ 15 손님 난이도: 입장 간격, 일행 인원 가중치, 인내심 (ADR-0020)")]
@@ -84,6 +86,9 @@ namespace CafeTime.Core
 
         [Header("까다로운 단골 이벤트 (SFR-009, ADR-0080) — 임시값")]
         [SerializeField] RegularBossEvent regularBoss = new RegularBossEvent();
+
+        [Header("구간 보스 (SFR-009, ADR-0081) — 임시값")]
+        [SerializeField] List<BossEvent> bosses = DefaultBosses();
 
         [Header("주문 옵션 (ADR-0078) — 임시값")]
         [Tooltip("이 DAY부터 손님이 옵션을 붙인다 (음료 1잔에 최대 1개)")]
@@ -287,6 +292,9 @@ namespace CafeTime.Core
             }
             // 카푸치노 시나몬은 토핑까지 두 번 넣어 10g → 20g (ADR-0059)
             MigrateRecipeAmount("cappuccino", Temperature.Hot, "cinnamon", 10f, 20f);
+            // 콜드브루 물은 정수기 한 번 양(200g)에 맞춘다. 150g 이면 정확히 만들어도 '나쁨'이었다 (2026-12-17 사용자 요청)
+            MigrateRecipeAmount("cold_brew", Temperature.Hot, RecipeKeys.HotWater, 150f, 200f);
+            MigrateRecipeAmount("cold_brew", Temperature.Ice, RecipeKeys.ColdWater, 150f, 200f);
 
             var orderedIngredients = new List<IngredientDefinition>();
             foreach (var ingredient in DefaultIngredients())
@@ -312,6 +320,7 @@ namespace CafeTime.Core
         public int OpenHour => openHour;
         public float EntryCloseHour => entryCloseHour;
         public int CloseHour => closeHour;
+        public int ForceCloseHour => forceCloseHour;
         public DayDifficulty Difficulty(int day) => difficultyByDay[Mathf.Clamp(day - 1, 0, difficultyByDay.Count - 1)];
         public float DessertChance => dessertChance;
         public float StayDuration => stayDuration;
@@ -334,6 +343,7 @@ namespace CafeTime.Core
         public LunchRushEvent LunchRushFor(int day) => lunchRushes?.FindLast(e => e.day <= day);
         public ComplaintEvent ComplaintFor(int day) => complaintEvents?.FindLast(e => e.day <= day);
         public RegularBossEvent RegularBoss => regularBoss;
+        public BossEvent BossFor(int day) => bosses?.Find(b => b.day == day);
 
         public IReadOnlyList<RecipeDefinition> Recipes => recipes;
         public RecipeDefinition FindRecipe(string menuId, Temperature temperature) =>
@@ -511,6 +521,27 @@ namespace CafeTime.Core
             new ComplaintEvent(3, new Vector2(11f, 15f), 1, "complaint"),
         };
 
+        // 구간 보스 (SFR-009, ADR-0081, docs/GAME_DATA.md 9장). 외형은 테마 아트 전까지 기존 손님 그림
+        static List<BossEvent> DefaultBosses() => new List<BossEvent>
+        {
+            new BossEvent
+            {
+                day = 5, displayName = "진상 손님", startHour = 13f,
+                orders = 5, patience = 100f, hp = 100, winTip = 20000,
+            },
+            new BossEvent
+            {
+                day = 10, displayName = "사장님", startHour = 13f,
+                tables = 3, partySize = 3, orders = 1, maxOptions = 1, patience = 220f, hp = 100,
+                perfectDamage = 55f, goodDamage = 44f, badDamage = 18f, optionMissDamage = 12f, slowestRate = 0.7f, winTip = 40000,
+            },
+            new BossEvent
+            {
+                day = 15, displayName = "사령관", startHour = 12f,
+                orders = 7, maxOptions = 2, patience = 110f, hp = 150, breakInterval = 40f, winTip = 60000,
+            },
+        };
+
         // 인플루언서 방문 (SFR-009, docs/GAME_DATA.md 9장): 13:00 방문, 15:00 마감, 대표 메뉴 ICE 바닐라라떼 1잔
         static List<InfluencerEvent> DefaultInfluencerEvents() => new List<InfluencerEvent>
         {
@@ -615,8 +646,8 @@ namespace CafeTime.Core
             static RecipeAmount Cube(int step) => A(RecipeKeys.Ice, 1, step);
             static RecipeAmount Milk(int step) => A("milk", 200, step);
             static RecipeAmount Steamed(int step, float grams = 200) => A(RecipeKeys.SteamedMilk, grams, step); // HOT 우유 메뉴는 스팀 우유 (ADR-0046)
-            static RecipeAmount HotWater(int step, float grams = 200) => A(RecipeKeys.HotWater, grams, step);
-            static RecipeAmount ColdWater(int step, float grams = 200) => A(RecipeKeys.ColdWater, grams, step);
+            static RecipeAmount HotWater(int step) => A(RecipeKeys.HotWater, 200, step);
+            static RecipeAmount ColdWater(int step) => A(RecipeKeys.ColdWater, 200, step);
             static RecipeAmount Soda(int step) => A("soda", 200, step);
 
             var list = new List<RecipeDefinition>
@@ -648,9 +679,9 @@ namespace CafeTime.Core
             // 카푸치노 (HOT 만, 2026-12-01 사용자 요청으로 ICE 삭제): 샷 + 시나몬(순서 상관없음) → 스팀 우유 → 시나몬 토핑. 스팀 우유는 라떼와 같다 (ADR-0064)
             // 시나몬은 숟가락 1번(10g)씩 두 번 = 20g
             list.Add(new RecipeDefinition("cappuccino", hot, Shot(0), A("cinnamon", 20, 0), Steamed(1, 150)).WithTopping("cinnamon"));
-            // 콜드브루: HOT 뜨거운 물 → 원액, ICE 얼음 → 차가운 물 → 원액
-            list.Add(new("cold_brew", hot, HotWater(0, 150), A("cold_brew", 100, 1)));
-            list.Add(new("cold_brew", ice, Cube(0), ColdWater(1, 150), A("cold_brew", 100, 2)));
+            // 콜드브루: HOT 뜨거운 물 → 원액, ICE 얼음 → 차가운 물 → 원액. 물은 정수기가 한 번에 받는 양(200g)과 같아야 한다
+            list.Add(new("cold_brew", hot, HotWater(0), A("cold_brew", 100, 1)));
+            list.Add(new("cold_brew", ice, Cube(0), ColdWater(1), A("cold_brew", 100, 2)));
             // 콜드브루라떼: HOT 원액 → 스팀 우유, ICE 얼음 → 우유 → 원액
             list.Add(new("cold_brew_latte", hot, A("cold_brew", 100, 0), Steamed(1, 150)));
             list.Add(new("cold_brew_latte", ice, Cube(0), A("milk", 150, 1), A("cold_brew", 100, 2)));

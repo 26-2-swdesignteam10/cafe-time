@@ -5,7 +5,7 @@ using UnityEngine;
 namespace CafeTime.Cafe
 {
     // 하루 영업의 시작과 끝 (SFR-014, ADR-0055): 20:00 입장 마감 안내 → 남은 손님을 다 보내면 영업 종료
-    // → 평판 변동 계산 → 하루 정산. 21:00 마감 시각을 넘기면 넘긴 시간만큼 감점되고, 영업은 손님이 다 갈 때까지 계속된다
+    // → 평판 변동 계산 → 하루 정산. 21:00 마감 시각을 넘기면 넘긴 시간만큼 감점되고, 22:00 에는 손님이 남아 있어도 끝낸다 (ADR-0082)
     public class BusinessDay : MonoBehaviour
     {
         [SerializeField] GameClock clock;
@@ -26,11 +26,15 @@ namespace CafeTime.Cafe
             clock.EntryClosed += () => Toast.Show(ToastMessage.EntryClosed);
         }
 
-        // 입장 마감 뒤 손님 일행·대기 주문이 모두 없어지면 하루를 끝낸다
+        // 입장 마감 뒤 손님 일행·대기 주문이 모두 없어지거나 강제 종료 시각이 되면 하루를 끝낸다
         void Update()
         {
             if (clock.IsClosed || !clock.IsEntryClosed) return;
-            if (customers.HasParties || OrderBoard.Instance.Orders.Count > 0) return;
+            if (clock.Minutes >= GameBalance.Instance.ForceCloseHour * 60f)
+            {
+                if (BossManager.Instance != null && BossManager.Instance.TimeUp()) return; // 보스전 중이면 패배 → 다시 도전
+            }
+            else if (customers.HasParties || OrderBoard.Instance.Orders.Count > 0) return;
             StartCoroutine(Close());
         }
 

@@ -37,6 +37,8 @@ namespace CafeTime.Cafe
         public bool IsBoss { get; set; }          // 까다로운 단골: 중간보스 (ADR-0080)
         public WorldGauge BossGauge { get; set; } // 보스 HP. 보스가 아니면 null
 
+        public bool IsChapterBoss { get; set; } // 구간 보스 일행 (ADR-0081). HP 는 BossManager 가 맡는다
+
         public bool LunchRush { get; set; } // 점심시간 러시에 들어온 손님 (ADR-0050). 음료를 받고 금방 떠난다
 
         // 진상 손님 (SFR-009 DAY 8, ADR-0058). null 이면 일반 손님

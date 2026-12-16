@@ -108,7 +108,7 @@ namespace CafeTime.EditorTools
         static readonly Color GaugeColor = new Color32(0xFF, 0xA0, 0x32, 0xFF);
 
         // 진행 게이지: 틀(GaugeFrame) > FillArea > 채움(GaugeFill). 둘 다 9-slice 캡슐이고 채움 너비는 GaugeBar.Show 가 정한다
-        static Image Progress(Transform parent, string name, float x, float y, float w)
+        internal static Image Progress(Transform parent, string name, float x, float y, float w)
         {
             var frame = TopLeft(name, parent, x, y - 3, w, 24); // 그림 높이 24 (예전 18 막대와 가운데를 맞춤)
             GaugeImage(frame, "GaugeFrame", new Color32(0x5D, 0x26, 0x08, 0xFF));
@@ -912,6 +912,7 @@ namespace CafeTime.EditorTools
             Set(so, "heartLabel", Result("ResultHeart", "ResultHeart", 63.5f, 34));
             Set(so, "rosettaLabel", Result("ResultRosetta", "ResultRosetta", 88, 33));
             Set(so, "completeButton", Btn(window, "DoneButton", S(F, "DoneButton"), 849, 604, 200, 54));
+            Set(so, "gramsText", AddText(TopLeft("Grams", window, 60, 552, 190, 50), "우유 0g", 34, DarkCoffee));
 
             Set(so, "closeButton", CloseButton(window, 1000, 36));
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -948,16 +949,16 @@ namespace CafeTime.EditorTools
             Set(so, "guideDot", dot);
             var draw = TopLeft("Draw", window, 330, 150, 440, 440);
             var raw = draw.gameObject.AddComponent<RawImage>();
-            raw.raycastTarget = true; // 끌기를 받는다
+            raw.raycastTarget = false;
             Set(so, "drawImage", raw);
-            Set(so, "drawArea", draw.gameObject.AddComponent<PointerDragRelay>());
 
             // 소스 병: 피벗 = 노즐 끝 (그림 맨 아래 가운데). 쉴 때는 잔 오른쪽 (그림 왼쪽 위 820,230)
             var bottle = AddImage(TopLeft("Bottle", window, 890, 510, 140, 280), S(F, "SqueezeCaramel"), Color.clear);
             bottle.rectTransform.pivot = new Vector2(0.5f, 0);
-            bottle.raycastTarget = false;
+            bottle.raycastTarget = true; // 병을 끌어 뿌린다
             bottle.preserveAspect = true;
             Set(so, "bottle", bottle);
+            Set(so, "bottleGrab", bottle.gameObject.AddComponent<PointerDragRelay>());
             Set(so, "caramelBottle", S(F, "SqueezeCaramel"));
             Set(so, "chocolateBottle", S(F, "SqueezeChocolate"));
 

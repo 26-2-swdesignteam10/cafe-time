@@ -197,3 +197,20 @@ Prompt set: Production Unity sprites for a cozy Korean pixel art cafe game. Cris
 - 후처리: 알파128 이상 실체로 크롭·알파0/255 정리, 종횡비 유지216×129 최근접 축소 후256×256 중앙 배치. 실체 bbox=(20,63)-(236,192), 투명 픽셀 RGB0. 실체 외곽의 도트 계단을 유지했다.
 - 검수: 256×256 PNG/RGBA, 알파0/255, 사방 투명 외곽, 손잡이2개·커피잔2개·글자와 숫자 없음 확인. 우하단에 잔이 없고 단순한 쟁반 면과 투명 영역이 남아 있다.
 - Unity6000.6.4f1로 돌아가 임포트하여 `.meta` 자동 생성, Sprite/Single/Point/Mip Maps 끔/Alpha Is Transparency 켬, 손 칸에서 번호 겹침과 가독성을 확인한다. .meta·코드·씬·프리팹·.asset 직접 변경 없음. 새 ADR 없음.
+
+
+## 2026-12-17 서빙 클로슈 아이콘 교체
+
+- 도구: OpenAI 내장 image_gen.imagegen(transparent_background=true), Python / Pillow / NumPy.
+- 참조: Towel.png, CupCeramic.png.
+- 생성 원본: C:/Users/k9425/.codex/generated_images/01a2802b-f904-7291-b67d-77d70b3c0038/exec-78d5c898-0d85-4e10-bdb1-aa8f3577fdbd.png
+
+### ServingTray.png 실제 전체 생성 프롬프트
+
+> Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. Use case: stylized-concept. Create ONE ServingTray.png inventory icon, target 256x256 RGBA. Input Towel.png is mandatory pixel outline and color-block STYLE reference; CupCeramic.png is only neighboring icon scale and cozy palette reference, do NOT use its smooth rendering. Subject is a SINGLE universally recognizable serving symbol: a plump round silver serving cloche dome with ONE round knob on top, sitting on a flat walnut wooden serving tray, SIDE VIEW with only slight top visibility of tray. No cups, no food, no hands, no lettering. Simple casual chunky silhouette, thick dark brown stepped outline about 4px at final size. Only 3-4 flat silver shade blocks and ONE large highlight on upper-left dome. No thin reflection lines, texture, sparkles or small decorations. Tray warm brown, simple horizontal low-profile ellipse. Object approximately x20..236 and y50..206 on 256 square; bottom-right must be quiet low-detail because runtime order digits overlay there. Immediately recognizable when shrunk to76px. True transparent background, no shadow outside object, no checkerboard, no text, no watermark.
+
+- 후처리: 알파128 기준 크롭 후 최근접 216×156 축소. 지정 팔레트(은빛4색·나무색·진갈색 외곽선) 적용, (20,50)에 배치. bbox=(20,50,236,206). 알파는0/255, 투명 픽셀 RGBA는(0,0,0,0)으로 정리했다.
+- 육안 검수: 256×256 RGBA. Towel·CupCeramic과 나란히 놓은 76px 축소본에서 둥근 손잡이·은빛 뚜껑·납작한 나무 쟁반이 식별된다. 컵·음식·손·글자는 없고 우하단은 단순한 색면이다. 잘림·외부 그림자·체커보드·배경 잔여물 없음.
+- 규격·알파·투명RGB 검사 통과. ChairFront 좌우 픽셀 대칭 검사 통과. 기존 참조 PNG와 ServingTray.png.meta의 SHA-256 보존 확인.
+- 검수 이미지: 저장소 밖 임시 폴더 C:/Users/k9425/AppData/Local/Temp/cafe-art-1o39rdfw/ 의 review.png(나란히 비교·76px), empty.png(빈 의자), occupied.png(착석).
+- Unity 6000.6.4f1에서 재임포트 후 실제 표시 확인. ChairFront의 .meta는 Unity가 자동 생성하도록 한다. Sprite/Single/Point/Mip Maps 끔/Alpha Is Transparency 켬, 의자는 PPU128/Bottom Center 확인. 코드·씬·프리팹·.asset·.meta·docs/ 직접 변경 및 커밋 없음. 새 ADR 없음.

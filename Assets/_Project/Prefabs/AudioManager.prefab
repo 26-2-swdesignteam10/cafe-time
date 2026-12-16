@@ -72,6 +72,9 @@ MonoBehaviour:
   drinkGoodClip: {fileID: 8300000, guid: 0670a6adc097a884599a9a770ae171c8, type: 3}
   drinkNormalClip: {fileID: 8300000, guid: 5b2a2404d168c904985ddce54b592065, type: 3}
   drinkBadClip: {fileID: 8300000, guid: fad96bcb3dbf4124384281f5270522a5, type: 3}
+  bossSirenClip: {fileID: 8300000, guid: 19d71d4c572ad6e41b5316a3873bf42c, type: 3}
+  bossImpactClip: {fileID: 8300000, guid: ddaed408bee3a324f89560013c99f146, type: 3}
+  bossHitClip: {fileID: 8300000, guid: 4dfb521610a077b45af2bfb6a0c13746, type: 3}
   bgmVolume: 0.1
   paymentVolume: 0.3
   buttonClickVolume: 1
@@ -94,6 +97,7 @@ MonoBehaviour:
   cheongVolume: 1
   upgradeVolume: 0.3
   drinkCompleteVolume: 0.4
+  bossVolume: 0.5
 --- !u!1 &3713599465838489925
 GameObject:
   m_ObjectHideFlags: 0

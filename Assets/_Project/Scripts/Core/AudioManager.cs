@@ -39,6 +39,9 @@ namespace CafeTime.Core
         [SerializeField] AudioClip drinkGoodClip;   // 음료 완성 등급별 (2026-12-02 사용자 요청)
         [SerializeField] AudioClip drinkNormalClip;
         [SerializeField] AudioClip drinkBadClip;
+        [SerializeField] AudioClip bossSirenClip;   // 구간 보스 연출 (ADR-0081)
+        [SerializeField] AudioClip bossImpactClip;
+        [SerializeField] AudioClip bossHitClip;
 
 
         [Header("기본 볼륨")]
@@ -107,6 +110,9 @@ namespace CafeTime.Core
 
         [Range(0f, 1f)]
         [SerializeField] float drinkCompleteVolume = 0.4f;
+
+        [Range(0f, 1f)]
+        [SerializeField] float bossVolume = 0.5f;
 
         AudioSource uiSource;
         AudioSource waterPourSource;
@@ -235,6 +241,13 @@ namespace CafeTime.Core
         public void PlayDrinkGood() => PlaySfx(drinkGoodClip, drinkCompleteVolume);
         public void PlayDrinkNormal() => PlaySfx(drinkNormalClip, drinkCompleteVolume);
         public void PlayDrinkBad() => PlaySfx(drinkBadClip, drinkCompleteVolume);
+
+        public void PlayBossSiren() => PlaySfx(bossSirenClip, bossVolume);
+        public void PlayBossImpact() => PlaySfx(bossImpactClip, bossVolume);
+        public void PlayBossHit() => PlaySfx(bossHitClip, bossVolume);
+
+        // 보스전 동안 배경음악을 빠르게 틀어 긴장감을 준다 (ADR-0081)
+        public void SetBossMood(bool on) => bgmSource.pitch = on ? 1.15f : 1f;
 
         public void PlayCheong()
         {

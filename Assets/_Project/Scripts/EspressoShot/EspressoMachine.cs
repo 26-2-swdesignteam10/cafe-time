@@ -33,6 +33,7 @@ namespace CafeTime.EspressoShot
         readonly List<Job> jobs = new List<Job>();
         Popup screen;
         WorkKind done;
+        bool wasOpen;
 
         // 영업 씬에서는 일시정지(SFR-023) 때 멈추는 게임 시간, GameClock 이 없는 테스트 씬(ShotTest)에서는 실제 시간
         public static float Delta => GameClock.Instance != null ? GameClock.Delta : Time.deltaTime;
@@ -59,6 +60,11 @@ namespace CafeTime.EspressoShot
             if (screen == null && screenPanel != null && screenPanel.activeSelf &&
                 Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 Close();
+
+            // 화면을 연 채로 끝난 작업은 이미 본 것이므로 닫힐 때도 완료 표시를 지운다 (X·ESC 모두, 2026-12-17 사용자 요청)
+            bool open = screenPanel != null && screenPanel.activeSelf;
+            if (wasOpen && !open) done = WorkKind.None;
+            wasOpen = open;
 
             float dt = Delta;
             for (int i = jobs.Count - 1; i >= 0; i--)

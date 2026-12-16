@@ -199,12 +199,12 @@ namespace CafeTime.Cafe
         public void ReleaseDishes() => dishesClaimed = false;
 
         // 음료 제작 (ADR-0074): 일반 손님 주문 중 픽업대에 아무것도 안 올라갔고 아무도 맡지 않은 가장 오래된 주문.
-        // 단체·인플루언서·진상 손님 다시 만들기는 플레이어가 직접 한다
+        // 단체·인플루언서·진상 손님 다시 만들기·보스 주문은 플레이어가 직접 한다
         public bool TryClaimDrinkOrder(StaffDefinition staff, out Order order)
         {
             order = null;
             if (pickup == null || OrderBoard.Instance == null) return false;
-            order = OrderBoard.Instance.Orders.FirstOrDefault(o => !o.IsEvent && !o.IsRemake && o.ItemCount > 0
+            order = OrderBoard.Instance.Orders.FirstOrDefault(o => !o.IsEvent && !o.IsRemake && !o.IsBoss && o.ItemCount > 0
                 && !drinkClaims.ContainsKey(o) && pickup.PlacedCount(o) == 0 && !pickup.IsOut(o));
             if (order == null) return false;
             drinkClaims[order] = staff;
