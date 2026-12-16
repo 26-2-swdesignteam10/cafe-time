@@ -28,6 +28,7 @@ namespace CafeTime.EditorTools
         const string MapArtDir = "Assets/_Project/Art/Sprites/Cafe";
         const string DecorArtDir = MapArtDir + "/Decor"; // 빈티지 레트로 벽 장식·조명 (ADR-0070)
         const string OutlineDir = "Assets/_Project/Art/Sprites/Cafe/Outlines";
+        const string ObstacleArtDir = "Assets/_Project/Art/Sprites/Cafe/Obstacles"; // 주방 장애물·드론 (ADR-0079)
         const string PlayerArtDir = "Assets/_Project/Art/Sprites/Player";
         const string CustomerArtDir = "Assets/_Project/Art/Sprites/Customers";
         const string StaffArtDir = "Assets/_Project/Art/Sprites/Staff";
@@ -35,31 +36,103 @@ namespace CafeTime.EditorTools
         const string ItemIconDir = "Assets/_Project/Art/Icons/Items";
         const int PixelsPerUnit = 128;
 
+        // 구간별 카페 맵 (ADR-0079): 평범한 카페(지금 맵), 회사 카페(주방 13x4 + 섬), 전장 카페(주방 15x4 + 섬·드론).
+        // 홀(테이블·손님 동선)은 같은 구조를 주방이 넓어진 만큼 오른쪽(Dx)·위쪽(Dy)으로 민다
+        sealed class CafeMap
+        {
+            public string Scene;
+            public string Label;
+            public int FirstDay;
+            public int Dx;           // 주방이 넓어진 칸 수 = 홀을 오른쪽으로 민 칸 수
+            public int Dy;           // 주방이 깊어진 칸 수 = 홀 윗부분(창문·창가 바)을 위로 민 칸 수
+            public float KitchenLaneY; // 알바생이 다니는 주방 가로 통로
+            public Vector2 PlayerStart;
+            public string ScenePath => $"Assets/_Project/Scenes/{Scene}.unity";
+        }
+
+        static readonly CafeMap[] Maps =
+        {
+            new CafeMap { Scene = CafeTime.Core.SceneNames.Cafe, Label = "평범한 카페", FirstDay = 1, Dx = 0, Dy = 0, KitchenLaneY = 10.2f, PlayerStart = new Vector2(5.5f, 10.5f) },
+            new CafeMap { Scene = CafeTime.Core.SceneNames.CafeOffice, Label = "회사 카페", FirstDay = 6, Dx = 2, Dy = 1, KitchenLaneY = 9.5f, PlayerStart = new Vector2(2.5f, 9.5f) },
+            new CafeMap { Scene = CafeTime.Core.SceneNames.CafeBattle, Label = "전장 카페", FirstDay = 11, Dx = 3, Dy = 1, KitchenLaneY = 9.5f, PlayerStart = new Vector2(2.5f, 9.5f) },
+        };
+
+        static CafeMap M = Maps[0]; // 지금 만드는 맵
+
         // 맵 크기 (타일). 바깥 한 줄 + 위쪽 두 줄은 벽 (배치는 ADR-0016)
-        const int MapWidth = 26;
-        const int MapHeight = 15;
+        static int MapWidth => 26 + M.Dx;
+        static int MapHeight => 15 + M.Dy;
         const int FrontCounterY = 8;
         const int FrontCounterStartX = 3; // x2 받침대를 없애 주방 입구를 한 칸 넓힌다
         const float TowelX = 3.5f;
-        const int KitchenRightX = 10; // 주방과 홀 사이 칸막이 벽의 x
-        const float BackWallY = 12;
+        static int KitchenRightX => 10 + M.Dx; // 주방과 홀 사이 칸막이 벽의 x
+        static float BackWallY => 12 + M.Dy;
         const float CounterTopY = 8.55f; // 카운터 위에 놓는 기기의 아래쪽 y (상판 위)
+        static float HX(float x) => x + M.Dx; // 홀 x (평범한 카페 기준 좌표를 민다)
+        static float HY(float y) => y + M.Dy; // 홀·벽 윗부분 y
+
+        // DAY별 주방 배치 (ADR-0079): 기기 7개(설거지실, 쉐이크, 제빙기, 컵 선반, 음료 제조실, 정수기, 에스프레소)의 아래쪽 가운데 위치,
+        // 장애물(그림, x, 아래쪽 y), 정찰 드론. 섬 기기는 y 10.5. 겹침·알바생 길·기기 접근은 설계 때 검증했다
+        // DAY 1~2 기본 배치, 3~5 이웃한 기기 1쌍 교체 + 상자 1개, 6~10 1~2쌍 교체 + 섬(에스프레소) + 장애물 1~2,
+        // 11~15 1~2쌍 교체 + 섬 + 장애물 2~3 + 드론 (2026-12-16 사용자 결정)
+        sealed class DayPlan
+        {
+            public int Day;
+            public Vector2[] Stations;
+            public (string sprite, float x, float y)[] Obstacles;
+            public bool Drone;
+        }
+
+        static Vector2 V(float x, float y) => new Vector2(x, y);
+        static DayPlan Plan(int day, Vector2[] stations, (string, float, float)[] obstacles, bool drone) =>
+            new DayPlan { Day = day, Stations = stations, Obstacles = obstacles, Drone = drone };
+
+        static readonly DayPlan[] DayPlans =
+        {
+            Plan(1, new[] { V(1.75f, 12f), V(3.125f, 12f), V(4.25f, 12f), V(5.25f, 12f), V(6.375f, 12f), V(7.5f, 12f), V(9f, 12f) }, new (string, float, float)[] {  }, drone: false),
+            Plan(2, new[] { V(1.75f, 12f), V(3.125f, 12f), V(4.25f, 12f), V(5.25f, 12f), V(6.375f, 12f), V(7.5f, 12f), V(9f, 12f) }, new (string, float, float)[] {  }, drone: false),
+            Plan(3, new[] { V(1.75f, 12f), V(3.125f, 12f), V(5.25f, 12f), V(4.25f, 12f), V(6.375f, 12f), V(7.5f, 12f), V(9f, 12f) }, new (string, float, float)[] { ("OfficeBoxes", 4.7f, 10.6f) }, drone: false),
+            Plan(4, new[] { V(1.75f, 12f), V(3.125f, 12f), V(4.25f, 12f), V(5.25f, 12f), V(7.375f, 12f), V(6.25f, 12f), V(9f, 12f) }, new (string, float, float)[] { ("OfficeBoxes", 5.2f, 10.6f) }, drone: false),
+            Plan(5, new[] { V(1.75f, 12f), V(4.125f, 12f), V(3f, 12f), V(5.25f, 12f), V(6.375f, 12f), V(7.5f, 12f), V(9f, 12f) }, new (string, float, float)[] { ("OfficeBoxes", 8.2f, 10.6f) }, drone: false),
+            Plan(6, new[] { V(1.75f, 13f), V(3.925f, 13f), V(5.85f, 13f), V(7.65f, 13f), V(9.575f, 13f), V(11.5f, 13f), V(7.8f, 10.5f) }, new (string, float, float)[] { ("OfficeBoxes", 5f, 11.4f) }, drone: false),
+            Plan(7, new[] { V(1.75f, 13f), V(3.925f, 13f), V(7.65f, 13f), V(5.85f, 13f), V(9.575f, 13f), V(11.5f, 13f), V(7.8f, 10.5f) }, new (string, float, float)[] { ("Copier", 5.6f, 10.5f) }, drone: false),
+            Plan(8, new[] { V(1.75f, 13f), V(3.925f, 13f), V(5.85f, 13f), V(7.65f, 13f), V(11.375f, 13f), V(9.45f, 13f), V(8f, 10.5f) }, new (string, float, float)[] { ("OfficeBoxes", 5f, 11.4f), ("Copier", 6f, 10.5f) }, drone: false),
+            Plan(9, new[] { V(1.75f, 13f), V(5.725f, 13f), V(3.8f, 13f), V(7.65f, 13f), V(9.575f, 13f), V(11.5f, 13f), V(5.5f, 10.5f) }, new (string, float, float)[] { ("Copier", 7.4f, 10.5f), ("OfficeBoxes", 10.6f, 11.4f) }, drone: false),
+            Plan(10, new[] { V(1.75f, 13f), V(5.725f, 13f), V(3.8f, 13f), V(7.65f, 13f), V(11.375f, 13f), V(9.45f, 13f), V(7.5f, 10.5f) }, new (string, float, float)[] { ("OfficeBoxes", 4.8f, 10.5f), ("Copier", 9.4f, 11.4f) }, drone: false),
+            Plan(11, new[] { V(1.75f, 13f), V(4.125f, 13f), V(8.25f, 13f), V(6.25f, 13f), V(10.375f, 13f), V(12.5f, 13f), V(6f, 10.5f) }, new (string, float, float)[] { ("Sandbags", 4.2f, 11.4f), ("AmmoCrate", 8.6f, 10.5f) }, drone: true),
+            Plan(12, new[] { V(1.75f, 13f), V(4.125f, 13f), V(8.25f, 13f), V(6.25f, 13f), V(12.375f, 13f), V(10.25f, 13f), V(8f, 10.5f) }, new (string, float, float)[] { ("Sandbags", 5.5f, 11.4f), ("AmmoCrate", 10.2f, 10.5f) }, drone: true),
+            Plan(13, new[] { V(1.75f, 13f), V(6.125f, 13f), V(4f, 13f), V(8.25f, 13f), V(10.375f, 13f), V(12.5f, 13f), V(5.5f, 10.5f) }, new (string, float, float)[] { ("Sandbags", 7.6f, 11.4f), ("AmmoCrate", 11.6f, 10.5f) }, drone: true),
+            Plan(14, new[] { V(1.75f, 13f), V(6.125f, 13f), V(4f, 13f), V(8.25f, 13f), V(12.375f, 13f), V(10.25f, 13f), V(8.5f, 10.5f) }, new (string, float, float)[] { ("Sandbags", 4.2f, 11.4f), ("AmmoCrate", 6.4f, 10.5f) }, drone: true),
+            Plan(15, new[] { V(1.75f, 13f), V(4.125f, 13f), V(8.25f, 13f), V(6.25f, 13f), V(12.375f, 13f), V(10.25f, 13f), V(6.5f, 10.5f) }, new (string, float, float)[] { ("Sandbags", 4.2f, 11.4f), ("AmmoCrate", 8.6f, 10.5f), ("Sandbags", 9.7f, 11.4f) }, drone: true),
+        };
+
+        static IEnumerable<DayPlan> MapPlans => DayPlans.Where(p => p.Day >= M.FirstDay && p.Day < M.FirstDay + 5);
+        const float DroneY = 12.2f; // 전장 카페 드론이 왕복하는 줄 (뒷벽 기기 앞)
+        static readonly Vector2 DroneRangeX = new Vector2(2.5f, 11.5f);
+        static readonly Dictionary<string, Vector2> ObstacleColliders = new Dictionary<string, Vector2>
+        {
+            { "OfficeBoxes", new Vector2(0.9f, 0.6f) }, { "Copier", new Vector2(0.9f, 0.6f) },
+            { "Sandbags", new Vector2(0.95f, 0.6f) }, { "AmmoCrate", new Vector2(0.9f, 0.6f) },
+        };
 
         static readonly Color DarkBrown = new Color32(0x3E, 0x27, 0x1A, 0xFF);
 
         enum Screen { Pos, Pickup, CupShelf, Espresso, IceMaker, Water, DrinkRoom, ShakeRoom, TrayReturn, Dishwash, Towel }
 
         // 기기 배치: 이름, 그림, 가운데 x, 아래쪽 y, 연결할 화면 (SFR-012, ADR-0016). 크기는 그림 크기로 정해짐
-        static readonly (string name, string sprite, float x, float y, Screen screen)[] Stations =
+        // 주방 기기 7개(앞 7개)는 그 맵 구간 첫날 배치로 만들고, 영업 때 KitchenLayout 이 DAY별 배치로 옮긴다
+        static (string name, string sprite, float x, float y, Screen screen)[] Stations => StationsAt(MapPlans.First().Stations);
+
+        static (string name, string sprite, float x, float y, Screen screen)[] StationsAt(Vector2[] k) => new[]
         {
-            // 뒤쪽 벽 (왼쪽부터)
-            ("설거지실", "StationDishwash", 1.75f, BackWallY, Screen.Dishwash),
-            ("쉐이크 제조실", "StationShakeBar", 3.125f, BackWallY, Screen.ShakeRoom),
-            ("제빙기", "StationIceMaker", 4.25f, BackWallY, Screen.IceMaker),
-            ("커피잔 선반", "StationCupShelf", 5.25f, BackWallY, Screen.CupShelf),
-            ("음료 제조실", "StationDrinkBar", 6.375f, BackWallY, Screen.DrinkRoom),
-            ("정수기", "StationWater", 7.5f, BackWallY, Screen.Water),
-            ("에스프레소 머신", "StationEspresso", 9, BackWallY, Screen.Espresso),
+            // 주방 (구간 첫날 배치)
+            ("설거지실", "StationDishwash", k[0].x, k[0].y, Screen.Dishwash),
+            ("쉐이크 제조실", "StationShakeBar", k[1].x, k[1].y, Screen.ShakeRoom),
+            ("제빙기", "StationIceMaker", k[2].x, k[2].y, Screen.IceMaker),
+            ("커피잔 선반", "StationCupShelf", k[3].x, k[3].y, Screen.CupShelf),
+            ("음료 제조실", "StationDrinkBar", k[4].x, k[4].y, Screen.DrinkRoom),
+            ("정수기", "StationWater", k[5].x, k[5].y, Screen.Water),
+            ("에스프레소 머신", "StationEspresso", k[6].x, k[6].y, Screen.Espresso),
             // 앞쪽 카운터 위 (왼쪽부터). x1~2는 주방 출입구
             ("행주 걸이", "StationTowel", TowelX, CounterTopY, Screen.Towel),
             ("포스기", "StationPos", 4.625f, CounterTopY, Screen.Pos),
@@ -67,9 +140,10 @@ namespace CafeTime.EditorTools
             // 홀 왼쪽 벽을 따라 세로로 긴 카운터 (예전 받침대 + 퇴식구를 한 그림으로 합침, 2026-11-12)
             ("퇴식구", "StationTrayReturn", 1.5f, 3.2f, Screen.TrayReturn),
         };
+        const int KitchenStationCount = 7;
 
         // 테이블 (테이블 수는 추후 결정, SFR-024). 아래쪽 줄의 y 와 손님이 걸어오는 가로 통로 y
-        static readonly float[] TableXs = { 13f, 16.4f, 19.8f };
+        static float[] TableXs => new[] { HX(13f), HX(16.4f), HX(19.8f) };
         static readonly (float y, float laneY)[] TableRows = { (8.5f, 10.1f), (5.2f, 6.8f), (1.9f, 3.7f) };
 
         // 기존 씬을 재생성하지 않고 진열장·손님 동선·행주 걸이·카운터 한 칸만 갱신 (SFR-012, 056).
@@ -126,11 +200,12 @@ namespace CafeTime.EditorTools
             so.ApplyModifiedProperties();
         }
 
+        // 구간별 카페 씬 3개(Cafe, CafeOffice, CafeBattle)를 모두 다시 만든다 (ADR-0079)
         [MenuItem("CafeTime/Build Cafe Scene")]
         public static void Build()
         {
             if (GameFont == null) { Debug.LogError("폰트 에셋이 없습니다. CafeTime > Setup Fonts 를 먼저 실행하세요."); return; }
-            if (!ConfirmOverwrite(ScenePath, "Cafe 씬")) return;
+            if (!ConfirmOverwrite(ScenePath, "카페 씬 3개(평범·회사·전장)")) return;
 
             GameBalanceAssetBuilder.CreateOrUpdate();
             PrepareWorldSprites(MapArtDir, new[] { "Floor", "FloorKitchen", "Wall", "WallPlain", "WallKitchen", "WallKitchenUpper", "WallTop", "Counter", "Door", "WorkDoneGrind", "WorkDoneShot", "WorkDoneWater", "WorkDoneBlend", "WorkDoneDish", "WorkBubble", "CleanRequest" });
@@ -145,7 +220,20 @@ namespace CafeTime.EditorTools
             SetSideBorder($"{HudArt}/GaugeFill.png", 8);   // 높이 16
             PrepareSprites(ItemIconDir);
             PrepareCupIcons();
+            PrepareWorldSprites(ObstacleArtDir, null); // 주방 장애물·드론 (ADR-0079)
 
+            foreach (var map in Maps)
+            {
+                M = map;
+                BuildMapScene();
+            }
+            M = Maps[0];
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.OpenScene(M.ScenePath); // 마지막에 만든 전장 씬이 열린 채 Play 하면 DAY 1 에 전장 배치가 나오므로 평범한 카페를 연다
+        }
+
+        static void BuildMapScene()
+        {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var globalLight = new GameObject("Global Light 2D").AddComponent<Light2D>();
             globalLight.lightType = Light2D.LightType.Global;
@@ -192,12 +280,11 @@ namespace CafeTime.EditorTools
             Set(input, "pauseMenu", ui.Pause);
             input.ApplyModifiedPropertiesWithoutUndo();
 
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            if (EditorBuildSettings.scenes.All(s => s.path != ScenePath))
+            EditorSceneManager.SaveScene(scene, M.ScenePath);
+            if (EditorBuildSettings.scenes.All(s => s.path != M.ScenePath))
                 EditorBuildSettings.scenes = EditorBuildSettings.scenes
-                    .Append(new EditorBuildSettingsScene(ScenePath, true)).ToArray();
-            AssetDatabase.SaveAssets();
-            Debug.Log("Cafe 씬 생성 완료: " + ScenePath);
+                    .Append(new EditorBuildSettingsScene(M.ScenePath, true)).ToArray();
+            Debug.Log($"{M.Label} 씬 생성 완료: {M.ScenePath}");
         }
 
         // ───────── 맵 (SFR-012) ─────────
@@ -350,54 +437,54 @@ namespace CafeTime.EditorTools
         static DecorResult BuildDecor()
         {
             var root = new GameObject("Decor").transform;
-            var windows = WindowXs.Select(x => Window(root, x, 13.4f)).ToArray();
+            var windows = WindowXs.Select(x => Window(root, HX(x), HY(13.4f))).ToArray();
             BreadShelf("빵 진열대 왼쪽", root, 4.3f);
             BreadShelf("빵 진열대 오른쪽", root, 7.7f);
             foreach (float y in new[] { 1f, 2f, 4.4f, 5f, 6f, 7f }) // 사이 y3~4.4 는 좌석으로 가는 통로
-                Decor("화분 칸막이", root, "PlanterSegment", 10.5f, y, Vector2.one);
-            for (int x = 11; x < MapWidth - 1; x++)
-                Decor("창가 바", root, "BarSegment", x + 0.5f, 12, Vector2.one);
+                Decor("화분 칸막이", root, "PlanterSegment", HX(10.5f), y, Vector2.one);
+            for (int x = KitchenRightX + 1; x < MapWidth - 1; x++)
+                Decor("창가 바", root, "BarSegment", x + 0.5f, HY(12), Vector2.one);
             for (int i = 0; i < 10; i++)
-                Decor($"스툴 {i + 1}", root, "Stool", 11.8f + i * 1.03f, 11.1f, new Vector2(0.6f, 0.6f));
+                Decor($"스툴 {i + 1}", root, "Stool", HX(11.8f) + i * 1.03f, HY(11.1f), new Vector2(0.6f, 0.6f));
             var boothYs = new[] { 2f, 4.6f, 7.2f, 9.8f };
             foreach (float y in boothYs)
-                Decor("부스", root, "Booth", 23.6f, y, new Vector2(2.56f, 1.6f));
+                Decor("부스", root, "Booth", HX(23.6f), y, new Vector2(2.56f, 1.6f));
 
             // 벽에 붙은 장식: 캐릭터가 닿지 않는 뒷벽이라 충돌 없음, 창문(-1)과 같은 줄
             var wall = new GameObject("Wall Decor").transform;
             wall.SetParent(root, false);
-            WallArt(wall, "포스터", "PosterCoffee", 14.3f, WallDecorY, -1);
-            WallArt(wall, "칠판 메뉴", "Chalkboard", 18f, WallDecorY - 0.1f, -1);
-            WallArt(wall, "식물 액자", "FrameBotanical", 21.7f, WallDecorY, -1);
-            WallArt(wall, "벽시계", "WallClock", 21.7f, 14.2f, -1);
-            WallArt(wall, "주방 선반 왼쪽", "KitchenShelf", 2.6f, 14f, -1);
-            WallArt(wall, "주방 선반 오른쪽", "KitchenShelf", 7.4f, 14f, -1);
+            WallArt(wall, "포스터", "PosterCoffee", HX(14.3f), HY(WallDecorY), -1);
+            WallArt(wall, "칠판 메뉴", "Chalkboard", HX(18f), HY(WallDecorY - 0.1f), -1);
+            WallArt(wall, "식물 액자", "FrameBotanical", HX(21.7f), HY(WallDecorY), -1);
+            WallArt(wall, "벽시계", "WallClock", HX(21.7f), HY(14.2f), -1);
+            WallArt(wall, "주방 선반 왼쪽", "KitchenShelf", 2.6f, HY(14f), -1);
+            WallArt(wall, "주방 선반 오른쪽", "KitchenShelf", 7.4f, HY(14f), -1);
             // 덩굴: 몰딩에서 늘어짐. 칠판·시계는 가리지 않게 창문 위에만
-            foreach (float x in new[] { 12.6f, 15.8f, 20.2f, 23.6f, 1.6f, 8.4f })
-                WallArt(wall, "덩굴", "VineTop", x, 14.3f, 1);
-            WallArt(wall, "칸막이 덩굴", "VineHang", 10.5f, 10.4f, 3);
+            foreach (float x in new[] { 12.6f, 15.8f, 20.2f, 23.6f })
+                WallArt(wall, "덩굴", "VineTop", HX(x), HY(14.3f), 1);
+            foreach (float x in new[] { 1.6f, 8.4f })
+                WallArt(wall, "덩굴", "VineTop", x, HY(14.3f), 1);
+            WallArt(wall, "칸막이 덩굴", "VineHang", HX(10.5f), HY(10.4f), 3);
 
             // 조명: 벽등 2개(뒷벽 양 끝), 창가 바 위 펜던트 4개, 부스 위 펜던트 4개
             var lamps = new List<CafeLamp>();
             var lampRoot = new GameObject("Lamps").transform;
             lampRoot.SetParent(root, false);
             foreach (float x in new[] { 11.3f, 24.7f })
-                lamps.Add(Lamp(lampRoot, "벽등", "WallSconce", x, 13.6f, -1, new Vector2(0, 0.55f), 1.6f, 0.5f));
+                lamps.Add(Lamp(lampRoot, "벽등", "WallSconce", HX(x), HY(13.6f), -1, new Vector2(0, 0.55f), 1.6f, 0.5f));
             foreach (float x in WindowXs)
-                lamps.Add(Lamp(lampRoot, "창가 펜던트", "PendantLamp", x, 13.2f, 6, new Vector2(0, 0.15f), 3.6f, 0.7f));
+                lamps.Add(Lamp(lampRoot, "창가 펜던트", "PendantLamp", HX(x), HY(13.2f), 6, new Vector2(0, 0.15f), 3.6f, 0.7f));
             foreach (float y in boothYs)
-                lamps.Add(Lamp(lampRoot, "부스 펜던트", "PendantLamp", 22.95f, y + 1.15f, 6, new Vector2(0, 0.15f), 3.3f, 0.65f));
+                lamps.Add(Lamp(lampRoot, "부스 펜던트", "PendantLamp", HX(22.95f), y + 1.15f, 6, new Vector2(0, 0.15f), 3.3f, 0.65f));
 
             // 낮 동안 창문 아래 바닥에 떨어지는 햇빛
             var windowLights = WindowXs.Select(x =>
             {
-                var light = PointLight(root, "창빛", new Vector3(x, 11.4f, 0), 3.2f, 0.35f, new Color(1f, 0.95f, 0.82f));
+                var light = PointLight(root, "창빛", new Vector3(HX(x), HY(11.4f), 0), 3.2f, 0.35f, new Color(1f, 0.95f, 0.82f));
                 return light;
             }).ToArray();
 
-            // 제빙기 창의 파란 LED 빛: 항상 은은하게 켜 둔다. 창 가운데 = 그림 왼쪽 아래에서 (52.5, 124)px (Art/Sprites/Cafe/Generation.md)
-            var iceMaker = Stations.First(s => s.sprite == "StationIceMaker");
-            PointLight(root, "제빙기 파란빛", new Vector3(iceMaker.x - 0.5f + 52.5f / 128f, iceMaker.y + 124f / 128f, 0), 1.3f, 0.45f, new Color(0.55f, 0.78f, 1f));
+            // 제빙기 파란 LED 빛은 DAY별 배치로 제빙기와 함께 옮기도록 BuildStations 에서 제빙기 아래에 붙인다
 
             return new DecorResult { Windows = windows, Lamps = lamps.ToArray(), WindowLights = windowLights };
         }
@@ -660,6 +747,9 @@ namespace CafeTime.EditorTools
             Set(customers, "gaugeFrame", LoadSprite($"{HudArt}/GaugeFrame.png"));
             Set(customers, "gaugeFill", LoadSprite($"{HudArt}/GaugeFill.png"));
             SetArray(customers, "tables", tables.Cast<Object>().ToArray());
+            // 홀 통로는 주방이 넓어진 만큼 오른쪽으로 (ADR-0079)
+            customers.FindProperty("hallRouteX").floatValue = HX(9.5f);
+            customers.FindProperty("hallAisleX").floatValue = HX(11.1f);
             customers.ApplyModifiedPropertiesWithoutUndo();
             SetBakeryPickupPoint(managers.Customers);
             return managers;
@@ -672,6 +762,13 @@ namespace CafeTime.EditorTools
             SetArray(staff, "tables", tables.Cast<Object>().ToArray());
             Set(staff, "gaugeFrame", LoadSprite($"{HudArt}/GaugeFrame.png")); // 음료 제작 게이지 (ADR-0074)
             Set(staff, "gaugeFill", LoadSprite($"{HudArt}/GaugeFill.png"));
+            // 구간별 맵의 동선 (ADR-0079): 홀은 오른쪽으로 민 만큼, 주방 통로는 맵마다
+            staff.FindProperty("hallRouteX").floatValue = HX(9.5f);
+            staff.FindProperty("hallAisleX").floatValue = HX(11.1f);
+            staff.FindProperty("hallPost").vector2Value = new Vector2(HX(11.1f), 3.7f);
+            staff.FindProperty("serveIdleSpot").vector2Value = new Vector2(HX(9.5f), 7.25f);
+            staff.FindProperty("kitchenLaneY").floatValue = M.KitchenLaneY;
+            staff.FindProperty("idleSpot").vector2Value = new Vector2(3.4f, M.KitchenLaneY);
             var definitions = CafeTime.Core.GameBalance.Instance.Staff;
             var looks = staff.FindProperty("looks");
             looks.arraySize = definitions.Count;
@@ -701,6 +798,7 @@ namespace CafeTime.EditorTools
         static void BuildStations(CafeUiBuilder.Screens ui, GameObject business)
         {
             var root = new GameObject("Stations").transform;
+            var kitchen = new List<Transform>();
             foreach (var s in Stations)
             {
                 var spritePath = $"{MapArtDir}/{s.sprite}.png";
@@ -741,7 +839,70 @@ namespace CafeTime.EditorTools
                 // 게이지·완료 말풍선은 그림 위쪽 투명 여백을 뺀 실제 윗면 위에 (믹서기가 너무 높이 뜨던 문제, 2026-12-09)
                 AddWorkStatus(s.screen, business, go, OpaqueHeight(spritePath, size.y));
                 highlight.gameObject.SetActive(false);
+                if (kitchen.Count < KitchenStationCount) kitchen.Add(go.transform);
+                // 제빙기 창의 파란 LED 빛: 항상 은은하게. 창 가운데 = 그림 왼쪽 아래에서 (52.5, 124)px (Art/Sprites/Cafe/Generation.md)
+                if (s.screen == Screen.IceMaker)
+                    PointLight(go.transform, "제빙기 파란빛", new Vector3(s.x - 0.5f + 52.5f / 128f, s.y + 124f / 128f, 0), 1.3f, 0.45f, new Color(0.55f, 0.78f, 1f));
             }
+            BuildKitchenLayout(kitchen, business);
+        }
+
+        // DAY별 주방 배치·장애물·드론 (ADR-0079)
+        static void BuildKitchenLayout(List<Transform> kitchen, GameObject business)
+        {
+            var go = new GameObject("KitchenLayout");
+            var layout = new SerializedObject(go.AddComponent<KitchenLayout>());
+            SetArray(layout, "stations", kitchen.Cast<Object>().ToArray());
+            Set(layout, "staff", business.GetComponent<StaffManager>());
+            var plans = MapPlans.ToArray();
+            var days = layout.FindProperty("days");
+            days.arraySize = plans.Length;
+            for (int i = 0; i < plans.Length; i++)
+            {
+                var day = days.GetArrayElementAtIndex(i);
+                day.FindPropertyRelative("day").intValue = plans[i].Day;
+                day.FindPropertyRelative("drone").boolValue = plans[i].Drone;
+                var stations = day.FindPropertyRelative("stations");
+                stations.arraySize = plans[i].Stations.Length;
+                for (int k = 0; k < plans[i].Stations.Length; k++) stations.GetArrayElementAtIndex(k).vector2Value = plans[i].Stations[k];
+                var obstacles = day.FindPropertyRelative("obstacles");
+                obstacles.arraySize = plans[i].Obstacles.Length;
+                for (int k = 0; k < plans[i].Obstacles.Length; k++)
+                {
+                    var (sprite, x, y) = plans[i].Obstacles[k];
+                    var o = obstacles.GetArrayElementAtIndex(k);
+                    o.FindPropertyRelative("sprite").objectReferenceValue = LoadSprite($"{ObstacleArtDir}/{sprite}.png");
+                    o.FindPropertyRelative("position").vector2Value = new Vector2(x, y);
+                    o.FindPropertyRelative("size").vector2Value = ObstacleColliders[sprite];
+                }
+            }
+            if (plans.Any(p => p.Drone)) Set(layout, "drone", BuildDrone(go.transform));
+            layout.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 전장 카페 정찰 드론 (ADR-0079): 뒷벽 기기 앞 줄을 왕복. 몸통 그림은 공중에 떠 있어 아래 1/4이 비어 있다
+        static KitchenDrone BuildDrone(Transform parent)
+        {
+            var go = new GameObject("정찰 드론");
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(DroneRangeX.x, DroneY, 0);
+            var body = go.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Kinematic;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = LoadSprite($"{ObstacleArtDir}/Drone0.png");
+            sr.spriteSortPoint = SpriteSortPoint.Pivot;
+            sr.sortingOrder = 5; // 공중이라 캐릭터·기기보다 앞
+            var hit = go.AddComponent<BoxCollider2D>();
+            hit.isTrigger = true;
+            hit.size = new Vector2(0.7f, 0.5f);
+            hit.offset = new Vector2(0, 0.25f);
+            var drone = go.AddComponent<KitchenDrone>();
+            var so = new SerializedObject(drone);
+            Set(so, "body", sr);
+            SetArray(so, "frames", new Object[] { LoadSprite($"{ObstacleArtDir}/Drone0.png"), LoadSprite($"{ObstacleArtDir}/Drone1.png") });
+            so.FindProperty("rangeX").vector2Value = DroneRangeX;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return drone;
         }
 
         // 반납된 쟁반 수(0~4)에 따라 퇴식구 그림을 바꾼다 (StationTrayReturn.png, StationTrayReturn1~4.png)
@@ -890,7 +1051,7 @@ namespace CafeTime.EditorTools
         static Transform BuildPlayer()
         {
             var go = new GameObject("Player");
-            go.transform.position = new Vector3(5.5f, 10.5f, 0);
+            go.transform.position = M.PlayerStart;
             var body = go.AddComponent<Rigidbody2D>();
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
             // 발밑만 충돌 영역 → 기기 앞까지 자연스럽게 다가감

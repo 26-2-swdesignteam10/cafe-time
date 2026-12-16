@@ -13,7 +13,7 @@ namespace CafeTime.EditorTools
     {
         static readonly string[] Order =
         {
-            SceneNames.Title, SceneNames.Story, SceneNames.OpenPrep, SceneNames.Cafe,
+            SceneNames.Title, SceneNames.Story, SceneNames.OpenPrep, SceneNames.Cafe, SceneNames.CafeOffice, SceneNames.CafeBattle,
             SceneNames.Score, SceneNames.Settlement, SceneNames.Ending,
         };
 

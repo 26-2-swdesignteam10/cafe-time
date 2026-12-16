@@ -25,6 +25,9 @@ namespace CafeTime.Player
         readonly List<Vector2> heldDirections = new List<Vector2>();
         Rigidbody2D body;
         Vector2 moveDirection;
+        Vector2 knockVelocity;
+        float knockUntil, stunnedUntil;
+        const float KnockSeconds = 0.15f;
 
         public bool IsMoving => moveDirection != Vector2.zero;
         public Vector2 Facing { get; private set; } = Vector2.down; // 마지막으로 바라본 방향 (SFR-018)
@@ -59,10 +62,20 @@ namespace CafeTime.Player
             if (IsMoving) Facing = moveDirection;
         }
 
-        // 키를 떼면 즉시 정지 (가속/감속 없음)
+        // 키를 떼면 즉시 정지 (가속/감속 없음). 밀려나는 중·멈춘 동안은 입력을 무시한다
         void FixedUpdate()
         {
-            body.linearVelocity = moveDirection * walkSpeed;
+            if (Time.time < knockUntil) body.linearVelocity = knockVelocity;
+            else if (Time.time < stunnedUntil) body.linearVelocity = Vector2.zero;
+            else body.linearVelocity = moveDirection * walkSpeed;
+        }
+
+        // 정찰 드론에 부딪힘 (ADR-0079): push 만큼 짧게 밀려난 뒤 stun 초 동안 멈춘다. 벽·기기에는 막힌다
+        public void Knock(Vector2 push, float stun)
+        {
+            knockVelocity = push / KnockSeconds;
+            knockUntil = Time.time + KnockSeconds;
+            stunnedUntil = Time.time + stun;
         }
     }
 }
