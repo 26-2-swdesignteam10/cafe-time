@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace CafeTime.Cafe
 {
     // 기기 화면 공통 (SFR-029, 037, 041, 044, 052, 059, 063): 열려 있는 동안 기기·손 상태가 바뀌면 다시 그리고,
-    // 열면 맵의 완료 아이콘(SFR-022)을 지운다. 기기 상태는 화면이 아니라 기기 오브젝트에 있어서 닫아도 유지된다
+    // 열거나 닫으면 맵의 완료 아이콘(SFR-022)을 지운다. 기기 상태는 화면이 아니라 기기 오브젝트에 있어서 닫아도 유지된다
     public abstract class StationScreen : Popup
     {
         // 완료 아이콘을 지울 기기 (없으면 null)
@@ -30,6 +30,13 @@ namespace CafeTime.Cafe
             base.Open();
             Work?.ClearDone();
             Refresh();
+        }
+
+        // 화면을 연 채로 끝난 작업은 이미 본 것이므로 닫을 때도 지운다 (2026-12-17 사용자 요청)
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            Work?.ClearDone();
         }
 
         protected void RefreshIfOpen()

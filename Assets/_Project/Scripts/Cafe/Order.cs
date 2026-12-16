@@ -23,6 +23,9 @@ namespace CafeTime.Cafe
         // 진상 손님이 불만을 말해 다시 만드는 주문 (ADR-0058). 손님 일행이 받으러 오지만 선입선출 판정에서 빠진다
         public bool IsRemake => Party != null && Party.Remaking;
 
+        // 보스(단골 중간보스, 구간 보스)의 주문. 음료 알바생이 대신 만들지 않는다 (ADR-0081)
+        public bool IsBoss => Party != null && (Party.IsBoss || Party.IsChapterBoss);
+
         public Order(int number, List<OrderLine> lines, int paid, CustomerParty party, GroupOrder group = null, InfluencerVisit influencer = null)
         {
             Number = number;

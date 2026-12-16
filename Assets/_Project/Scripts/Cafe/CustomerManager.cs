@@ -128,6 +128,45 @@ namespace CafeTime.Cafe
             party.Gauge.Show(true);
         }
 
+        // 앉은 채로 포스기 없이 바로 주문·결제하고 기다린다 (단골 보스의 둘째 잔 ADR-0080, 구간 보스 ADR-0081)
+        public void OrderFromSeat(CustomerParty party, OrderLine line, float patience)
+        {
+            party.Wanted = new List<OrderLine> { line };
+            party.WaitedSeconds = 0f;
+            party.Paid = line.Price;
+            Save.money += line.Price;
+            Result.revenue += line.Price;
+            party.Order = OrderBoard.Instance.Register(new List<OrderLine> { line.Copy() }, line.Price, party);
+            WaitForRemake(party, patience);
+        }
+
+        // 구간 보스 일행이 줄을 서지 않고 바로 테이블로 간다 (ADR-0081). 빈 테이블이 모자라면 null
+        public List<CustomerParty> SpawnBoss(BossEvent boss, CustomerLook look)
+        {
+            var free = tables.Where(t => t.IsFree).ToList();
+            if (free.Count < boss.tables) return null;
+            var result = new List<CustomerParty>();
+            for (int i = 0; i < boss.tables; i++)
+            {
+                // 첫 자리만 보스, 나머지는 일행
+                var members = Enumerable.Range(0, boss.partySize)
+                    .Select(m => i == 0 && m == 0 ? look : looks[Random.Range(0, looks.Length)]).ToList();
+                var party = Spawn(free, new List<OrderLine>(), members, toTable: true);
+                party.IsChapterBoss = true;
+                free.Remove(party.Table);
+                result.Add(party);
+            }
+            return result;
+        }
+
+        // 구간 보스 일행이 남은 주문을 거두고 떠난다. 결제는 그대로
+        public void DismissBoss(CustomerParty party)
+        {
+            if (party.Order != null) OrderBoard.Instance.Remove(party.Order);
+            party.Order = null;
+            Leave(party, lost: false);
+        }
+
         // 오늘 점심시간 러시가 있으면 메뉴를 확인해 둔다 (SFR-009 DAY 11, ADR-0050)
         void SetUpLunchRush()
         {
@@ -217,7 +256,9 @@ namespace CafeTime.Cafe
         {
             float dt = GameClock.Delta;
             // 연습 튜토리얼은 무작위 손님·이벤트 손님 없이 SpawnTutorial 로 부른 손님만 온다 (ADR-0067)
-            if (!closed && !GameClock.Instance.IsEntryClosed && !TutorialSession.Active)
+            // 구간 보스가 들어올 자리를 비우는 동안에도 받지 않는다 (ADR-0081)
+            var boss = BossManager.Instance;
+            if (!closed && !GameClock.Instance.IsEntryClosed && !TutorialSession.Active && (boss == null || !boss.BlocksGuests))
             {
                 // 방문 시각이 된 단골. 만석·줄이 가득 차면 자리가 날 때까지 기다렸다 들어온다 (ADR-0049)
                 for (int i = dueRegulars.Count - 1; i >= 0; i--)
@@ -247,6 +288,7 @@ namespace CafeTime.Cafe
             var interval = rushing ? rush.arrivalInterval : Difficulty.arrivalInterval; // 점심 러시 중에는 몰려온다 (ADR-0050)
             // 배율이 클수록 손님이 자주 온다 (SFR-009 인플루언서 ADR-0048, SFR-072 평판 ADR-0075). 평판 배율은 러시에는 적용하지 않는다
             float rate = visitorRate * (rushing ? 1f : reputationRate);
+            if (BossManager.Instance != null) rate /= BossManager.Instance.ArrivalMultiplier; // 보스전 동안은 드물게 (ADR-0081)
             return Random.Range(interval.x, interval.y) / rate;
         }
 
@@ -312,7 +354,7 @@ namespace CafeTime.Cafe
             return true;
         }
 
-        CustomerParty Spawn(List<CafeTable> free, List<OrderLine> wants, List<CustomerLook> memberLooks)
+        CustomerParty Spawn(List<CafeTable> free, List<OrderLine> wants, List<CustomerLook> memberLooks, bool toTable = false)
         {
             int size = memberLooks.Count;
             var party = new GameObject("Party").AddComponent<CustomerParty>();
@@ -329,6 +371,12 @@ namespace CafeTime.Cafe
 
             if (AudioManager.Instance != null)
                 AudioManager.Instance.PlayCustomerEnter();
+
+            if (toTable)
+            {
+                WalkToTable(party, fromDoor: true);
+                return party;
+            }
 
             // 베이커리를 고른 손님은 먼저 진열장에 들른다 (SFR-026, 056).
             if (party.Wanted.Any(l => l.Menu.IsDessert))
@@ -452,13 +500,27 @@ namespace CafeTime.Cafe
 
             LeaveQueue(party);
             party.Gauge.Show(false);
+            WalkToTable(party, fromDoor: false);
+            if (order.ItemCount == 0) Serve(order, new List<HeldItem>()); // 베이커리만 결제하면 제조 대기 없음
+            return order;
+        }
+
+        void WalkToTable(CustomerParty party, bool fromDoor)
+        {
             party.Current = CustomerParty.State.ToTable;
             var table = party.Table;
             for (int i = 0; i < party.Members.Count; i++)
             {
                 var member = party.Members[i];
                 var seat = table.Seat(i);
-                var points = new List<Vector3>
+                var points = new List<Vector3>();
+                if (fromDoor)
+                {
+                    points.Add(new Vector3(doorOutside.x, bottomLaneY));
+                    points.Add(new Vector3(aisleX, bottomLaneY));
+                    points.Add(new Vector3(aisleX, queueLaneY));
+                }
+                points.AddRange(new[]
                 {
                     new Vector3(hallRouteX, queueLaneY),
                     new Vector3(hallRouteX, hallLaneY),
@@ -466,11 +528,9 @@ namespace CafeTime.Cafe
                     new Vector3(hallAisleX, table.LaneY),
                     new Vector3(seat.x, table.LaneY),
                     seat,
-                };
+                });
                 member.WalkToSeat(points, table.SeatFacing(i));
             }
-            if (order.ItemCount == 0) Serve(order, new List<HeldItem>()); // 베이커리만 결제하면 제조 대기 없음
-            return order;
         }
 
         // ───────── 서빙 (SFR-056, 058) ─────────
@@ -501,7 +561,7 @@ namespace CafeTime.Cafe
                 // 보스 팁은 이겼을 때 RegularBossManager 가 준다 (ADR-0080)
                 if (!party.IsBoss && satisfaction >= balance.RegularTipMinSatisfaction) tip = balance.RegularTip;
             }
-            else if (Random.value < balance.MaxTipChance * satisfaction / 100f) tip = tipPerPerson * party.Members.Count;
+            else if (!party.IsChapterBoss && Random.value < balance.MaxTipChance * satisfaction / 100f) tip = tipPerPerson * party.Members.Count;
             Save.money += tip;
             Result.tips += tip;
 
@@ -511,6 +571,7 @@ namespace CafeTime.Cafe
             party.StayTotal = party.StayLeft; // 먹는 진행률 기준 (ADR-0053)
             party.Current = CustomerParty.State.Drinking;
             if (party.IsBoss) regularBoss.Served(party, items); // 첫 잔이면 둘째 잔을 주문하고 다시 기다린다
+            if (party.IsChapterBoss) BossManager.Instance.Served(party, items); // 남은 주문이 있으면 이어서 주문한다 (ADR-0081)
         }
 
         // 진상 손님에게 다시 만든 음료 (ADR-0058). 주문 완료·만족도·팁은 처음 서빙 때 이미 셌으므로 다시 세지 않는다.
@@ -689,6 +750,11 @@ namespace CafeTime.Cafe
                     if (party.Arrived)
                     {
                         foreach (var m in party.Members) m.Sit();
+                        if (party.IsChapterBoss)
+                        {
+                            BossManager.Instance.Seated(party); // 앉자마자 주문한다 (ADR-0081)
+                            break;
+                        }
                         party.Current = CustomerParty.State.Waiting;
                         party.MaxPatience = party.Patience = Difficulty.servePatience;
                         party.Gauge.transform.position = party.Table.GaugePoint.position;
@@ -704,7 +770,12 @@ namespace CafeTime.Cafe
                     if (party.Patience <= 0)
                     {
                         Refund(party);
-                        Leave(party, lost: true);
+                        if (party.IsChapterBoss)
+                        {
+                            Result.customersLost++;
+                            BossManager.Instance.Missed(party); // 데미지 0, 남은 주문이 있으면 이어서 (ADR-0081)
+                        }
+                        else Leave(party, lost: true);
                     }
                     break;
 

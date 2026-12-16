@@ -30,7 +30,7 @@ namespace CafeTime.Cafe
         public bool IsOvertime { get; private set; }  // 마감 시각을 넘겨 영업 중
         public bool IsClosed { get; private set; }    // 하루 영업이 끝남 (EndDay). 시계가 멈춘다
         // 마감 시각을 넘긴 게임 시간(분). 넘기지 않았으면 0
-        public float OvertimeMinutes => Mathf.Max(0f, minutes - balance.CloseHour * 60f);
+        public float OvertimeMinutes => Mathf.Clamp(minutes - balance.CloseHour * 60f, 0f, (balance.ForceCloseHour - balance.CloseHour) * 60f);
         public float Hour => minutes / 60f; // 시간대 연출용 (DaylightCycle)
         public string TimeText => $"{(int)minutes / 60:00}:{(int)minutes % 60 / 10 * 10:00}"; // 10분 단위 표시
         public float Minutes => minutes; // 00:00 부터의 게임 시간(분)

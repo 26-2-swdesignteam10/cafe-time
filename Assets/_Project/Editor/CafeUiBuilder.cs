@@ -316,6 +316,14 @@ namespace CafeTime.EditorTools
 
             var view = rt.gameObject.AddComponent<TicketView>();
             var so = new SerializedObject(view);
+            // 보스 주문은 버건디 머리띠가 있는 전용 종이로 바꾼다 (ADR-0081)
+            Set(so, "paper", paper);
+            Set(so, "normalPaper", paper.sprite);
+            Set(so, "bossPaper", BossUiBuilder.ReceiptPaper());
+            var boss = AddText(NewUI("BossOrder", rt), "", 24, Cream);
+            boss.gameObject.AddComponent<LayoutElement>().preferredHeight = 40; // 종이 머리띠(y 20~74) 안
+            boss.gameObject.SetActive(false);
+            Set(so, "bossText", boss);
             var shop = NewUI("ShopName", rt);
             AddImage(shop, B("ReceiptShopName"), Cream).preserveAspect = true;
             shop.gameObject.AddComponent<LayoutElement>().preferredHeight = 38;
@@ -988,15 +996,15 @@ namespace CafeTime.EditorTools
 
             var slots = NewUI("Slots", rt);
             var grid = slots.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(112, 112);
-            grid.spacing = new Vector2(12, 12);
+            grid.cellSize = new Vector2(116, 124);
+            grid.spacing = new Vector2(12, 4);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 2;
             grid.childAlignment = TextAnchor.UpperCenter;
             Set(so, "slotContainer", slots);
             var slot = NewUI("Slot", slots);
-            var slotButton = AddButton(slot, LoadSprite($"{Stations}/PickupTraySlot.png"), Cream);
-            var icon = AddImage(Centered("Icon", slot, 0, 0, 104, 104), null, Color.clear);
+            var slotButton = AddButton(slot, LoadSprite($"{Stations}/PickupCoaster.png"), Cream); // 컵받침. 음료가 그 위에 서 있다 (2026-12-17 사용자 요청)
+            var icon = AddImage(Centered("Icon", slot, 0, 8, 96, 120), null, Color.clear);
             icon.preserveAspect = true;
             Set(so, "slotTemplate", slotButton);
 

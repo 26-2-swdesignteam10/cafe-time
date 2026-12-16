@@ -17,6 +17,11 @@ namespace CafeTime.Cafe
         [Tooltip("단체 주문일 때만 보이는 줄: '단체 주문' 글자 이미지 + 마감 시각 (ADR-0042)")]
         [SerializeField] GameObject groupRow;
         [SerializeField] TMP_Text deadlineText;
+        [Header("보스 주문 (ADR-0081)")]
+        [SerializeField] Image paper;
+        [SerializeField] Sprite normalPaper, bossPaper;
+        [Tooltip("보스 주문일 때만 보이는 머리띠 글자")]
+        [SerializeField] TMP_Text bossText;
 
         public void Setup(Order order, int placed, bool serving = false)
         {
@@ -39,6 +44,10 @@ namespace CafeTime.Cafe
             string maker = staff != null ? staff.DrinkMakerStatus(order) : null;
             if (statusText != null) statusText.text = serving ? "서빙 중" : placed >= order.ItemCount ? "픽업 준비 완료"
                 : maker ?? "음료 준비 중";
+            paper.sprite = order.IsBoss ? bossPaper : normalPaper;
+            paper.pixelsPerUnitMultiplier = paper.sprite.rect.width / ((RectTransform)transform).sizeDelta.x; // 종이 폭에 맞춘 테두리 굵기
+            bossText.gameObject.SetActive(order.IsBoss);
+            if (order.IsBoss) bossText.text = order.Party.IsChapterBoss ? "보스 주문" : "까다로운 단골 주문";
             GroupDeadline.Show(order, groupRow, deadlineText);
             gameObject.SetActive(true);
             // SFR-013: 줄바꿈까지 계산한 종이 높이를 가로 목록이 배치하기 전에 확정한다

@@ -214,6 +214,7 @@ namespace CafeTime.EditorTools
             PrepareWorldSprites(PlayerArtDir, null);
             PrepareWorldSprites(CustomerArtDir, null);
             PrepareWorldSprites(StaffArtDir, null); // 알바생 (ADR-0057)
+            PrepareWorldSprites(BossUiBuilder.SpriteDir, null); // 구간 보스 (ADR-0081)
             var worldHud = new[] { "PromptKey", "GaugeFrame", "GaugeFill" }; // 맵 위에 그리는 HUD 그림
             PrepareWorldSprites(HudArt, worldHud, worldHud);
             SetSideBorder($"{HudArt}/GaugeFrame.png", 12); // 9-slice: 캡슐 양끝 반원 (높이 24)
@@ -259,6 +260,7 @@ namespace CafeTime.EditorTools
             Set(influencer, "dialog", ui.Dialog);
             Set(influencer, "portrait", LoadSprite($"{CustomerArtDir}/Customer2Portrait.png"));
             influencer.ApplyModifiedPropertiesWithoutUndo();
+            BossUiBuilder.Build(managers.Business); // 구간 보스 (ADR-0081)
             BuildStations(ui, managers.Business);
             var player = BuildPlayer();
 
@@ -366,13 +368,14 @@ namespace CafeTime.EditorTools
             return tilemap;
         }
 
-        // 4인용 테이블 + 양옆 의자. 손님은 의자 2자리 + 테이블 뒤 2자리에 앉는다
+        // 4인용 테이블 + 양옆 의자 + 뒤쪽 정면 의자 2개. 손님은 의자 2자리 + 테이블 뒤 2자리에 앉는다
         static CafeTable[] BuildSeating()
         {
             var root = new GameObject("Seating").transform;
             var tableSprite = LoadSprite($"{MapArtDir}/Table.png");
             var chairLeft = LoadSprite($"{MapArtDir}/ChairLeft.png");
             var chairRight = LoadSprite($"{MapArtDir}/ChairRight.png");
+            var chairFront = LoadSprite($"{MapArtDir}/ChairFront.png");
             var tables = new List<CafeTable>();
             foreach (var (y, laneY) in TableRows)
             foreach (float x in TableXs)
@@ -381,6 +384,9 @@ namespace CafeTime.EditorTools
                 // 의자는 충돌 없음 (ADR-0025): 충돌이 있으면 옆 테이블 의자와의 틈이 0.3칸뿐이라 세로로 지나갈 수 없다
                 WorldObject("ChairLeft", table.transform, chairLeft, x - 1.3f, y, Vector2.zero);
                 WorldObject("ChairRight", table.transform, chairRight, x + 1.3f, y, Vector2.zero);
+                // 뒤쪽 자리(SeatBack)보다 살짝 뒤라 앉은 손님이 의자 앞에 그려진다 (2026-12-17 사용자 요청)
+                WorldObject("ChairBackLeft", table.transform, chairFront, x - 0.5f, y + 0.97f, Vector2.zero);
+                WorldObject("ChairBackRight", table.transform, chairFront, x + 0.5f, y + 0.97f, Vector2.zero);
 
                 var seats = new[]
                 {
@@ -726,24 +732,7 @@ namespace CafeTime.EditorTools
             var customers = new SerializedObject(managers.Customers);
             var looks = customers.FindProperty("looks");
             looks.arraySize = 4;
-            for (int i = 0; i < 4; i++)
-            {
-                var look = looks.GetArrayElementAtIndex(i);
-                // 필드 이름 = 포즈 이름의 첫 글자만 소문자 (SitLeft → sitLeft). SitLeft/SitRight 는 의자에 앉은 옆모습 (SFR-024)
-                foreach (var pose in new[] { "Down", "Up", "Left", "Right", "Sit", "SitLeft", "SitRight" })
-                    look.FindPropertyRelative(char.ToLower(pose[0]) + pose.Substring(1)).objectReferenceValue = LoadSprite($"{CustomerArtDir}/Customer{i + 1}{pose}.png");
-                // 걷기: 오른발·서기·왼발·서기 (플레이어와 같은 순서, 2026-11-19 캐릭터 개편)
-                foreach (var dir in new[] { "Down", "Up", "Left", "Right" })
-                {
-                    string Frame(string step) => $"{CustomerArtDir}/Customer{i + 1}{dir}{step}.png";
-                    var idle = LoadSprite(Frame(""));
-                    var walk = look.FindPropertyRelative("walk" + dir);
-                    var frames = new[] { LoadSprite(Frame("1")), idle, LoadSprite(Frame("2")), idle };
-                    walk.arraySize = frames.Length;
-                    for (int f = 0; f < frames.Length; f++) walk.GetArrayElementAtIndex(f).objectReferenceValue = frames[f];
-                }
-                look.FindPropertyRelative("portrait").objectReferenceValue = LoadSprite($"{CustomerArtDir}/Customer{i + 1}Portrait.png");
-            }
+            for (int i = 0; i < 4; i++) FillLook(looks.GetArrayElementAtIndex(i), $"{CustomerArtDir}/Customer{i + 1}");
             Set(customers, "gaugeFrame", LoadSprite($"{HudArt}/GaugeFrame.png"));
             Set(customers, "gaugeFill", LoadSprite($"{HudArt}/GaugeFill.png"));
             SetArray(customers, "tables", tables.Cast<Object>().ToArray());
@@ -753,6 +742,25 @@ namespace CafeTime.EditorTools
             customers.ApplyModifiedPropertiesWithoutUndo();
             SetBakeryPickupPoint(managers.Customers);
             return managers;
+        }
+
+        // 손님·보스 그림 묶음. path = 폴더/이름 앞부분 (Customer1Down.png → .../Customer1)
+        internal static void FillLook(SerializedProperty look, string path)
+        {
+            // 필드 이름 = 포즈 이름의 첫 글자만 소문자 (SitLeft → sitLeft). SitLeft/SitRight 는 의자에 앉은 옆모습 (SFR-024)
+            foreach (var pose in new[] { "Down", "Up", "Left", "Right", "Sit", "SitLeft", "SitRight" })
+                look.FindPropertyRelative(char.ToLower(pose[0]) + pose.Substring(1)).objectReferenceValue = LoadSprite($"{path}{pose}.png");
+            // 걷기: 오른발·서기·왼발·서기 (플레이어와 같은 순서, 2026-11-19 캐릭터 개편)
+            foreach (var dir in new[] { "Down", "Up", "Left", "Right" })
+            {
+                string Frame(string step) => $"{path}{dir}{step}.png";
+                var idle = LoadSprite(Frame(""));
+                var walk = look.FindPropertyRelative("walk" + dir);
+                var frames = new[] { LoadSprite(Frame("1")), idle, LoadSprite(Frame("2")), idle };
+                walk.arraySize = frames.Length;
+                for (int f = 0; f < frames.Length; f++) walk.GetArrayElementAtIndex(f).objectReferenceValue = frames[f];
+            }
+            look.FindPropertyRelative("portrait").objectReferenceValue = LoadSprite($"{path}Portrait.png");
         }
 
         // 알바생 (ADR-0057): 그림 묶음은 손님과 같은 구조 (Staff{id}Down.png, Staff{id}Down1.png ...)

@@ -203,3 +203,24 @@ Use case: stylized-concept. ONE premium cafe game primary UI action button, wide
 - Unity6000.6.4f1에서 신규 PNG를 임포트하여 `.meta` 자동 생성 후 Sprite/Single/Bilinear/Mip Maps 끔/Alpha Is Transparency 켬 및 실제 표시 크기를 확인한다. 코드·씬·프리팹·.asset·.meta는 직접 변경하지 않았다. 새 ADR 없음.
 
 - 이번 7장 전체 검사: Pillow PNG 디코딩·RGBA·지정 크기·투명 외곽·알파0 픽셀의 RGB0 검사 통과. 토스트 여백8px 및 NumberStand 하단 접촉 검사 통과. 최종 한글 눈 검수 완료. 대상 Generation.md 4개의 `git diff --check` 통과. `bash .github/scripts/check-repo.sh`는 수 분간 출력 없이 실행되어 중단했으며 전체 저장소 검사 통과 여부는 확인하지 못했다. 검수 미리보기·검사 결과는 저장소 밖 `C:/Users/k9425/AppData/Local/Temp/cafe-serving-20261216/Review.png`, `Validation.json`에만 저장했다. 이번 작업에서 저장소에 쓴 파일은 요청 PNG7장과 Generation.md4개뿐이며 동시 작업 변경은 보존했다.
+
+
+## 2026-12-17 픽업대 음료용 타원 컵받침
+
+- 새 파일: `PickupCoaster.png`, **464×496 PNG / RGBA**, 게임 표시116×124. 기존 PNG는 덮어쓰지 않았다.
+- 도구: OpenAI 내장 `image_gen.imagegen`으로 원화1장 생성 + Python3 / Pillow로 크롭·리샘플링·알파 정리·합성 검수. 연속 알파를 유지했다.
+- 참조: `Art/UI/DrinkResult/LatteHot.png`, `AmericanoIce.png`(부드러운 일러스트·음료와 잔받침의 비스듬한 시점), 같은 폴더 `PickupTray.png`(갈색 안쪽 바탕). 세 파일을 직접 열고 생성 도구에도 참조 이미지로 전달했다. `PickupTraySlot.png`도 열어 기존 정면 원형과 비교했다. `docs/ART_STYLE.md`의 Stations/DrinkResult 부드러운 일러스트 예외와 이번 요청을 따랐다.
+- 생성 원본: `C:/Users/k9425/.codex/generated_images/01a28019-0bc4-7da3-af95-91f6cc6605a1/exec-eb729f5a-ecf8-4bf3-a0f2-c81527940592.png` (1213×1296).
+- 실제 생성 프롬프트(단일 호출, `transparent_background=true`, 위 참조3장):
+
+```text
+Use case: stylized-concept. Asset type: ONE transparent Unity cafe game coaster sprite, PickupCoaster.png. Input images are STYLE AND PERSPECTIVE REFERENCES ONLY: LatteHot.png and AmericanoIce.png show the smooth painted drink illustration and oblique side/elevated perspective; PickupTray.png gives the warm brown surface it must contrast against. Do not reproduce drinks or tray. Create one plain thin cork/kraft drink coaster, a horizontally flattened ellipse seen at the same oblique perspective as the cup bases/saucer in the reference drinks. Warm light kraft/cork tan face, very fine understated cork texture, ONE thin dark forest-green #1F362B perimeter line, subtle shallow material thickness at the front and a restrained soft contact shadow immediately underneath. Smooth clean softly shaded illustration, NOT pixel art, no stepped outlines. Calm nearly unpatterned surface, no inner rings, no cup-shaped well, no raised ceramic plate rim. Composition: intended final transparent RGBA canvas 464x496. Coaster silhouette including shadow within x24..440,y340..484, horizontally centered at x232, face center approximately y408. The entire upper portion y0..330 must be perfectly transparent and empty. Coaster is about 416 wide and 144 high including shadow. All edges fully visible with padding. This will underlay a 640x800 drink resized to384x480 and placed at(40,0); saucer or cup bottom must sit naturally across the middle of the coaster. True alpha transparent background, smooth antialiased alpha allowed. No text, letters, logo, watermark, props, drinks, people, background plane, backdrop, checkerboard or extra objects.
+```
+
+- 후처리: 원화 알파3 미만의 미세 잡점을 제거하고 실체 경계(92,905)–(1105,1285)를 크롭했다. 그림자 포함416×144로 Lanczos 리샘플링하여 새 투명 캔버스의(24,340)에 배치했다. 최종 알파0 픽셀의 RGB를 모두0으로 정리했다. 코르크/크라프트 바탕·얇은 짙은 초록 테두리·앞쪽의 얕은 두께·바닥 접촉 그림자를 유지했다. 별도 글자·무늬는 추가하지 않았다.
+- 수치 검사: PNG 디코딩, RGBA,464×496, 알파256단계, 알파 실체 bbox **(24,340)–(440,484)**(우·하 배타), y0~339 완전 투명, 알파0 픽셀 RGB0 확인.
+- 육안 검수: 최종 저장 PNG를 직접 열었으며, 갈색 트레이 안쪽 색#806046 위에 단독/HOT/ICE를 나란히 합성했다. 두 DrinkResult 원본640×800을384×480으로 줄이고 컵받침 위(40,0)에 그대로 겹쳤다. HOT 잔받침과 ICE 컵 바닥 모두 가로 중앙이며 컵받침 표면 안에 놓인다. ICE 바닥은 HOT 잔받침보다 표면 앞쪽에 놓이지만 외곽을 벗어나지 않고 떠 보이지 않는 것을 확인했다. 추가 위치 이동은 하지 않았다. 전체116×124 축소본도 직접 열어 테두리·두께·음료 접촉을 확인했다. 잘림·불필요한 배경 잔여물·문자·인물 없음.
+- 임시 합성본·작업 자료는 저장소 밖 `C:/Users/k9425/AppData/Local/Temp/cafe-coaster-a4ccgaqb/`에만 저장했다. 최종 검수본 `ReviewFinal.png`.
+- Unity에서 남은 확인: Unity6000.6.4f1로 돌아가 신규 PNG를 임포트해 `.meta` 자동 생성 후 Sprite(2D and UI)/Single/Bilinear/Mip Maps 끔/Alpha Is Transparency 켬으로 확인한다. 실제116×124 표시와 음료384×480의 상대 배치는 Play 화면에서 최종 확인이 필요하다. 코드·씬·프리팹·.asset·.meta·docs/는 수정하지 않았다. 커밋 및 ADR 변경 없음.
+
+- ??? ??: `git diff --check -- Assets/_Project/Art/UI/Stations/Generation.md` ??. `bash .github/scripts/check-repo.sh`? ? ?? ?? ?? ???? ????? ?? ?? ?? ??? ???? ???. ? PNG ???????? ??? ??? ????.

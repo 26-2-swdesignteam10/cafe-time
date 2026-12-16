@@ -9,7 +9,7 @@ namespace CafeTime.Cafe
         // 끝났지만 플레이어가 아직 기기 화면을 열어 보지 않은 작업 종류. 없으면 None
         WorkKind Done { get; }
 
-        // 기기 화면을 열면 호출 → 완료 아이콘이 사라짐
+        // 기기 화면을 열거나 닫으면 호출 → 완료 아이콘이 사라짐
         void ClearDone();
     }
 }

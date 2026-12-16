@@ -44,6 +44,10 @@ namespace CafeTime.EditorTools
             ("drinkGoodClip", "SFX/drinkgoodsound.wav", "drinkCompleteVolume", 0.4f),
             ("drinkNormalClip", "SFX/drinknormalsound.wav", "drinkCompleteVolume", 0.4f),
             ("drinkBadClip", "SFX/drinkbadsound.wav", "drinkCompleteVolume", 0.4f),
+            // 구간 보스 연출 (ADR-0081)
+            ("bossSirenClip", "SFX/bosssiren.wav", "bossVolume", 0.5f),
+            ("bossImpactClip", "SFX/bossimpact.wav", "bossVolume", 0.5f),
+            ("bossHitClip", "SFX/bosshit.wav", "bossVolume", 0.5f),
         };
 
         [MenuItem("CafeTime/Build Audio Manager")]

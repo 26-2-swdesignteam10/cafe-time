@@ -10,6 +10,7 @@ namespace CafeTime.Cafe
 {
     // 시럽 아트 창 (ADR-0059): 우유가 든 잔에 카라멜·초코 시럽 펌프를 누르면 재료 작업 창 대신 열린다.
     // 위에서 본 잔 위에 점선 안내(카라멜 = 격자, 초코 = 지그재그)가 나오고, 소스 병을 끌어 따라 뿌린다.
+    // 병 끝(마우스)이 점선에 닿아 있을 때만 시럽이 나온다 (2026-12-17 사용자 요청).
     // '완성'을 누르면 안내를 얼마나 따라 그렸는지(정확도)가 잔에 기록되고, 판정 때 기준 미만이면 등급이 한 단계 내려간다
     public class SyrupArtScreen : Popup
     {
@@ -21,7 +22,6 @@ namespace CafeTime.Cafe
         [SerializeField] Vector2 liquidCenter = new Vector2(0.5f, 0.5f);
         [SerializeField] float liquidRadius = 170f / 440f;
         [SerializeField] RawImage drawImage;       // 잔 그림과 같은 자리. 뿌린 시럽을 그리는 텍스처
-        [SerializeField] PointerDragRelay drawArea;
         [SerializeField] int textureSize = 256;
         [Tooltip("시럽 선 굵기 (텍스처 px 반지름)")]
         [SerializeField] float brushRadius = 4f;
@@ -29,12 +29,13 @@ namespace CafeTime.Cafe
         [Header("점선 안내")]
         [SerializeField] RectTransform guideRoot;  // 잔 그림과 같은 자리
         [SerializeField] Image guideDot;           // 복제해 쓰는 점 (꺼 둠)
-        [Tooltip("점 간격, 따라 그렸다고 보는 거리 (액체 원 반지름 = 1 기준)")]
+        [Tooltip("점 간격, 점선에 닿았다고 보는 거리 (액체 원 반지름 = 1 기준)")]
         [SerializeField] float dotSpacing = 0.09f;
         [SerializeField] float tolerance = 0.08f;
 
         [Header("소스 병 (노즐 끝 = 피벗)")]
         [SerializeField] Image bottle;
+        [SerializeField] PointerDragRelay bottleGrab;
         [SerializeField] Sprite caramelBottle;
         [SerializeField] Sprite chocolateBottle;
         [SerializeField] Color caramelColor = new Color32(0xB8, 0x6A, 0x22, 0xFF);
@@ -68,9 +69,9 @@ namespace CafeTime.Cafe
             base.Awake();
             bottleHome = bottle.rectTransform.anchoredPosition;
             guideDot.gameObject.SetActive(false);
-            drawArea.Began += BeginDraw;
-            drawArea.Dragging += Draw;
-            drawArea.Ended += EndDraw;
+            bottleGrab.Began += BeginDraw;
+            bottleGrab.Dragging += Draw;
+            bottleGrab.Ended += EndDraw;
             doneButton.onClick.AddListener(Done);
             resetButton.onClick.AddListener(ClearDrawing);
             texture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
@@ -174,7 +175,6 @@ namespace CafeTime.Cafe
             if (!drawing) return;
             MoveBottle(e);
             if (!CirclePoint(e, out var p)) return;
-            if (p.magnitude > 1f) { lastPoint = null; return; } // 잔 밖
             if (lastPoint is { } from)
             {
                 int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, p) * textureSize * liquidRadius / brushRadius));
@@ -184,6 +184,7 @@ namespace CafeTime.Cafe
             lastPoint = p;
             texture.SetPixels32(pixels);
             texture.Apply();
+            accuracyText.text = $"{Mathf.RoundToInt(Score() * 100)}%";
         }
 
         void EndDraw(PointerEventData e)
@@ -191,7 +192,6 @@ namespace CafeTime.Cafe
             drawing = false;
             lastPoint = null;
             bottle.rectTransform.anchoredPosition = bottleHome;
-            accuracyText.text = $"{Mathf.RoundToInt(Score() * 100)}%";
         }
 
         void MoveBottle(PointerEventData e)
@@ -205,8 +205,10 @@ namespace CafeTime.Cafe
             }
         }
 
+        // 점선에 닿은 자리에만 시럽이 나온다
         void Paint(Vector2 circle)
         {
+            if (!guide.Exists(g => (g - circle).sqrMagnitude <= tolerance * tolerance)) return;
             var n = ToNormalized(circle);
             float cx = n.x * textureSize, cy = n.y * textureSize;
             int r = Mathf.CeilToInt(brushRadius);
@@ -232,7 +234,7 @@ namespace CafeTime.Cafe
             accuracyText.text = "0%";
         }
 
-        // 정확도 0~1: 안내 점 중 근처에 시럽이 있는 비율 − 안내에서 먼 곳에 뿌린 비율
+        // 정확도 0~1: 안내 점 중 근처에 시럽이 있는 비율
         float Score()
         {
             if (guide.Count == 0 || painted == 0) return 0f;
@@ -243,20 +245,7 @@ namespace CafeTime.Cafe
                 var n = ToNormalized(g);
                 if (AnyPainted((int)(n.x * textureSize), (int)(n.y * textureSize), tol)) covered++;
             }
-            int stray = 0;
-            float far = tolerance * 1.5f;
-            for (int y = 0; y < textureSize; y += 2)
-            for (int x = 0; x < textureSize; x += 2)
-            {
-                if (pixels[y * textureSize + x].a < 128) continue;
-                var p = ToCircle(new Vector2((x + 0.5f) / textureSize, (y + 0.5f) / textureSize));
-                bool near = false;
-                foreach (var g in guide)
-                    if ((g - p).sqrMagnitude <= far * far) { near = true; break; }
-                if (!near) stray++;
-            }
-            float strayRatio = stray / Mathf.Max(1f, painted / 4f); // 2칸 간격으로 셌으므로 1/4
-            return Mathf.Clamp01(covered / (float)guide.Count - strayRatio * 0.5f);
+            return covered / (float)guide.Count;
         }
 
         bool AnyPainted(int cx, int cy, int r)

@@ -103,12 +103,7 @@ namespace CafeTime.Cafe
         {
             secondCup = true;
             var line = SecondDrink(party.Wanted[0].Menu);
-            party.Wanted = new List<OrderLine> { line };
-            party.WaitedSeconds = 0f;
-            SaveSystem.Current.money += line.Price;
-            DayResult.Today.revenue += line.Price;
-            party.Order = OrderBoard.Instance.Register(new List<OrderLine> { line.Copy() }, line.Price, party);
-            customers.WaitForRemake(party, balance.Difficulty(SaveSystem.Current.day).servePatience);
+            customers.OrderFromSeat(party, line, balance.Difficulty(SaveSystem.Current.day).servePatience);
             Say($"(데미지 {damage}, 남은 HP {hp:0})", "흠, 이제 한 잔 남았어요. 마지막은 좀 어려울걸요?",
                 $"{OrderText.Sentences(party.Wanted)[0]} 값은 여기 두고, 자리에서 기다릴게요.");
         }

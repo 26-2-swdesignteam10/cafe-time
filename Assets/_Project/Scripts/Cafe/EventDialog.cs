@@ -29,7 +29,8 @@ namespace CafeTime.Cafe
         [SerializeField, Min(0.001f)] float typingSpeed = 0.03f;
 
         // 포스기 Enter 결제 등 아래 화면의 키 입력을 막을 때 쓴다
-        public static bool IsShowing { get; private set; }
+        public static bool IsShowing => open || BossCutscene.IsShowing; // 보스 연출도 같은 방식으로 게임을 멈춘다 (ADR-0081)
+        static bool open;
 
         // 씬을 다시 빌드하기 전(선택지 셋 패널이 없음)에는 false
         public bool HasThreeChoices => threeChoicePanel != null && threeChoiceButtons != null && threeChoiceButtons.Length == 3;
@@ -96,7 +97,7 @@ namespace CafeTime.Cafe
         protected override void OnEnable()
         {
             base.OnEnable();
-            IsShowing = true;
+            open = true;
             GameClock.Paused = true;
             Time.timeScale = 0f;
         }
@@ -104,7 +105,7 @@ namespace CafeTime.Cafe
         protected override void OnDisable()
         {
             base.OnDisable();
-            IsShowing = false;
+            open = false;
             GameClock.Paused = false;
             Time.timeScale = 1f;
         }

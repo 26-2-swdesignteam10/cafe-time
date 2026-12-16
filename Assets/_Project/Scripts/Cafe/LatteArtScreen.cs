@@ -1,5 +1,6 @@
 using CafeTime.Core;
 using CafeTime.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -49,6 +50,8 @@ namespace CafeTime.Cafe
         [SerializeField] GameObject heartLabel;
         [SerializeField] GameObject rosettaLabel;
         [SerializeField] Button completeButton;
+        [Tooltip("지금까지 부은 스팀 우유 양 (2026-12-17 사용자 요청)")]
+        [SerializeField] TMP_Text gramsText;
 
         [Header("판정 (임시값, docs/GAME_DATA.md)")]
         [Tooltip("잔이 가득 찼다고 보는 스팀 우유 양 (레시피 정량)")]
@@ -221,6 +224,7 @@ namespace CafeTime.Cafe
                 splash.anchoredPosition = drop;
             }
 
+            gramsText.text = $"우유 {poured:0}g";
             float fill = Mathf.Clamp01(Fill);
             milkTint.color = new Color(1, 1, 1, fill * 0.5f);
             // 흰 점이 커지다가 하트로 번지고(가만히), 흔들면 잎이 한 장씩 쌓인다

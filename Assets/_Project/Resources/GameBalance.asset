@@ -601,6 +601,7 @@ MonoBehaviour:
   openHour: 9
   entryCloseHour: 20
   closeHour: 21
+  forceCloseHour: 22
   difficultyByDay:
   - arrivalInterval: {x: 45, y: 75}
     partySizeWeights: 07000000030000000000000000000000i
@@ -781,6 +782,61 @@ MonoBehaviour:
     winTip: 15000
     winReputation: 0.1
     loseReputation: -0.1
+  bosses:
+  - day: 5
+    displayName: "\uC9C4\uC0C1 \uC190\uB2D8"
+    startHour: 13
+    tables: 1
+    partySize: 1
+    orders: 5
+    maxOptions: 0
+    patience: 100
+    hp: 100
+    perfectDamage: 40
+    goodDamage: 30
+    badDamage: 12
+    slowestRate: 0.6
+    optionMissDamage: 10
+    quietMultiplier: 2.5
+    breakInterval: 0
+    winTip: 20000
+    winReputation: 0.2
+  - day: 10
+    displayName: "\uC0AC\uC7A5\uB2D8"
+    startHour: 13
+    tables: 3
+    partySize: 3
+    orders: 1
+    maxOptions: 1
+    patience: 220
+    hp: 100
+    perfectDamage: 55
+    goodDamage: 44
+    badDamage: 18
+    slowestRate: 0.7
+    optionMissDamage: 12
+    quietMultiplier: 2.5
+    breakInterval: 0
+    winTip: 40000
+    winReputation: 0.2
+  - day: 15
+    displayName: "\uC0AC\uB839\uAD00"
+    startHour: 12
+    tables: 1
+    partySize: 1
+    orders: 7
+    maxOptions: 2
+    patience: 110
+    hp: 150
+    perfectDamage: 40
+    goodDamage: 30
+    badDamage: 12
+    slowestRate: 0.6
+    optionMissDamage: 10
+    quietMultiplier: 2.5
+    breakInterval: 40
+    winTip: 60000
+    winReputation: 0.2
   drinkOptionStartDay: 6
   drinkOptionTwoDay: 11
   drinkOptionChance: 0.4
@@ -1165,7 +1221,7 @@ MonoBehaviour:
       amount: 1
       step: 0
     - key: water_cold
-      amount: 150
+      amount: 200
       step: 1
     - key: cold_brew
       amount: 100
@@ -1237,7 +1293,7 @@ MonoBehaviour:
     temperature: 1
     amounts:
     - key: water_hot
-      amount: 150
+      amount: 200
       step: 0
     - key: cold_brew
       amount: 100

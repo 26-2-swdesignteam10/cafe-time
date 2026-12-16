@@ -22,6 +22,8 @@ namespace CafeTime.Cafe
         public UnityEvent OnInteract => onInteract;
         // 기기 위에 완성 말풍선이 떠 있어 E 키 안내를 띄우지 않는다 (WorkStatusIcon 이 켬, 2026-12-14 사용자 요청). 상호작용은 그대로 된다
         public bool HidePrompt { get; set; }
+        // 있으면 원래 동작 대신 실행한다. 고장 난 기기의 수리 창 (BossManager, ADR-0081)
+        public System.Action Override { get; set; }
         public Vector3 PromptPosition => new Vector3(area.bounds.center.x, area.bounds.max.y + promptHeight, 0);
 
         void Awake()
@@ -42,7 +44,11 @@ namespace CafeTime.Cafe
             if (highlight != null) highlight.SetActive(on);
         }
 
-        public virtual void Interact() => onInteract.Invoke();
+        public virtual void Interact()
+        {
+            if (Override != null) Override();
+            else onInteract.Invoke();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => all.Clear();

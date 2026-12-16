@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace CafeTime.Cafe
 {
     // 픽업대 트레이 1개 = 주문 1건 (SFR-056): 주문 번호, 메뉴 줄, 음료 자리(주문 개수만큼), 쟁반 들기 버튼, 서빙 중 표시 (ADR-0077).
-    // 빈 자리에는 놓아야 할 음료 그림을 흐리게 보여 준다. 트레이·빈 자리를 누르거나 손 칸에서 끌어다 놓으면 놓이고,
+    // 자리마다 컵받침이 있고, 빈 자리에는 놓아야 할 음료의 그림자 모양을 보여 준다. 트레이·빈 자리를 누르거나 손 칸에서 끌어다 놓으면 놓이고,
     // 놓인 음료를 누르면 손으로 되돌린다
     public class PickupTrayView : MonoBehaviour, IDropHandler, IPointerClickHandler
     {
@@ -28,7 +28,8 @@ namespace CafeTime.Cafe
         [Tooltip("단체 주문일 때만 보이는 줄: '단체 주문' 글자 이미지 + 마감 시각 (ADR-0042)")]
         [SerializeField] GameObject groupRow;
         [SerializeField] TMP_Text deadlineText;
-        [SerializeField, Range(0f, 1f)] float hintAlpha = 0.35f; // 빈 자리의 놓아야 할 음료 그림
+        [Tooltip("빈 자리에 놓아야 할 음료의 그림자 색")]
+        [SerializeField] Color hintColor = new Color(0.13f, 0.07f, 0.03f, 0.45f);
 
         readonly List<Button> slots = new List<Button>();
         Order order;
@@ -89,7 +90,7 @@ namespace CafeTime.Cafe
                 var icon = slots[i].transform.Find("Icon").GetComponent<Image>();
                 icon.sprite = item != null ? ItemIcons.Of(item) : ItemIcons.ForMenu(wanted[i].Menu, wanted[i].Temperature);
                 icon.enabled = icon.sprite != null;
-                icon.color = new Color(1f, 1f, 1f, item != null ? 1f : hintAlpha);
+                icon.color = item != null ? Color.white : hintColor;
                 slots[i].onClick.RemoveAllListeners();
                 if (item != null) slots[i].onClick.AddListener(() => owner.TakeBack(order, item));
                 else slots[i].onClick.AddListener(() => owner.Click(order));
