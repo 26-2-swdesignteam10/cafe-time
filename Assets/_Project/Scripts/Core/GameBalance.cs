@@ -175,8 +175,6 @@ namespace CafeTime.Core
         [SerializeField] int penaltyDiscarded = 20;
         [SerializeField] int penaltyTrayLeft = 50;
         [SerializeField] int penaltyCleaning = 50;
-        [Tooltip("선입선출을 어기고 나중 주문을 먼저 서빙했을 때 1회 감점 (ADR-0022)")]
-        [SerializeField] int penaltyOrderSkipped = 30;
         [Tooltip("마감 시각을 넘긴 게임 시간 10분마다 감점 (ADR-0055)")]
         [SerializeField] int penaltyOvertimePer10Min = 30;
 
@@ -216,6 +214,10 @@ namespace CafeTime.Core
         [SerializeField] float staffWashSeconds = 5f;
         [Tooltip("음료를 맡은 알바생이 음료 한 잔을 만드는 시간 (실제 초, ADR-0074)")]
         [SerializeField] float staffDrinkSeconds = 30f;
+        [Tooltip("테이블 청소 알바생이 테이블 하나를 치운 뒤 다음 청소까지 홀에서 쉬는 시간 (실제 초, ADR-0077)")]
+        [SerializeField] float staffCleanInterval = 30f;
+        [Tooltip("서빙 알바생이 쟁반 하나를 가져다준 뒤 다음 서빙까지 쉬는 시간 (실제 초, ADR-0077)")]
+        [SerializeField] float staffServeInterval = 25f;
         [Tooltip("DAY 1 일당 = 기준 일당 × 이 값. DAY 15 까지 고르게 올라 wageScaleLastDay 가 된다 (ADR-0073)")]
         [SerializeField] float wageScaleFirstDay = 0.5f;
         [Tooltip("DAY 15 일당 = 기준 일당 × 이 값")]
@@ -398,6 +400,8 @@ namespace CafeTime.Core
         public float StaffCleanSeconds => staffCleanSeconds;
         public float StaffWashSeconds => staffWashSeconds;
         public float StaffDrinkSeconds => staffDrinkSeconds;
+        public float StaffCleanInterval => staffCleanInterval;
+        public float StaffServeInterval => staffServeInterval;
         public float DryingSeconds => Upgrades.Has(Equipment.Dishwasher, 3) ? 0f : dryingSeconds; // 식기세척기 3단계: 건조 없이 바로 선반으로 (ADR-0073)
         public float CleaningTimeLimit => cleaningTimeLimit;
         public float CleaningInterval => cleaningInterval;
@@ -408,7 +412,6 @@ namespace CafeTime.Core
         public int PenaltyDiscarded => penaltyDiscarded;
         public int PenaltyTrayLeft => penaltyTrayLeft;
         public int PenaltyCleaning => penaltyCleaning;
-        public int PenaltyOrderSkipped => penaltyOrderSkipped;
         public int PenaltyOvertimePer10Min => penaltyOvertimePer10Min;
         public int Ending03Profit => ending03Profit;
         public float Ending03Reputation => ending03Reputation;
@@ -529,8 +532,9 @@ namespace CafeTime.Core
         static List<StaffDefinition> DefaultStaff() => new List<StaffDefinition>
         {
             new StaffDefinition("Minji", "성실한 민지", StaffTask.Tables, "테이블 청소", 15000, 1),
-            new StaffDefinition("Doyun", "손 빠른 도윤", StaffTask.Dishes, "설거지", 22000, 1),
-            new StaffDefinition("Youngja", "베테랑 영자 씨", StaffTask.Drinks, "음료 제작", 30000, 10),
+            // 2026-12-16 사용자 결정 (ADR-0077): 도윤은 DAY 6 부터 서빙, 영자 씨는 이름만 혜선으로 바꾸고 DAY 11 부터
+            new StaffDefinition("Doyun", "손 빠른 도윤", StaffTask.Serve, "서빙", 22000, 6),
+            new StaffDefinition("Youngja", "베테랑 혜선", StaffTask.Drinks, "음료 제작", 30000, 11),
         };
 
         static List<MenuDefinition> DefaultMenus()

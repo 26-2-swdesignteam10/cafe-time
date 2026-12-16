@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace CafeTime.Cafe
 {
-    // 픽업대 트레이 1개 = 주문 1건 (SFR-056): 주문 번호, 메뉴 줄, 음료 자리(주문 개수만큼), 호출됨 표시 (ADR-0040).
+    // 픽업대 트레이 1개 = 주문 1건 (SFR-056): 주문 번호, 메뉴 줄, 음료 자리(주문 개수만큼), 쟁반 들기 버튼, 서빙 중 표시 (ADR-0077).
     // 빈 자리에는 놓아야 할 음료 그림을 흐리게 보여 준다. 트레이·빈 자리를 누르거나 손 칸에서 끌어다 놓으면 놓이고,
     // 놓인 음료를 누르면 손으로 되돌린다
     public class PickupTrayView : MonoBehaviour, IDropHandler, IPointerClickHandler
@@ -18,7 +18,11 @@ namespace CafeTime.Cafe
         [SerializeField] TMP_Text linesText;
         [SerializeField] Transform slotContainer;
         [SerializeField] Button slotTemplate;   // 자리 그림 + 자식 "Icon"
-        [SerializeField] GameObject calledMark; // 진동벨로 호출해 손님이 받으러 오는 중
+        [SerializeField] GameObject servingMark; // 쟁반을 들고 나가 테이블로 가는 중 (ADR-0077)
+        [Tooltip("'쟁반 들기' 버튼. 단체·인플루언서 주문이면 그림을 '전달하기'로 바꾼다")]
+        [SerializeField] Button liftButton;
+        [SerializeField] Sprite liftSprite;
+        [SerializeField] Sprite handOverSprite;
         [Tooltip("음료를 맡은 알바생이 만들고 있으면 '이름 제조 중' (ADR-0074)")]
         [SerializeField] TMP_Text makerText;
         [Tooltip("단체 주문일 때만 보이는 줄: '단체 주문' 글자 이미지 + 마감 시각 (ADR-0042)")]
@@ -34,18 +38,18 @@ namespace CafeTime.Cafe
             slotTemplate.gameObject.SetActive(false);
         }
 
-        public void Setup(Order order, IReadOnlyList<HeldItem> placed, bool isCalled)
+        public void Setup(Order order, IReadOnlyList<HeldItem> placed, bool isOut)
         {
             this.order = order;
             numberText.text = $"#{order.Number}";
             GroupDeadline.Show(order, groupRow, deadlineText);
             var staff = StaffManager.Instance;
             string maker = staff != null ? staff.DrinkMakerStatus(order) : null;
-            var making = staff != null && !isCalled ? staff.DrinkMakingLine(order) : null; // 알바생이 지금 만드는 줄은 강조 (2026-12-13 사용자 요청)
+            var making = staff != null && !isOut ? staff.DrinkMakingLine(order) : null; // 알바생이 지금 만드는 줄은 강조 (2026-12-13 사용자 요청)
             if (makerText != null)
             {
                 makerText.text = maker ?? "";
-                makerText.gameObject.SetActive(maker != null && !isCalled);
+                makerText.gameObject.SetActive(maker != null && !isOut);
             }
             var sb = new StringBuilder();
             for (int i = 0; i < order.PreparationLines.Count; i++)
@@ -91,7 +95,14 @@ namespace CafeTime.Cafe
                 else slots[i].onClick.AddListener(() => owner.Click(order));
             }
 
-            if (calledMark != null) calledMark.SetActive(isCalled);
+            if (servingMark != null) servingMark.SetActive(isOut);
+            if (liftButton != null)
+            {
+                liftButton.image.sprite = order.IsEvent ? handOverSprite : liftSprite;
+                liftButton.gameObject.SetActive(!isOut && placed.Count > 0);
+                liftButton.onClick.RemoveAllListeners();
+                liftButton.onClick.AddListener(() => owner.Lift(order));
+            }
             gameObject.SetActive(true);
         }
 

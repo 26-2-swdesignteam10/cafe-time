@@ -29,7 +29,6 @@ namespace CafeTime.Cafe
         [SerializeField] float hallLaneY = 3.7f;     // 화분 사이로 좌석 구역에 들어가는 가로 통로
         [SerializeField] float hallAisleX = 11.1f;   // 좌석 구역 세로 통로
         [SerializeField] float headHeight = 1.7f;    // 머리 위 게이지 높이
-        [SerializeField] Vector2 pickupPoint = new Vector2(7.625f, 7.25f); // 진동벨 손님이 서는 픽업대 앞 (ADR-0040)
         [SerializeField] CafeTable[] tables;
 
         [Header("점심시간 러시 (SFR-009 DAY 11, ADR-0050)")]
@@ -492,34 +491,15 @@ namespace CafeTime.Cafe
             complaints.FinishRemake(party, items);
         }
 
-        // 진동벨 호출 (ADR-0040): 일행 중 1명이 픽업대로 걸어와 호출 때 트레이에 있던 물건을 받아 자리로 돌아간다.
-        // 걸어오는 동안 기다림 게이지는 멈추고, 만족도는 호출한 시점까지의 대기 시간으로 계산한다. 도착하면 onArrive
-        public bool Call(Order order, List<HeldItem> items)
+        // 테이블 서빙 (ADR-0077): 플레이어나 서빙 알바생이 쟁반째 가져온 물건을 앉아 기다리는 일행이 받는다.
+        // 아직 자리에 앉지 않았거나 기다리는 중이 아니면 false
+        public bool Deliver(Order order, IReadOnlyList<HeldItem> items)
         {
             var party = order.Party;
             if (party == null || party.Current != CustomerParty.State.Waiting) return false;
-            party.Current = CustomerParty.State.ToPickup;
-            party.CalledItems = items;
-            party.Gauge.Show(false);
-            int index = party.Members.Count - 1; // 마지막 일행이 받으러 감
-            party.Runner = party.Members[index];
-            party.Runner.Walk(SeatToPickup(party, index));
+            Serve(order, items);
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayServe();
             return true;
-        }
-
-        List<Vector3> SeatToPickup(CustomerParty party, int index)
-        {
-            var table = party.Table;
-            var seat = table.Seat(index);
-            return new List<Vector3>
-            {
-                new Vector3(seat.x, table.LaneY),
-                new Vector3(hallAisleX, table.LaneY),
-                new Vector3(hallAisleX, hallLaneY),
-                new Vector3(hallRouteX, hallLaneY),
-                new Vector3(hallRouteX, queueLaneY),
-                pickupPoint,
-            };
         }
 
         // 다 앉으면 받은 음료·베이커리를 자리마다 나눠 테이블에 놓는다 (ADR-0053). 음료는 한 명씩 차례로, 베이커리도 이어서
@@ -687,24 +667,8 @@ namespace CafeTime.Cafe
                     }
                     break;
 
-                case CustomerParty.State.ToPickup:
-                    if (party.Runner.IsMoving) break;
-                    {
-                        var runner = party.Runner;
-                        int index = party.Members.IndexOf(runner);
-                        var back = SeatToPickup(party, index);
-                        back.Reverse();
-                        back.RemoveAt(0); // 지금 서 있는 픽업대 앞
-                        back.Add(party.Table.Seat(index));
-                        Serve(party.Order, party.CalledItems); // 상태가 Drinking 이 되고, 돌아가 앉으면 마시기 시작
-                        party.Runner = null;
-                        party.CalledItems = null;
-                        runner.WalkToSeat(back, party.Table.SeatFacing(index));
-                    }
-                    break;
-
                 case CustomerParty.State.Drinking:
-                    // 테이블로 걸어가는 중에 서빙받은 손님도 도착하면 앉는다
+                    // 베이커리만 결제해 테이블로 걸어가는 중인 손님도 도착하면 앉는다
                     foreach (var m in party.Members) if (!m.IsMoving) m.Sit();
                     if (!party.Arrived) break;
                     if (!party.MealShown) ShowMeal(party);

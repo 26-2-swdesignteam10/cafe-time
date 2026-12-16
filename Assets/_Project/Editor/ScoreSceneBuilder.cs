@@ -52,9 +52,9 @@ namespace CafeTime.EditorTools
             Set(so, "satisfactionPoints", satisfactionPoints);
             AddImage(TopLeft("Divider 1", panel, 100, 320, 900, 12), S("Divider"), Chalk);
 
-            // 감점 사항: 손님 이탈, 버린 재료·음료, 쟁반 방치, 청소 미처리, 주문 순서 어김, 마감 초과 (ADR-0055: 6줄이 구분선 625 위에 들어가게 간격 38)
+            // 감점 사항: 손님 이탈, 버린 재료·음료, 쟁반 방치, 청소 미처리, 마감 초과 (ADR-0055: 구분선 625 위에 들어가게 간격 38. 주문 순서 어김은 ADR-0077 로 없앰)
             Label(panel, "LabelPenalty", S("LabelPenalty"), 110, 365, PivotLeft);
-            string[] penalties = { "Lost", "Discarded", "TrayLeft", "Cleaning", "OrderSkipped", "Overtime" };
+            string[] penalties = { "Lost", "Discarded", "TrayLeft", "Cleaning", "Overtime" };
             var counts = new Object[penalties.Length];
             var points = new Object[penalties.Length];
             for (int i = 0; i < penalties.Length; i++)

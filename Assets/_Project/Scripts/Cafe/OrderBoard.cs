@@ -10,7 +10,7 @@ namespace CafeTime.Cafe
     {
         public static OrderBoard Instance { get; private set; }
 
-        // 진동벨 번호 (ADR-0045): 1~maxBellNumber 중 대기 중인 주문과 겹치지 않는 번호를 무작위로 (2026-11-19 사용자 요청).
+        // 주문 번호 = 테이블 번호표 번호 (ADR-0045, ADR-0077): 1~maxBellNumber 중 대기 중인 주문과 겹치지 않는 번호를 무작위로 (2026-11-19 사용자 요청).
         // 끝난 주문의 번호는 다시 나올 수 있다. 주문이 들어온 순서는 orders 목록 순서다
         [SerializeField] int maxBellNumber = 30;
 

@@ -34,6 +34,7 @@ namespace CafeTime.EditorTools
             MigrateAdr0074(balance);
             MigrateAdr0075(balance); // ADR-0073 의 엔딩 04 값(600000 → 450000) 이전보다 뒤에 둔다
             MigrateStirTurns(balance);
+            MigrateAdr0077(balance);
             EditorUtility.SetDirty(balance);
             AssignIcons(balance);
             AssetDatabase.SaveAssets();
@@ -250,6 +251,35 @@ namespace CafeTime.EditorTools
                     : (tasks: StaffTask.Drinks, text: "음료 제작");
                 tasks.intValue = (int)now.tasks;
                 text.stringValue = now.text;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 테이블 서빙 (ADR-0077): 도윤은 설거지 → DAY 6 부터 서빙, 영자 씨는 이름만 혜선으로 바꾸고 DAY 11 부터.
+        // 예전 값 그대로인 항목만 바꾼다
+        static void MigrateAdr0077(GameBalance balance)
+        {
+            var so = new SerializedObject(balance);
+            var staffList = so.FindProperty("staff");
+            for (int i = 0; i < staffList.arraySize; i++)
+            {
+                var element = staffList.GetArrayElementAtIndex(i);
+                string id = element.FindPropertyRelative("id").stringValue;
+                var name = element.FindPropertyRelative("displayName");
+                var tasks = element.FindPropertyRelative("tasks");
+                var text = element.FindPropertyRelative("taskText");
+                var unlock = element.FindPropertyRelative("unlockDay");
+                if (id == "Doyun" && tasks.intValue == (int)StaffTask.Dishes && text.stringValue == "설거지")
+                {
+                    tasks.intValue = (int)StaffTask.Serve;
+                    text.stringValue = "서빙";
+                    if (unlock.intValue == 1) unlock.intValue = 6;
+                }
+                else if (id == "Youngja" && name.stringValue == "베테랑 영자 씨")
+                {
+                    name.stringValue = "베테랑 혜선";
+                    if (unlock.intValue == 10) unlock.intValue = 11;
+                }
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }

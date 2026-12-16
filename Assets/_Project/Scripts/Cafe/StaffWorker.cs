@@ -6,8 +6,9 @@ using UnityEngine;
 
 namespace CafeTime.Cafe
 {
-    // 알바생 한 명의 하루 (ADR-0057): 맡은 일 중 급한 순서(테이블 청소 → 퇴식구 쟁반 → 설거지 → 음료 제작)로 일감을 찾아
-    // 걸어가 처리하고, 할 일이 없으면 주방 대기 자리로 돌아간다. 걷기·그림은 손님(Customer)과 같은 방식
+    // 알바생 한 명의 하루 (ADR-0057): 맡은 일 중 급한 순서(테이블 청소 → 퇴식구 쟁반 → 설거지 → 서빙 → 음료 제작)로 일감을 찾아
+    // 걸어가 처리하고, 할 일이 없으면 대기 자리로 돌아간다. 걷기·그림은 손님(Customer)과 같은 방식.
+    // 테이블 청소와 서빙은 한 번 하고 나면 정해진 시간 동안 쉰다 (ADR-0077)
     public class StaffWorker : MonoBehaviour
     {
         StaffDefinition definition;
@@ -20,6 +21,8 @@ namespace CafeTime.Cafe
         SpriteRenderer drinkIcon; // 지금 만드는 음료 그림 (게이지 위)
         const float drinkIconBottom = 1.82f; // 게이지(1.7) 바로 위
         const float drinkIconHeight = 0.5f;
+        float cleanRest;  // 다음 테이블 청소까지 남은 쉬는 시간 (ADR-0077)
+        float serveRest;  // 다음 서빙까지 남은 쉬는 시간
 
         public void Init(StaffDefinition staff, Customer customer, StaffManager owner, StaffManager.Place idlePlace)
         {
@@ -35,12 +38,14 @@ namespace CafeTime.Cafe
         {
             while (true)
             {
-                if (definition.Does(StaffTask.Tables) && manager.TryClaimTable(out var table))
+                if (definition.Does(StaffTask.Tables) && cleanRest <= 0f && manager.TryClaimTable(out var table))
                     yield return CleanTable(table);
                 else if (definition.Does(StaffTask.Trays) && manager.TryClaimTrays())
                     yield return ClearTrays();
                 else if (definition.Does(StaffTask.Dishes) && manager.TryClaimDishes())
                     yield return WashDishes();
+                else if (definition.Does(StaffTask.Serve) && serveRest <= 0f && manager.HasServeWork)
+                    yield return ServeTray();
                 else if (definition.Does(StaffTask.Drinks) && manager.TryClaimDrinkOrder(definition, out var order))
                     yield return MakeDrinks(order);
                 else if (here != idle)
@@ -48,6 +53,12 @@ namespace CafeTime.Cafe
                 else
                     yield return null;
             }
+        }
+
+        void Update()
+        {
+            cleanRest -= GameClock.Delta;
+            serveRest -= GameClock.Delta;
         }
 
         IEnumerator WalkTo(StaffManager.Place place)
@@ -75,6 +86,20 @@ namespace CafeTime.Cafe
             yield return Work(balance.StaffCleanSeconds, () => !table.CleaningRequested);
             if (table.CleaningRequested) table.Clean();
             manager.ReleaseTable(table);
+            cleanRest = balance.StaffCleanInterval;
+        }
+
+        // 픽업대에서 다 채운 쟁반을 들고 그 손님 테이블로 가져다준다 (ADR-0077). 그 사이 손님이 떠나면 쟁반은 사라진다
+        IEnumerator ServeTray()
+        {
+            yield return WalkTo(manager.PickupPlace);
+            if (!manager.Pickup.TryLiftForStaff(out var tray)) yield break; // 그 사이 플레이어가 들고 감
+            var party = tray.Order.Party;
+            var table = party.Table;
+            yield return WalkTo(manager.TablePlace(table));
+            if (OrderBoard.Instance.Orders.Contains(tray.Order) && !CustomerManager.Instance.Deliver(tray.Order, tray.Items))
+                manager.Pickup.PutBack(tray);
+            serveRest = balance.StaffServeInterval;
         }
 
         // 퇴식구 쟁반을 하나씩 정리한다: 쓰레기는 버리고, 잔·접시는 모아 설거지 대기 바구니에 넣는다
@@ -98,12 +123,12 @@ namespace CafeTime.Cafe
         }
 
         // 음료 제조실 앞에서 맡은 주문의 음료를 한 잔씩 만들어 픽업대 트레이에 올린다 (ADR-0074).
-        // 늘 완벽한 맛이고, 선반의 깨끗한 잔을 쓴다(잔이 없으면 생길 때까지 기다림). 손님이 떠나거나 호출되면 그만둔다
+        // 늘 완벽한 맛이고, 선반의 깨끗한 잔을 쓴다(잔이 없으면 생길 때까지 기다림). 손님이 떠나거나 쟁반이 나가면 그만둔다
         IEnumerator MakeDrinks(Order order)
         {
             var pickup = manager.Pickup;
-            // 손님이 떠났거나, 호출됐거나, 플레이어가 트레이를 다 채웠으면 그만둔다
-            bool Gone() => !OrderBoard.Instance.Orders.Contains(order) || pickup.IsCalled(order) || pickup.PlacedCount(order) >= order.ItemCount;
+            // 손님이 떠났거나, 쟁반이 나갔거나, 플레이어가 트레이를 다 채웠으면 그만둔다
+            bool Gone() => !OrderBoard.Instance.Orders.Contains(order) || pickup.IsOut(order) || pickup.PlacedCount(order) >= order.ItemCount;
 
             yield return WalkTo(manager.DrinkPlace);
             if (gauge == null)

@@ -18,11 +18,11 @@ namespace CafeTime.Cafe
         [SerializeField] GameObject groupRow;
         [SerializeField] TMP_Text deadlineText;
 
-        public void Setup(Order order, int placed, bool called = false)
+        public void Setup(Order order, int placed, bool serving = false)
         {
             numberText.text = $"#{order.Number}";
             var staff = StaffManager.Instance;
-            var making = staff != null && !called ? staff.DrinkMakingLine(order) : null; // 알바생이 지금 만드는 줄은 강조 (2026-12-13 사용자 요청)
+            var making = staff != null && !serving ? staff.DrinkMakingLine(order) : null; // 알바생이 지금 만드는 줄은 강조 (2026-12-13 사용자 요청)
             var sb = new StringBuilder();
             for (int i = 0; i < order.Lines.Count; i++)
             {
@@ -37,7 +37,7 @@ namespace CafeTime.Cafe
             pickupText.text = $"{placed}/{order.ItemCount}";
             // 알바생 이름은 GameBalance 데이터라 글자 이미지가 아닌 TMP 로 쓴다 (ADR-0074)
             string maker = staff != null ? staff.DrinkMakerStatus(order) : null;
-            if (statusText != null) statusText.text = called ? "손님 호출 중" : placed >= order.ItemCount ? "픽업 준비 완료"
+            if (statusText != null) statusText.text = serving ? "서빙 중" : placed >= order.ItemCount ? "픽업 준비 완료"
                 : maker ?? "음료 준비 중";
             GroupDeadline.Show(order, groupRow, deadlineText);
             gameObject.SetActive(true);

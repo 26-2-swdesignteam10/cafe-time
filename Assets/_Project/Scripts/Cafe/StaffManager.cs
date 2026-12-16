@@ -21,7 +21,7 @@ namespace CafeTime.Cafe
 
         [SerializeField] StaffLook[] looks;
         [SerializeField] CafeTable[] tables;
-        [Tooltip("음료를 맡은 알바생이 완성 음료를 올리는 픽업대 (ADR-0074)")]
+        [Tooltip("음료를 맡은 알바생이 완성 음료를 올리고, 서빙 알바생이 쟁반을 드는 픽업대 (ADR-0074, ADR-0077)")]
         [SerializeField] PickupScreen pickup;
         [SerializeField] Sprite gaugeFrame;
         [SerializeField] Sprite gaugeFill;
@@ -38,6 +38,12 @@ namespace CafeTime.Cafe
         [SerializeField] float hallRouteX = 9.5f;
         [SerializeField] float hallLaneY = 3.7f;
         [SerializeField] float hallAisleX = 11.1f;
+        [Tooltip("테이블 청소만 맡은 알바생이 서 있는 홀 자리 (좌석 구역 세로 통로, ADR-0077)")]
+        [SerializeField] Vector2 hallPost = new Vector2(11.1f, 3.7f);
+        [Tooltip("서빙 알바생이 쟁반을 드는 픽업대 앞 (ADR-0077)")]
+        [SerializeField] Vector2 pickupSpot = new Vector2(7.625f, 7.25f);
+        [Tooltip("서빙 알바생이 쉬는 자리 (픽업대 오른쪽 끝 통로, ADR-0077). 홀로 꺾는 갈림점과 같은 곳이라 오가며 되돌아 걷지 않는다")]
+        [SerializeField] Vector2 serveIdleSpot = new Vector2(9.5f, 7.25f);
 
         readonly HashSet<CafeTable> claimedTables = new HashSet<CafeTable>();
         bool traysClaimed;
@@ -63,7 +69,7 @@ namespace CafeTime.Cafe
                 var definition = balance.FindStaff(save.hiredStaff[i]);
                 var look = looks.FirstOrDefault(l => l.id == save.hiredStaff[i]);
                 if (definition == null || look == null) continue;
-                var idle = Kitchen(idleSpot + Vector2.right * idleSpacing * i, Vector2.down);
+                var idle = IdlePlace(definition, i);
                 var body = Customer.Create(transform, look.look, idle.Point);
                 body.name = $"Staff {definition.Id}";
                 body.Face(Vector2.down);
@@ -81,6 +87,34 @@ namespace CafeTime.Cafe
             {
                 new Vector3(point.x, kitchenLaneY), new Vector3(kitchenDoorX, kitchenLaneY),
                 new Vector3(kitchenDoorX, hub.y), hub,
+            },
+        };
+
+        // 쉬는 자리 (ADR-0077): 서빙 알바생은 픽업대 옆, 테이블 청소만 맡은 알바생은 홀, 나머지는 주방
+        Place IdlePlace(StaffDefinition staff, int index)
+        {
+            if (staff.Does(StaffTask.Serve)) return PickupSide(serveIdleSpot, Vector2.up);
+            if (staff.Tasks == StaffTask.Tables) return HallPost;
+            return Kitchen(idleSpot + Vector2.right * idleSpacing * index, Vector2.down);
+        }
+
+        // 픽업대 앞 줄(hub 와 같은 높이)의 자리. 홀로 갈 때는 진열대 오른쪽 통로로 바로 꺾는다
+        Place PickupSide(Vector2 point, Vector2 facing) => new Place
+        {
+            Point = point,
+            Facing = facing,
+            ToHub = new List<Vector3> { new Vector3(hallRouteX, hub.y), hub },
+        };
+
+        public Place PickupPlace => PickupSide(pickupSpot, Vector2.up);
+
+        Place HallPost => new Place
+        {
+            Point = hallPost,
+            Facing = Vector2.down,
+            ToHub = new List<Vector3>
+            {
+                new Vector3(hallAisleX, hallLaneY), new Vector3(hallRouteX, hallLaneY), new Vector3(hallRouteX, hub.y), hub,
             },
         };
 
@@ -164,12 +198,17 @@ namespace CafeTime.Cafe
             order = null;
             if (pickup == null || OrderBoard.Instance == null) return false;
             order = OrderBoard.Instance.Orders.FirstOrDefault(o => !o.IsEvent && !o.IsRemake && o.ItemCount > 0
-                && !drinkClaims.ContainsKey(o) && pickup.PlacedCount(o) == 0 && !pickup.IsCalled(o));
+                && !drinkClaims.ContainsKey(o) && pickup.PlacedCount(o) == 0 && !pickup.IsOut(o));
             if (order == null) return false;
             drinkClaims[order] = staff;
             OrderBoard.Instance.NotifyChanged(); // 주문 내역·픽업대에 '제조 중' 표시
             return true;
         }
+
+        // 서빙 (ADR-0077): 다 채운 쟁반이 있고 그 손님이 앉아 기다리는지. 쟁반은 픽업대에 도착해서 든다
+        public bool HasServeWork => pickup != null && OrderBoard.Instance != null && OrderBoard.Instance.Orders.Any(o =>
+            !o.IsEvent && !pickup.IsOut(o) && o.ItemCount > 0 && pickup.PlacedCount(o) >= o.ItemCount
+            && o.Party != null && o.Party.Current == CustomerParty.State.Waiting);
 
         public void ReleaseDrinkOrder(Order order)
         {

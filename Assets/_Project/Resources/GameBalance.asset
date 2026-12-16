@@ -1183,7 +1183,6 @@ MonoBehaviour:
   penaltyDiscarded: 20
   penaltyTrayLeft: 50
   penaltyCleaning: 50
-  penaltyOrderSkipped: 30
   penaltyOvertimePer10Min: 30
   equipment:
   - id: 0
@@ -1246,20 +1245,22 @@ MonoBehaviour:
     unlockDay: 1
   - id: Doyun
     displayName: "\uC190 \uBE60\uB978 \uB3C4\uC724"
-    tasks: 4
-    taskText: "\uC124\uAC70\uC9C0"
+    tasks: 16
+    taskText: "\uC11C\uBE59"
     wage: 22000
-    unlockDay: 1
+    unlockDay: 6
   - id: Youngja
-    displayName: "\uBCA0\uD14C\uB791 \uC601\uC790 \uC528"
+    displayName: "\uBCA0\uD14C\uB791 \uD61C\uC120"
     tasks: 8
     taskText: "\uC74C\uB8CC \uC81C\uC791"
     wage: 30000
-    unlockDay: 10
+    unlockDay: 11
   maxStaffPerDay: 2
   staffCleanSeconds: 3
   staffWashSeconds: 5
   staffDrinkSeconds: 30
+  staffCleanInterval: 30
+  staffServeInterval: 25
   wageScaleFirstDay: 0.5
   wageScaleLastDay: 1.5
   ending03Profit: 300000

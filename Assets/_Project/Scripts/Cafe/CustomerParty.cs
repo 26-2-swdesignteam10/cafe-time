@@ -5,10 +5,10 @@ using UnityEngine;
 
 namespace CafeTime.Cafe
 {
-    // 손님 일행 (1~4명). 입장 → 베이커리 직접 픽업 → 줄 서기 → 주문 → 테이블에서 대기 → 음료 받고 마시기 → 퇴장 (SFR-024, 025, 057)
+    // 손님 일행 (1~4명). 입장 → 베이커리 직접 픽업 → 줄 서기 → 주문 → 테이블에서 대기 → 테이블로 가져다준 음료 받고 마시기 → 퇴장 (ADR-0077) (SFR-024, 025, 057)
     public class CustomerParty : MonoBehaviour
     {
-        public enum State { ToShowcase, ToQueue, Queued, ToTable, Waiting, ToPickup, Drinking, Leaving }
+        public enum State { ToShowcase, ToQueue, Queued, ToTable, Waiting, Drinking, Leaving }
 
         public State Current { get; set; }
         public List<Customer> Members { get; } = new List<Customer>();
@@ -24,8 +24,6 @@ namespace CafeTime.Cafe
         public float StayTotal { get; set; }          // 서빙받은 뒤 머무는 전체 시간 (먹는 진행률, ADR-0053)
         public List<HeldItem> Served { get; set; }    // 받은 음료·디저트 (퇴식구 쟁반 내용, SFR-060)
         public WorldGauge Gauge { get; set; }
-        public Customer Runner { get; set; }              // 진동벨이 울려 픽업대로 받으러 간 일행 1명 (ADR-0040)
-        public List<HeldItem> CalledItems { get; set; }   // 호출할 때 트레이에 놓여 있던 물건
 
         public List<OrderLine> CollectedBakery { get; } = new List<OrderLine>(); // 직접 집은 베이커리 (SFR-026, 056)
         public List<OrderLine> EatenBakery { get; set; }  // 서빙 때 받은 베이커리. 테이블에 놓고 먹는다 (ADR-0053)
