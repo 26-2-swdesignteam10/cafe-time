@@ -120,6 +120,13 @@ namespace CafeTime.Cafe
 
         public Place DishPlace => Kitchen(dishSpot, Vector2.up);
 
+        // DAY별 주방 배치에 맞춘 설거지·음료 자리 (KitchenLayout, ADR-0079)
+        public void SetKitchenSpots(Vector2 dish, Vector2 drink)
+        {
+            dishSpot = dish;
+            drinkSpot = drink;
+        }
+
         public Place DrinkPlace => Kitchen(drinkSpot, Vector2.up);
 
         public PickupScreen Pickup => pickup;

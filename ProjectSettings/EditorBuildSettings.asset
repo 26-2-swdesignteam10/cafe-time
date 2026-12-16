@@ -18,6 +18,12 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Cafe.unity
     guid: 3d67b948424f4014baba5027c7ac5370
   - enabled: 1
+    path: Assets/_Project/Scenes/CafeOffice.unity
+    guid: 932f9f6b4cbbc314b8d65f6a62d25fae
+  - enabled: 1
+    path: Assets/_Project/Scenes/CafeBattle.unity
+    guid: f86a0f5c50398b34b903066291d8f448
+  - enabled: 1
     path: Assets/_Project/Scenes/Score.unity
     guid: 12251a6597338aa46bfb395d33b8151c
   - enabled: 1

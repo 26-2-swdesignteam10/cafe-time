@@ -223,7 +223,9 @@ namespace CafeTime.OpenPrep
         static void StartBusiness()
         {
             DayResult.StartNewDay();
-            SceneLoader.LoadFirstAvailable(SceneNames.Cafe, SceneNames.Settlement);
+            // 구간마다 다른 카페 맵 (ADR-0079). 그 씬이 아직 없으면 기본 카페
+            int day = SaveSystem.Current != null ? SaveSystem.Current.day : 1;
+            SceneLoader.LoadFirstAvailable(SceneNames.CafeFor(day), SceneNames.Cafe, SceneNames.Settlement);
         }
     }
 }
