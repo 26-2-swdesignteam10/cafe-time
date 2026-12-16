@@ -19,6 +19,15 @@ namespace CafeTime.Cafe
                 ? menu.DisplayName
                 : $"[{(temperature == Temperature.Hot ? "HOT" : "ICE")}] {menu.DisplayName}";
 
+        // 주문 줄 표시: "[ICE] 바닐라라떼 (샷 추가 · 덜 달게)". 옵션이 없으면 ItemLabel 과 같다 (ADR-0078)
+        public static string LineLabel(OrderLine line) => WithOptions(ItemLabel(line.Menu, line.Temperature), line.Options);
+
+        public static string WithOptions(string label, DrinkOption options)
+        {
+            string text = DrinkOptions.Describe(options);
+            return text.Length == 0 ? label : $"{label} <size=80%>({text})</size>";
+        }
+
         // 손님 주문 대사 (SFR-026). 메뉴 한 줄당 말풍선 하나: "아이스 바닐라라떼 한 잔이랑" / "딸기 케이크 하나 주세요."
         public static List<string> Sentences(IReadOnlyList<OrderLine> lines)
         {
@@ -31,6 +40,8 @@ namespace CafeTime.Cafe
                 if (line.Temperature != Temperature.None && line.Menu.OnlyTemperature == Temperature.None)
                     sb.Append(line.Temperature == Temperature.Hot ? "따뜻한 " : "아이스 ");
                 sb.Append(line.Menu.DisplayName).Append(' ');
+                string options = DrinkOptions.Describe(line.Options);
+                if (options.Length > 0) sb.Append('(').Append(options).Append(") ");
                 int n = UnityEngine.Mathf.Clamp(line.Quantity, 1, CupCounts.Length - 1);
                 if (line.Menu.IsDessert)
                     sb.Append(PieceCounts[n]).Append(last ? "" : "랑"); // 하나랑 / 두 개랑

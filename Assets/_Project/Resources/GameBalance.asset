@@ -280,6 +280,8 @@ MonoBehaviour:
     hot: 1
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: cafe_latte
     displayName: "\uCE74\uD398\uB77C\uB5BC"
     category: 0
@@ -287,6 +289,8 @@ MonoBehaviour:
     hot: 1
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: vanilla_latte
     displayName: "\uBC14\uB2D0\uB77C\uB77C\uB5BC"
     category: 0
@@ -294,6 +298,8 @@ MonoBehaviour:
     hot: 1
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: hazelnut_latte
     displayName: "\uD5E4\uC774\uC990\uB11B\uB77C\uB5BC"
     category: 0
@@ -301,6 +307,8 @@ MonoBehaviour:
     hot: 1
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: caramel_macchiato
     displayName: "\uCE74\uB77C\uBA5C\uB9C8\uD0A4\uC544\uB610"
     category: 0
@@ -308,6 +316,8 @@ MonoBehaviour:
     hot: 1
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: cafe_mocha
     displayName: "\uCE74\uD398\uBAA8\uCE74"
     category: 0
@@ -315,6 +325,8 @@ MonoBehaviour:
     hot: 1
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: cappuccino
     displayName: "\uCE74\uD478\uCE58\uB178"
     category: 0
@@ -322,6 +334,8 @@ MonoBehaviour:
     hot: 1
     ice: 0
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: cold_brew
     displayName: "\uCF5C\uB4DC\uBE0C\uB8E8"
     category: 0
@@ -329,6 +343,8 @@ MonoBehaviour:
     hot: 1
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: cold_brew_latte
     displayName: "\uCF5C\uB4DC\uBE0C\uB8E8\uB77C\uB5BC"
     category: 0
@@ -336,6 +352,8 @@ MonoBehaviour:
     hot: 1
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: strawberry_latte
     displayName: "\uB538\uAE30\uB77C\uB5BC"
     category: 1
@@ -343,6 +361,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: chocolate_latte
     displayName: "\uCD08\uCF5C\uB9BF\uB77C\uB5BC"
     category: 1
@@ -350,6 +370,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: matcha_latte
     displayName: "\uB9D0\uCC28\uB77C\uB5BC"
     category: 1
@@ -357,6 +379,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: grapefruit_ade
     displayName: "\uC790\uBABD\uC5D0\uC774\uB4DC"
     category: 1
@@ -364,6 +388,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: blue_lemon_ade
     displayName: "\uBE14\uB8E8\uB808\uBAAC\uC5D0\uC774\uB4DC"
     category: 1
@@ -371,6 +397,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: yuja_tea
     displayName: "\uC720\uC790\uCC28"
     category: 1
@@ -378,6 +406,8 @@ MonoBehaviour:
     hot: 1
     ice: 0
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: grapefruit_tea
     displayName: "\uC790\uBABD\uCC28"
     category: 1
@@ -385,6 +415,8 @@ MonoBehaviour:
     hot: 1
     ice: 0
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: chamomile
     displayName: "\uCE90\uBAA8\uB9C8\uC77C"
     category: 1
@@ -392,6 +424,8 @@ MonoBehaviour:
     hot: 1
     ice: 0
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: earl_grey
     displayName: "\uC5BC\uADF8\uB808\uC774"
     category: 1
@@ -399,6 +433,8 @@ MonoBehaviour:
     hot: 1
     ice: 0
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: strawberry_smoothie
     displayName: "\uB538\uAE30 \uC2A4\uBB34\uB514"
     category: 2
@@ -406,6 +442,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: mango_smoothie
     displayName: "\uB9DD\uACE0 \uC2A4\uBB34\uB514"
     category: 2
@@ -413,6 +451,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: hallabong_smoothie
     displayName: "\uD55C\uB77C\uBD09 \uC2A4\uBB34\uB514"
     category: 2
@@ -420,6 +460,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: melon_smoothie
     displayName: "\uBA5C\uB860 \uC2A4\uBB34\uB514"
     category: 2
@@ -427,6 +469,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: cookie_shake
     displayName: "\uCFE0\uD0A4\uC564\uD06C\uB9BC \uC250\uC774\uD06C"
     category: 2
@@ -434,6 +478,8 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: milk_shake
     displayName: "\uBC00\uD06C\uC250\uC774\uD06C"
     category: 2
@@ -441,6 +487,44 @@ MonoBehaviour:
     hot: 0
     ice: 1
     stockId: 
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
+  - id: night_boost_latte
+    displayName: "\uC57C\uADFC \uBD80\uC2A4\uD130 \uB77C\uB5BC"
+    category: 0
+    price: 6000
+    hot: 0
+    ice: 1
+    stockId: 
+    unlockDay: 6
+    hiddenUntilUnlocked: 1
+  - id: meeting_cinnamon_mocha
+    displayName: "\uD68C\uC758\uC2E4 \uC2DC\uB098\uBAAC \uBAA8\uCE74"
+    category: 0
+    price: 6000
+    hot: 1
+    ice: 0
+    stockId: 
+    unlockDay: 6
+    hiddenUntilUnlocked: 1
+  - id: potion_ade
+    displayName: "\uD3EC\uC158 \uC5D0\uC774\uB4DC"
+    category: 1
+    price: 6500
+    hot: 0
+    ice: 1
+    stockId: 
+    unlockDay: 11
+    hiddenUntilUnlocked: 1
+  - id: gunpowder_tonic
+    displayName: "\uD654\uC57D \uC5D0\uC2A4\uD504\uB808\uC18C \uD1A0\uB2C9"
+    category: 0
+    price: 6500
+    hot: 0
+    ice: 1
+    stockId: 
+    unlockDay: 11
+    hiddenUntilUnlocked: 1
   - id: strawberry_cake
     displayName: "\uB538\uAE30 \uCF00\uC774\uD06C"
     category: 3
@@ -448,6 +532,8 @@ MonoBehaviour:
     hot: 0
     ice: 0
     stockId: dessert_strawberry_cake
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: croissant
     displayName: "\uD06C\uB8E8\uC544\uC0C1"
     category: 3
@@ -455,6 +541,8 @@ MonoBehaviour:
     hot: 0
     ice: 0
     stockId: dessert_croissant
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: cookie
     displayName: "\uCFE0\uD0A4"
     category: 3
@@ -462,6 +550,8 @@ MonoBehaviour:
     hot: 0
     ice: 0
     stockId: dessert_cookie
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: sandwich
     displayName: "\uC0CC\uB4DC\uC704\uCE58"
     category: 3
@@ -469,6 +559,8 @@ MonoBehaviour:
     hot: 0
     ice: 0
     stockId: dessert_sandwich
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: bagel
     displayName: "\uBCA0\uC774\uAE00"
     category: 3
@@ -476,6 +568,8 @@ MonoBehaviour:
     hot: 0
     ice: 0
     stockId: dessert_bagel
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: waffle
     displayName: "\uC640\uD50C"
     category: 3
@@ -483,6 +577,8 @@ MonoBehaviour:
     hot: 0
     ice: 0
     stockId: dessert_waffle
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: honey_bread
     displayName: "\uD5C8\uB2C8\uBE0C\uB808\uB4DC"
     category: 3
@@ -490,6 +586,8 @@ MonoBehaviour:
     hot: 0
     ice: 0
     stockId: dessert_honey_bread
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   - id: croque_monsieur
     displayName: "\uD06C\uB85C\uD06C\uBB34\uC288"
     category: 3
@@ -497,6 +595,8 @@ MonoBehaviour:
     hot: 0
     ice: 0
     stockId: dessert_croque_monsieur
+    unlockDay: 1
+    hiddenUntilUnlocked: 0
   secondsPerGameHour: 35
   openHour: 9
   entryCloseHour: 20
@@ -664,6 +764,10 @@ MonoBehaviour:
     apologizeReputation: -0.05
     refuseJustifiedReputation: -0.3
     refuseUnjustReputation: -0.1
+  drinkOptionStartDay: 6
+  drinkOptionTwoDay: 11
+  drinkOptionChance: 0.4
+  secondDrinkOptionChance: 0.4
   recipes:
   - menuId: americano
     temperature: 1
@@ -1133,6 +1237,78 @@ MonoBehaviour:
     - key: milk_steamed
       amount: 150
       step: 1
+    topping: 
+    stir: 0
+    syrupArt: 
+  - menuId: night_boost_latte
+    temperature: 2
+    amounts:
+    - key: condensed_milk
+      amount: 30
+      step: 0
+    - key: shot
+      amount: 2
+      step: 0
+    - key: ice
+      amount: 1
+      step: 1
+    - key: milk
+      amount: 150
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
+  - menuId: meeting_cinnamon_mocha
+    temperature: 1
+    amounts:
+    - key: syrup_chocolate
+      amount: 30
+      step: 0
+    - key: shot
+      amount: 1
+      step: 0
+    - key: milk_steamed
+      amount: 200
+      step: 1
+    - key: cinnamon
+      amount: 10
+      step: 1
+    topping: cinnamon
+    stir: 0
+    syrupArt: 
+  - menuId: potion_ade
+    temperature: 2
+    amounts:
+    - key: syrup_blue
+      amount: 20
+      step: 0
+    - key: cheong_grapefruit
+      amount: 30
+      step: 0
+    - key: ice
+      amount: 1
+      step: 1
+    - key: soda
+      amount: 200
+      step: 2
+    topping: 
+    stir: 0
+    syrupArt: 
+  - menuId: gunpowder_tonic
+    temperature: 2
+    amounts:
+    - key: cheong_lemon
+      amount: 20
+      step: 0
+    - key: ice
+      amount: 1
+      step: 1
+    - key: soda
+      amount: 150
+      step: 2
+    - key: shot
+      amount: 1
+      step: 3
     topping: 
     stir: 0
     syrupArt: 

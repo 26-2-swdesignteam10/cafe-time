@@ -158,7 +158,8 @@ namespace CafeTime.Cafe
                 ShowDrinkIcon(null);
                 if (Gone()) break;
                 var cup = new Cup(cupType);
-                cup.Finish(line.Menu, line.Temperature, DrinkGrade.Perfect);
+                cup.Finish(line.Menu, line.Temperature, DrinkGrade.Perfect, line.Options); // 주문 옵션·지정 라떼아트까지 맞춘다 (ADR-0078)
+                cup.SetLatteArt(DrinkOptions.ToLatteArt(line.Options));
                 if (!pickup.PlaceFromStaff(order, cup)) break;
             }
             gauge.Show(false);

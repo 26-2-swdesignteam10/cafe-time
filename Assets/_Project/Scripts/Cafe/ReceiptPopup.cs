@@ -30,11 +30,11 @@ namespace CafeTime.Cafe
             {
                 if (columns)
                 {
-                    names.Append(OrderText.ItemLabel(line.Menu, line.Temperature)).Append('\n');
+                    names.Append(OrderText.LineLabel(line)).Append('\n');
                     quantities.Append(line.Quantity).Append('\n');
                     prices.Append($"{line.Price:N0}\n");
                 }
-                else names.Append($"{OrderText.ItemLabel(line.Menu, line.Temperature)} x{line.Quantity}<pos=70%>{line.Price:N0}원\n");
+                else names.Append($"{OrderText.LineLabel(line)} x{line.Quantity}<pos=70%>{line.Price:N0}원\n");
             }
             linesText.text = names.ToString();
             if (columns)

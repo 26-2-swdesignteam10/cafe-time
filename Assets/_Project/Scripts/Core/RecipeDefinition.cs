@@ -42,6 +42,14 @@ namespace CafeTime.Core
         // 라떼아트는 시럽 아트가 없는 스팀 우유 메뉴만 (ADR-0059, 카푸치노 포함 ADR-0064)
         public bool AllowsLatteArt => Uses(RecipeKeys.SteamedMilk) && string.IsNullOrEmpty(syrupArt);
 
+        // 토핑을 뺀 사본 (주문 옵션 '시나몬 빼기', ADR-0078)
+        public RecipeDefinition WithoutTopping()
+        {
+            var copy = (RecipeDefinition)MemberwiseClone();
+            copy.topping = "";
+            return copy;
+        }
+
         public RecipeDefinition WithAmount(string key, float amount)
         {
             var copy = (RecipeDefinition)MemberwiseClone();

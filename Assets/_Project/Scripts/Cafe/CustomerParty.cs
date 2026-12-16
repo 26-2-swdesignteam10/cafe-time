@@ -85,6 +85,7 @@ namespace CafeTime.Cafe
         // 받은 물건으로 만족도 계산 (0~100, SFR-068 계산식은 추후 결정 → 임시)
         //  - 원한 메뉴(메뉴+HOT/ICE)와 다른 물건 1개마다 크게 하락
         //  - 음료 등급: 좋음 -10, 나쁨 -30, 실패 -60
+        //  - 주문 옵션이 다른 묶음 1개마다 -20 (ADR-0078)
         //  - 대기 시간: 인내심을 다 쓸수록 최대 -30
         public float Satisfaction(IReadOnlyList<HeldItem> received, float servePatience)
         {
@@ -105,14 +106,26 @@ namespace CafeTime.Cafe
         // 원한 음료와 받은 물건을 비교한 점수 (0~100, 대기 시간 제외). 단체 주문도 같은 기준을 쓴다 (ADR-0042)
         public static float MatchScore(IEnumerable<OrderLine> wanted, IReadOnlyList<HeldItem> received)
         {
-            var remaining = wanted.Where(l => !l.Menu.IsDessert).SelectMany(l => Enumerable.Repeat((l.Menu, l.Temperature), l.Quantity)).ToList();
+            var remaining = wanted.Where(l => !l.Menu.IsDessert).SelectMany(l => Enumerable.Repeat((l.Menu, l.Temperature, l.Options), l.Quantity)).ToList();
             int total = Mathf.Max(1, remaining.Count);
             float score = 100f;
             int wrong = 0;
             foreach (var item in received)
             {
-                int index = remaining.FindIndex(w => w.Menu == item.Menu && w.Temperature == item.Temperature);
-                if (index >= 0) remaining.RemoveAt(index);
+                // 같은 메뉴가 옵션만 다르게 여러 잔이면 옵션이 가장 잘 맞는 자리에 넣는다
+                int index = -1, best = int.MaxValue;
+                for (int i = 0; i < remaining.Count; i++)
+                {
+                    var w = remaining[i];
+                    if (w.Menu != item.Menu || w.Temperature != item.Temperature) continue;
+                    int miss = DrinkOptions.Mismatches(w.Options, item.Options);
+                    if (miss < best) { best = miss; index = i; }
+                }
+                if (index >= 0)
+                {
+                    remaining.RemoveAt(index);
+                    score -= OptionPenalty * best / total;
+                }
                 else wrong++; // 주문과 다른 음료
                 if (item.Grade == DrinkGrade.Good) score -= 10f / total;
                 else if (item.Grade == DrinkGrade.Bad) score -= 30f / total;
@@ -123,18 +136,22 @@ namespace CafeTime.Cafe
             return Mathf.Clamp(score, 0f, 100f);
         }
 
-        // 일행 인원수만큼 원하는 음료(+가끔 디저트)를 정한다
+        // 옵션 묶음 1개가 다를 때 깎는 만족도 (음료 1잔 기준, 주문 잔 수로 나눔, ADR-0078)
+        const float OptionPenalty = 20f;
+
+        // 일행 인원수만큼 원하는 음료(+가끔 디저트)를 정한다. 그 DAY에 해금된 메뉴만, 옵션은 DAY에 따라 (ADR-0078)
         public static List<OrderLine> RandomWants(int size, GameBalance balance)
         {
-            var drinks = balance.Menus.Where(m => !m.IsDessert).ToList();
-            var desserts = balance.Menus.Where(m => m.IsDessert).ToList();
+            int day = SaveSystem.Current != null ? SaveSystem.Current.day : 1;
+            var drinks = balance.Menus.Where(m => !m.IsDessert && m.IsUnlocked(day)).ToList();
+            var desserts = balance.Menus.Where(m => m.IsDessert && m.IsUnlocked(day)).ToList();
             var lines = new List<OrderLine>();
 
-            void Add(MenuDefinition menu, Temperature temperature)
+            void Add(MenuDefinition menu, Temperature temperature, DrinkOption options)
             {
-                var line = lines.Find(l => l.Matches(menu, temperature));
+                var line = lines.Find(l => l.Matches(menu, temperature, options));
                 if (line != null) line.Quantity++;
-                else lines.Add(new OrderLine(menu, temperature, 1));
+                else lines.Add(new OrderLine(menu, temperature, 1, options));
             }
 
             for (int i = 0; i < size; i++)
@@ -142,15 +159,25 @@ namespace CafeTime.Cafe
                 var menu = drinks[Random.Range(0, drinks.Count)];
                 var temperature = menu.OnlyTemperature != Temperature.None ? menu.OnlyTemperature
                     : Random.value < 0.5f ? Temperature.Hot : Temperature.Ice;
-                Add(menu, temperature);
+                Add(menu, temperature, RandomOptions(menu, temperature, day, balance));
             }
             if (desserts.Count > 0 && Random.value < balance.DessertChance)
             {
                 int count = Random.Range(1, size + 1);
-                for (int i = 0; i < count; i++) Add(desserts[Random.Range(0, desserts.Count)], Temperature.None);
+                for (int i = 0; i < count; i++) Add(desserts[Random.Range(0, desserts.Count)], Temperature.None, DrinkOption.None);
             }
             // 음료 먼저, 디저트 나중 (대사 순서)
             return lines.OrderBy(l => l.Menu.IsDessert).ToList();
+        }
+
+        // 한 잔의 옵션: DAY에 따른 최대 개수 안에서 확률로 (GameBalance, ADR-0078)
+        static DrinkOption RandomOptions(MenuDefinition menu, Temperature temperature, int day, GameBalance balance)
+        {
+            int max = balance.MaxDrinkOptions(day);
+            if (max <= 0 || Random.value >= balance.DrinkOptionChance) return DrinkOption.None;
+            if (max > 1 && Random.value >= balance.SecondDrinkOptionChance) max = 1;
+            var applicable = DrinkOptions.Applicable(balance.FindRecipe(menu.Id, temperature), balance);
+            return DrinkOptions.Random(applicable, max);
         }
     }
 }

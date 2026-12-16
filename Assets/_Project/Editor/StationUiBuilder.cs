@@ -543,7 +543,8 @@ namespace CafeTime.EditorTools
             stampImage.preserveAspect = true;
             Set(so, "stamp", stamp);
             Set(so, "stampImage", stampImage);
-            Set(so, "menuText", AddText(Centered("Menu", rt, 0, -225, 640, 56), "", 36, Cream));
+            // 메뉴 이름 아래 줄에 맞춘 주문 옵션 (ADR-0078)
+            Set(so, "menuText", AddText(Centered("Menu", rt, 0, -245, 640, 96), "", 36, Cream));
             SetArray(so, "stamps", new Object[] { S(F, "StampPerfect"), S(F, "StampGood"), S(F, "StampBad"), S(F, "StampFailed") });
 
             // 메뉴 → 완성품 그림 (HOT, ICE). 비슷한 메뉴는 같은 그림을 쓴다
@@ -573,6 +574,10 @@ namespace CafeTime.EditorTools
                 ("melon_smoothie", null, "SmoothieMelon"),
                 ("cookie_shake", null, "CookieShake"),
                 ("milk_shake", null, "MilkShake"),
+                ("night_boost_latte", null, "NightBoostLatteIce"),
+                ("meeting_cinnamon_mocha", "MeetingCinnamonMochaHot", null),
+                ("potion_ade", null, "PotionAde"),
+                ("gunpowder_tonic", null, "GunpowderTonicIce"),
             };
             var ids = so.FindProperty("menuIds");
             ids.arraySize = table.Length;

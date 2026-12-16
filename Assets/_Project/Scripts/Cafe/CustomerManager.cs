@@ -250,7 +250,7 @@ namespace CafeTime.Cafe
             {
                 foreach (var line in CustomerParty.RandomWants(size - rushCount, balance).Where(l => !l.Menu.IsDessert))
                 {
-                    var same = lines.Find(l => l.Matches(line.Menu, line.Temperature));
+                    var same = lines.Find(l => l.Matches(line.Menu, line.Temperature, line.Options));
                     if (same != null) same.Quantity += line.Quantity;
                     else lines.Add(line);
                 }
@@ -641,7 +641,7 @@ namespace CafeTime.Cafe
                     {
                         party.KioskLeft -= dt;
                         if (party.KioskLeft <= 0)
-                            TakeOrder(party, party.Wanted.Select(l => new OrderLine(l.Menu, l.Temperature, l.Quantity)).ToList());
+                            TakeOrder(party, party.Wanted.Select(l => l.Copy()).ToList());
                     }
                     break;
 
