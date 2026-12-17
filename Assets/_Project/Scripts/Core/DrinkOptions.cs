@@ -32,9 +32,9 @@ namespace CafeTime.Core
             _ => "",
         };
 
-        // "샷 추가 · 덜 달게". 옵션이 없으면 빈 문자열
+        // "샷 추가 / 덜 달게". 옵션이 없으면 빈 문자열
         public static string Describe(DrinkOption options) =>
-            string.Join(" · ", All.Where(o => (options & o) != 0).Select(Label));
+            string.Join(" / ", All.Where(o => (options & o) != 0).Select(Label));
 
         public static DrinkOption GroupOf(DrinkOption option) => Groups.FirstOrDefault(g => (g & option) != 0);
 

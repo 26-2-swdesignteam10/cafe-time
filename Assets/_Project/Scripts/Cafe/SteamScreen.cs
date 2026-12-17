@@ -327,8 +327,8 @@ namespace CafeTime.Cafe
             SetActive(steamFx, steamOn && !steamingDeep && !stretching);
             statusText.text = !steamOn ? "" : Station.Pitcher.IsEmpty ? "우유를 부으세요"
                 : splashing ? "튀어요! 노즐을 안쪽으로"
-                : stretching ? "치익 — 데우는 중"
-                : steamingDeep ? (whirl > 0.6f ? "소용돌이 — 데우는 중" : "데우는 중")
+                : stretching ? "치익! 데우는 중"
+                : steamingDeep ? (whirl > 0.6f ? "소용돌이! 데우는 중" : "데우는 중")
                 : "피처를 들어 노즐을 담그세요";
         }
 
@@ -386,7 +386,7 @@ namespace CafeTime.Cafe
             var balance = GameBalance.Instance;
             var pitcher = Station.Pitcher;
             pitcherText.text = $"{pitcher.Milk:0}g";
-            temperatureText.text = pitcher.IsEmpty ? "-" : $"{pitcher.Temperature:0}°C";
+            temperatureText.text = pitcher.IsEmpty ? "-" : $"{pitcher.Temperature:0}도";
             temperatureText.color = pitcher.RightTemperature(balance) ? rightTemperatureColor : wrongTemperatureColor;
             thermoFill.fillAmount = pitcher.IsEmpty ? 0f : pitcher.Temperature / balance.MaxMilkTemperature;
             PlaceBand(thermoBand, new Vector2(balance.SteamMinTemperature, balance.SteamMaxTemperature) / balance.MaxMilkTemperature);

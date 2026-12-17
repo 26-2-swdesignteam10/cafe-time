@@ -71,7 +71,7 @@ namespace CafeTime.Cafe
 
         // seconds 가 음수면 아직 자리로 가는 중이라 시간을 보이지 않는다
         public void SetStatus(int ordersLeft, int seconds) =>
-            statusText.text = seconds >= 0 ? $"남은 주문 {ordersLeft}번 · {seconds}초" : $"남은 주문 {ordersLeft}번";
+            statusText.text = seconds >= 0 ? $"남은 주문 {ordersLeft}번 / {seconds}초" : $"남은 주문 {ordersLeft}번";
 
         // 계속 보이는 안내. null 이면 지움
         public void SetWarning(string text)

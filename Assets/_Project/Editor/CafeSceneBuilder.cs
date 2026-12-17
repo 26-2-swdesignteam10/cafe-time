@@ -287,6 +287,7 @@ namespace CafeTime.EditorTools
             // 음료를 맡은 알바생이 완성 음료를 올릴 픽업대 (ADR-0074)
             var staffManager = new SerializedObject(managers.Business.GetComponent<StaffManager>());
             Set(staffManager, "pickup", ui.Pickup);
+            Set(staffManager, "drinkHud", ui.StaffDrinks);
             staffManager.ApplyModifiedPropertiesWithoutUndo();
             // 단체 주문 이벤트 (SFR-009, ADR-0042): 대표 손님 그림은 손님 1 정면
             var groupOrders = new SerializedObject(managers.Business.AddComponent<GroupOrderManager>());

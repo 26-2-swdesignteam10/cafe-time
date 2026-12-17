@@ -3,10 +3,11 @@ using System.Collections.Generic;
 namespace CafeTime.Core
 {
     // 오늘의 랜덤 이벤트 고르기 (SFR-009, ADR-0080): DAY 3 부터 보스 날(5·10·15)을 빼고 매일 하나. 구간이 바뀔 때마다 후보가 늘고,
-    // 바로 전 이벤트는 다시 나오지 않는다. 저장 데이터의 eventSeed 로 정하므로 같은 DAY 를 다시 시작해도 같은 이벤트다
+    // 바로 전 이벤트는 다시 나오지 않는다. 단골 보스는 한 게임에 한 번은 나온다. 저장 데이터의 eventSeed 로 정하므로 같은 DAY 를 다시 시작해도 같은 이벤트다
     public static class DailyEvents
     {
         const int FirstDay = 3;
+        const int LastRegularBossDay = 14; // 이때까지 단골 보스가 안 나왔으면 이 날 나온다 (ADR-0084)
 
         public static DailyEvent Today =>
             SaveSystem.Current == null ? DailyEvent.None : For(SaveSystem.Current.eventSeed, SaveSystem.Current.day);
@@ -17,12 +18,16 @@ namespace CafeTime.Core
         {
             if (day < FirstDay || IsBossDay(day)) return DailyEvent.None;
             var last = DailyEvent.None;
+            bool bossCame = false;
             for (int d = FirstDay; d <= day; d++)
             {
                 if (IsBossDay(d)) continue;
                 var pool = Pool(d);
                 pool.Remove(last);
-                last = pool[(int)(Hash(seed, d) % (uint)pool.Count)];
+                last = d == LastRegularBossDay && !bossCame
+                    ? DailyEvent.RegularBoss
+                    : pool[(int)(Hash(seed, d) % (uint)pool.Count)];
+                bossCame |= last == DailyEvent.RegularBoss;
             }
             return last;
         }

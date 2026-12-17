@@ -23,6 +23,8 @@ namespace CafeTime.Cafe
         [SerializeField] CafeTable[] tables;
         [Tooltip("음료를 맡은 알바생이 완성 음료를 올리고, 서빙 알바생이 쟁반을 드는 픽업대 (ADR-0074, ADR-0077)")]
         [SerializeField] PickupScreen pickup;
+        [Tooltip("음료를 맡은 알바생이 만드는 음료와 진행 게이지 (화면 왼쪽 위 상태 바 아래)")]
+        [SerializeField] StaffDrinkHud drinkHud;
         [SerializeField] Sprite gaugeFrame;
         [SerializeField] Sprite gaugeFill;
 
@@ -130,6 +132,7 @@ namespace CafeTime.Cafe
         public Place DrinkPlace => Kitchen(drinkSpot, Vector2.up);
 
         public PickupScreen Pickup => pickup;
+        public StaffDrinkHud DrinkHud => drinkHud;
         public Sprite GaugeFrame => gaugeFrame;
         public Sprite GaugeFill => gaugeFill;
 
