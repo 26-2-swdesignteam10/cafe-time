@@ -190,29 +190,35 @@ namespace CafeTime.EditorTools
         {
             var (popup, window) = CafeUiBuilder.Window<RepairScreen>(canvas, "RepairScreen", LoadSprite(Panel), W, H);
             var so = new SerializedObject(popup);
+            AddImage(TopLeft("Wrench", window, 130, 160, 128, 128), LoadSprite($"{Art}/RepairWrench.png"), Color.clear);
             AddText(TopLeft("Title", window, 100, 258, 900, 54), "기기 수리", 40, DarkCoffee);
             AddText(TopLeft("Hint", window, 100, 316, 900, 36), "바늘이 초록 구간에 올 때 스페이스 또는 클릭!", 26, TextBrown);
             var track = TopLeft("Track", window, 200, 385, 700, 60);
-            AddImage(track, null, DarkCoffee);
-            Set(so, "zone", Part("Zone", track, 0f, new Color32(0x6F, 0xB3, 0x4A, 0xFF)));
-            Set(so, "needle", Part("Needle", track, 12f, Cream));
+            AddImage(track, LoadSprite($"{Art}/RepairTrack.png"), DarkCoffee);
+            if (AssetImporter.GetAtPath($"{Art}/RepairZone.png") is TextureImporter importer)
+            {
+                importer.spriteBorder = new Vector4(8, 0, 8, 0); // 구간 너비에 맞춰 가운데만 늘림
+                importer.SaveAndReimport();
+            }
+            var zone = Part("Zone", track, 0f, LoadSprite($"{Art}/RepairZone.png"), -16f);
+            zone.GetComponent<UnityEngine.UI.Image>().type = UnityEngine.UI.Image.Type.Sliced;
+            Set(so, "zone", zone);
+            Set(so, "needle", Part("Needle", track, 24f, LoadSprite($"{Art}/RepairNeedle.png"), 0f));
             Set(so, "countText", AddText(TopLeft("Count", window, 100, 470, 900, 50), "0 / 3", 34, DarkCoffee));
             so.ApplyModifiedPropertiesWithoutUndo();
             CafeUiBuilder.SetClose(popup, CafeUiBuilder.CloseButton(window, 945, 150));
             return popup;
         }
 
-        // 막대 안 조각. 가로 위치는 RepairScreen 이 앵커로 정하고, 위아래 8px 여백
-        static RectTransform Part(string name, Transform track, float width, Color color)
+        // 막대 안 조각. 가로 위치는 RepairScreen 이 앵커로 정한다. height = 막대 높이에서 더하는 값
+        static RectTransform Part(string name, Transform track, float width, Sprite sprite, float height)
         {
             var rt = NewUI(name, track);
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = new Vector2(0, 1);
             rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(width, -16);
-            var image = rt.gameObject.AddComponent<UnityEngine.UI.Image>();
-            image.color = color;
-            image.raycastTarget = false;
+            rt.sizeDelta = new Vector2(width, height);
+            AddImage(rt, sprite, Cream);
             return rt;
         }
 
@@ -220,9 +226,10 @@ namespace CafeTime.EditorTools
         {
             var (popup, window) = CafeUiBuilder.Window<BossDefeatPopup>(canvas, "BossDefeatPopup", LoadSprite(Panel), W, H, dim: 0.7f);
             var so = new SerializedObject(popup);
+            AddImage(TopLeft("Cup", window, 130, 155, 160, 160), LoadSprite($"{Art}/DefeatCup.png"), Color.clear);
             Set(so, "titleText", AddText(TopLeft("Title", window, 100, 252, 900, 60), "", 44, Warning));
             Set(so, "messageText", AddText(TopLeft("Message", window, 100, 322, 900, 90), "", 27, TextBrown));
-            var retry = AddButton(TopLeft("RetryButton", window, 130, 440, 400, 92), null, new Color32(0xC4, 0x78, 0x16, 0xFF));
+            var retry = AddButton(TopLeft("RetryButton", window, 130, 440, 400, 92), LoadSprite($"{Art}/RetryButton.png"), new Color32(0xC4, 0x78, 0x16, 0xFF));
             Set(so, "retryButton", retry);
             Set(so, "retryText", StretchText(retry.transform, "Text", "", 32, Cream));
             Set(so, "mainMenuButton", AddButton(TopLeft("MainMenuButton", window, 570, 440, 400, 92), LoadSprite(MainMenuButton), Cream));

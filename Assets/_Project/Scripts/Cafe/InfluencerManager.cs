@@ -63,7 +63,7 @@ namespace CafeTime.Cafe
                 "사장님이 추천하시는 이 카페 대표 메뉴를 마셔 보면서 촬영하고 싶은데요.",
                 $"대표 메뉴 {visit.MenuText} 한 잔, {visit.DeadlineText}까지 준비해 주시면 촬영해도 될까요? 맛있으면 구독자분들께 꼭 소개할게요!",
             };
-            dialog.Show(speaker, portrait, lines, Choose);
+            dialog.Show(DailyEvent.Influencer, speaker, portrait, lines, Choose);
         }
 
         string Choose(bool accept)
@@ -118,7 +118,7 @@ namespace CafeTime.Cafe
             DayResult.Today.eventReputationChange += reputation; // 오늘 정산 평판에 더함 (SFR-072)
             if (rate > 0f) save.visitorRate = Mathf.Clamp(save.visitorRate * rate, visitorRateRange.x, visitorRateRange.y);
             if (!string.IsNullOrEmpty(ev.choiceId)) save.SetChoice(ev.choiceId + ResultSuffix, outcome.ToString().ToLowerInvariant());
-            if (showReaction) dialog.Show(speaker, portrait, Reaction(outcome), null);
+            if (showReaction) dialog.Show(DailyEvent.Influencer, speaker, portrait, Reaction(outcome), null);
             order = null;
             visit = null;
         }

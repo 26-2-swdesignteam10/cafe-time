@@ -62,7 +62,7 @@ namespace CafeTime.Cafe
                 $"{menuText}, 모두 {pending.CupCount}잔이요.",
                 $"{pending.DeadlineText}까지 준비해 주시면 ₩{pending.Total:N0}에 ₩{pending.Bonus:N0}을 더 얹어 드릴게요. 가능할까요?",
             };
-            dialog.Show(Speaker, representative, lines, Choose);
+            dialog.Show(DailyEvent.GroupOrder, Speaker, representative, lines, Choose);
         }
 
         string Choose(bool accept)

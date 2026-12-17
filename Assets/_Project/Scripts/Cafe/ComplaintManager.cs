@@ -59,7 +59,7 @@ namespace CafeTime.Cafe
             }
             reason = DecideReason(party);
             Save.SetChoice(ev.choiceId + ReasonSuffix, reason.ToString().ToLowerInvariant());
-            dialog.ShowThreeChoices(Speaker, portrait, ComplaintLines(party), choice => Choose(party, choice));
+            dialog.ShowThreeChoices(DailyEvent.Complaint, Speaker, portrait, ComplaintLines(party), choice => Choose(party, choice));
         }
 
         ComplaintReason DecideReason(CustomerParty party)
@@ -161,7 +161,7 @@ namespace CafeTime.Cafe
             AddReputation(success ? ev.remakeSuccessReputation : ev.remakeFailReputation);
             Save.SetChoice(ev.choiceId + ResultSuffix, success ? "success" : "fail");
             if (dialog == null) return;
-            dialog.Show(Speaker, portrait, success
+            dialog.Show(DailyEvent.Complaint, Speaker, portrait, success
                 ? new List<string> { "...음, 이번 건 괜찮네요.", "처음부터 이렇게 해 주셨으면 좋았잖아요. 잘 마실게요." }
                 : new List<string> { "다시 만들어 준 게 이거예요?", "됐어요. 그냥 마시고 갈게요. 기대한 제가 잘못이죠." }, null);
         }
