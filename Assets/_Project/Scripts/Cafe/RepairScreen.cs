@@ -78,7 +78,8 @@ namespace CafeTime.Cafe
         }
 
         static bool Pressed() =>
-            (Keyboard.current != null && (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame))
+            KeyBindings.WasPressed(GameAction.Interact)
+            || (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
             || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
 
         void Place()

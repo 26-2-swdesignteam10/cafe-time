@@ -5,7 +5,6 @@ using CafeTime.Core;
 using CafeTime.UI;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace CafeTime.Cafe
@@ -23,7 +22,6 @@ namespace CafeTime.Cafe
         [SerializeField] Button quitButton;        // 언제든 그만하기
         [SerializeField] GameObject checkMark;     // 단계를 해냈을 때 잠깐
         [SerializeField] RectTransform pointer;    // 목표 기기 위 화살표
-        [SerializeField] Key toggleKey = Key.H;    // 안내 접기/펴기
         [SerializeField] float doneDelay = 0.9f;   // 체크 표시 후 다음 단계까지 (실제 초)
         [SerializeField] float pointerHeight = 0.4f; // 목표 오브젝트 위쪽 끝에서 화살표까지 (맵 칸)
         [SerializeField] float pointerBob = 12f;   // 화살표 위아래 흔들림 (px)
@@ -79,12 +77,12 @@ namespace CafeTime.Cafe
             {
                 Text = "카페타임 연습 튜토리얼에 오신 걸 환영해요!\n" +
                        "연습 중에는 시간이 흐르지 않고 손님도 떠나지 않으니 천천히 따라 해 보세요.\n\n" +
-                       "<b>WASD</b> 또는 <b>방향키</b>로 움직이고, 기기 가까이에서 <b>E</b>를 누르면 기기 화면이 열려요. " +
+                       "<b>{Move}</b> 또는 <b>방향키</b>로 움직이고, 기기 가까이에서 <b>{Interact}</b> 키를 누르면 기기 화면이 열려요. " +
                        "기기 화면은 X 버튼이나 <b>ESC</b>로 닫아요.",
             });
             steps.Add(new Step
             {
-                Text = "첫 손님이 들어왔어요. 손님이 포스기 앞에 서면 포스기로 가서 <b>E</b>를 누르세요.\n\n" +
+                Text = "첫 손님이 들어왔어요. 손님이 포스기 앞에 서면 포스기로 가서 <b>{Interact}</b> 키를 누르세요.\n\n" +
                        $"손님이 말하는 메뉴를 보고 <b>커피</b> 탭에서 <b>ICE</b>를 고른 뒤 <b>{drinkMenu.DisplayName}</b>를 눌러 담고, 결제 버튼(또는 Enter)을 누르세요.",
                 Enter = () => drinkCustomer = Spawn(new OrderLine(drinkMenu, Temperature.Ice, 1)),
                 Target = () => Station("포스기"),
@@ -142,21 +140,21 @@ namespace CafeTime.Cafe
             });
             steps.Add(new Step
             {
-                Text = "음료 완성! 이제 <b>픽업대</b>에서 <b>E</b>를 누르고, 손 칸의 완성 음료를 주문 번호가 적힌 <b>트레이</b>로 끌어 놓으세요.",
+                Text = "음료 완성! 이제 <b>픽업대</b>에서 <b>{Interact}</b> 키를 누르고, 손 칸의 완성 음료를 주문 번호가 적힌 <b>트레이</b>로 끌어 놓으세요.",
                 Target = () => Station("픽업대"),
                 Done = () => DrinkOrder != null && pickup != null && pickup.PlacedCount(DrinkOrder) > 0,
             });
             steps.Add(new Step
             {
                 Text = "트레이 아래 <b>쟁반 들기</b>를 눌러 쟁반째 손에 드세요. 손 칸에 주문 번호가 보여요.\n\n" +
-                       "테이블 위 <b>번호표</b>가 같은 번호인 손님에게 가서 <b>E</b>를 누르면 전달돼요.",
+                       "테이블 위 <b>번호표</b>가 같은 번호인 손님에게 가서 <b>{Interact}</b> 키를 누르면 전달돼요.",
                 Target = () => drinkCustomer != null ? Pos(drinkCustomer.Table) : null,
                 Done = () => drinkCustomer != null && drinkCustomer.Current >= CustomerParty.State.Drinking,
             });
             steps.Add(new Step
             {
                 Text = "두 번째 손님은 아래쪽 <b>빵 진열대</b>에서 빵을 직접 골라 와요.\n\n" +
-                       "손님이 포스기 앞에 서면 <b>E</b>를 누르고, 손님이 말하는 빵 이름과 개수를 <b>베이커리</b> 탭에서 입력해 결제하세요. " +
+                       "손님이 포스기 앞에 서면 <b>{Interact}</b> 키를 누르고, 손님이 말하는 빵 이름과 개수를 <b>베이커리</b> 탭에서 입력해 결제하세요. " +
                        "베이커리는 만들거나 픽업대에 올릴 필요가 없어요.",
                 Enter = () => bakeryCustomer = Spawn(new OrderLine(bakeryMenu, Temperature.None, 1)),
                 Target = () => Station("포스기"),
@@ -165,7 +163,7 @@ namespace CafeTime.Cafe
             steps.Add(new Step
             {
                 Text = "손님은 다 마시면 쟁반을 <b>퇴식구</b>에 두고 떠나요. 첫 손님이 떠날 때까지 조금 기다려 주세요.\n\n" +
-                       "퇴식구에서 <b>E</b>를 누르고 빨대 같은 쓰레기는 쓰레기통으로 끌어 버리고, 컵은 눌러 손 칸으로 가져오세요.",
+                       "퇴식구에서 <b>{Interact}</b> 키를 누르고 빨대 같은 쓰레기는 쓰레기통으로 끌어 버리고, 컵은 눌러 손 칸으로 가져오세요.",
                 Target = () => Station("퇴식구"),
                 Done = () => HandHolds<DirtyDish>(_ => true) || DishStarted,
             });
@@ -178,7 +176,7 @@ namespace CafeTime.Cafe
             });
             steps.Add(new Step
             {
-                Text = "테이블에 <b>청소 요청</b> 표시가 떴어요. <b>행주 걸이</b>에서 <b>E</b>로 행주를 든 뒤, 표시가 뜬 테이블 가까이에서 <b>E</b>를 눌러 닦으세요.\n\n" +
+                Text = "테이블에 <b>청소 요청</b> 표시가 떴어요. <b>행주 걸이</b>에서 <b>{Interact}</b> 키로 행주를 든 뒤, 표시가 뜬 테이블 가까이에서 <b>{Interact}</b> 키를 눌러 닦으세요.\n\n" +
                        "실제 영업에서는 제한 시간 안에 닦지 않으면 감점이에요.",
                 Enter = RequestCleaning,
                 Target = () => HandHolds<Towel>(_ => true) ? Pos(cleaningTable) : Station("행주 걸이"),
@@ -195,7 +193,7 @@ namespace CafeTime.Cafe
 
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current[toggleKey].wasPressedThisFrame)
+            if (KeyBindings.WasPressed(GameAction.ToggleHelp))
                 panel.gameObject.SetActive(!panel.gameObject.activeSelf);
 
             if (index < 0 || index >= steps.Count) return;
@@ -221,7 +219,7 @@ namespace CafeTime.Cafe
             step.Enter?.Invoke();
             bool last = index == steps.Count - 1;
             progressText.text = $"{index + 1} / {steps.Count}";
-            bodyText.text = step.Text;
+            bodyText.text = KeyBindings.Format(step.Text);
             checkMark.SetActive(false);
             nextButton.gameObject.SetActive(step.Done == null && !last);
             finishButton.gameObject.SetActive(last);

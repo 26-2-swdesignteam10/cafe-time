@@ -249,7 +249,7 @@ namespace CafeTime.Cafe
             broken = lastBroken = candidates[Random.Range(0, candidates.Count)];
             broken.Override = () => repair.Open(Repaired);
             Tint(BrokenTint);
-            hud.SetWarning($"{broken.name} 고장! 기기 앞에서 E 로 수리하세요");
+            hud.SetWarning($"{broken.name} 고장! 기기 앞에서 {KeyBindings.Label(GameAction.Interact)} 키로 수리하세요");
             if (AudioManager.Instance != null) AudioManager.Instance.PlayWarning();
             if (brokeOnce || script.FirstBreak == null) return;
             brokeOnce = true;

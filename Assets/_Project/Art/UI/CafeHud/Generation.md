@@ -331,3 +331,19 @@ Codex(AI 에이전트)로 다시 만들어 교체한 것으로 보인다. 도구
 
 - 최종 PNG에서 **이 테이블 주문이 아니에요.**, **픽업대에서 쟁반을 들고 와 주세요.** 철자·띄어쓰기·마침표를 눈으로 확인했다. RGBA, 알파0~255, 전체 높이72px, bbox=(8,8)-(폭−8,64), 사방8px 투명 여백 검사 통과.
 - Unity6000.6.4f1에서 두 PNG를 임포트하여 `.meta` 자동 생성 후 기존 ToastNoIce와 같은 설정·중앙 정렬·실제 표시 영역을 확인한다. .meta·코드·씬·프리팹·.asset은 직접 변경하지 않았다. 새 ADR 없음.
+
+
+## 2026-12-17 만화책 설명·단축키 UI 추가
+
+Generated with 내장 image_gen + Python/Pillow/NumPy. Style reference: CafeHud/PromptKey.png.
+
+Prompt set: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding.
+
+글꼴: Assets/_Project/Art/Fonts/Jua-Regular.ttf. 최종 PNG는 RGBA, 알파 0/255, 투명 픽셀 RGB 0. 크기는 최근접 보간으로 정리. 기존 PNG·코드·씬·프리팹·.asset·.meta·docs 변경 없음.
+
+- `PromptKeyBlank.png` (50×50): 50×50. PromptKey.png의 E 제거를 image_gen으로 생성한 뒤, 원본과 동일한 외곽선·실루엣을 보존하기 위해 원본의 E 영역에 인접 종이 픽셀을 복제. 생성된 빈 키캡을 시각 참조로 검수.
+  - 개별 생성 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. Edit target reference: remove only the letter E from this 50x50 cream keycap. Preserve exact original key silhouette outline cream face brown lower bevel pixel art and transparent surrounding padding. Completely blank key, no symbol. Single key.
+
+- 검수: 최종 18개 PNG의 크기·RGBA·알파 0/255·투명 RGB 0 검사, 한글 철자 및 개별 그림과 합성 화면 육안 확인. 키 바탕·키캡의 중앙 영역은 가로로 일정. 새 .meta는 직접 생성하지 않음.
+- 합성 미리보기: `C:/Users/k9425/AppData/Local/Temp/cafe-comic/ui_preview.png` (1620×2006). ComicPanel 위 카드 4장 (90,185)/(455,185)/(820,185)/(1185,185), HeadingBoss 절반 크기 (80,116). Settings/Panel 원본 1448×1086 위 KeyRow (450,352)/(880,352)부터 세로 80px 간격 각 4장, 오른쪽 KeyCap. 추가 개별 검수: `C:/Users/k9425/AppData/Local/Temp/cafe-comic/detail_preview.png`.
+- 남은 확인: Unity 6000.6.4f1에서 새 PNG 임포트 및 .meta 자동 생성, Sprite (2D and UI)·Point·Mip Maps 끔·Alpha Is Transparency 켬. Unity 실제 UI 배치·가로 확장 확인은 미실행.

@@ -1,5 +1,7 @@
 using System.IO;
 using System.Linq;
+using CafeTime.Core;
+using CafeTime.UI;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -224,6 +226,15 @@ namespace CafeTime.EditorTools
             var rt = NewUI(name, parent);
             Stretch(rt);
             return AddText(rt, text, size, color, align);
+        }
+
+        // {Interact} 같은 자리를 지금 단축키로 바꿔 보여 주는 글자로 만든다 (ADR-0085)
+        public static void AddKeyHint(TMP_Text text, string template)
+        {
+            text.text = KeyBindings.Format(template); // 에디터에서 보이는 모습
+            var so = new SerializedObject(text.gameObject.AddComponent<KeyHintText>());
+            so.FindProperty("template").stringValue = template;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         public static Button AddButton(RectTransform rt, Sprite sprite, Color fallback)

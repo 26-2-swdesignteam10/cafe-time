@@ -253,7 +253,7 @@ namespace CafeTime.EditorTools
             PrepareWorldSprites(CustomerArtDir, null);
             PrepareWorldSprites(StaffArtDir, null); // 알바생 (ADR-0057)
             PrepareWorldSprites(BossUiBuilder.SpriteDir, null); // 구간 보스 (ADR-0081)
-            var worldHud = new[] { "PromptKey", "GaugeFrame", "GaugeFill" }; // 맵 위에 그리는 HUD 그림
+            var worldHud = new[] { "PromptKeyBlank", "GaugeFrame", "GaugeFill" }; // 맵 위에 그리는 HUD 그림
             PrepareWorldSprites(HudArt, worldHud, worldHud);
             SetSideBorder($"{HudArt}/GaugeFrame.png", 12); // 9-slice: 캡슐 양끝 반원 (높이 24)
             SetSideBorder($"{HudArt}/GaugeFill.png", 8);   // 높이 16
@@ -1127,7 +1127,21 @@ namespace CafeTime.EditorTools
             // 상호작용 키 안내 (오브젝트 위에 표시, 하나를 옮겨 가며 사용)
             var prompt = new GameObject("InteractPrompt").AddComponent<SpriteRenderer>();
             prompt.sortingOrder = 300;
-            prompt.sprite = LoadSprite($"{HudArt}/PromptKey.png");
+            prompt.sprite = LoadSprite($"{HudArt}/PromptKeyBlank.png");
+            // 키 이름은 설정에서 바뀌므로 글자로 얹는다 (ADR-0085)
+            var key = new GameObject("Key").AddComponent<TMPro.TextMeshPro>();
+            key.transform.SetParent(prompt.transform, false);
+            key.rectTransform.sizeDelta = prompt.sprite.bounds.size * 0.72f;
+            key.transform.localPosition = new Vector3(0, prompt.sprite.bounds.size.y * 0.06f, 0);
+            key.font = GameFont;
+            key.color = DarkCoffee;
+            key.alignment = TMPro.TextAlignmentOptions.Center;
+            key.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            key.enableAutoSizing = true;
+            key.fontSizeMin = 0.5f;
+            key.fontSizeMax = 3f;
+            key.GetComponent<MeshRenderer>().sortingOrder = 301;
+            AddKeyHint(key, "{Interact}");
             prompt.gameObject.SetActive(false);
 
             var interactor = new SerializedObject(go.AddComponent<PlayerInteractor>());

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace CafeTime.Title
 {
-    // 게임 설명 가이드북 (SFR-005, ADR-0067): 게임 설명 팝업 안의 여러 장을 ◀ ▶ 버튼·좌우 방향키로 넘긴다.
+    // 게임 설명 만화책 (SFR-005, ADR-0067, ADR-0086): 게임 설명 팝업 안의 여러 장을 ◀ ▶ 버튼·좌우 방향키로 넘긴다.
     // 팝업을 열 때마다 첫 장부터. 마지막 장의 '연습해 보기'는 연습 튜토리얼을 시작한다
     public class GuideBook : MonoBehaviour
     {

@@ -77,9 +77,14 @@ namespace CafeTime.EditorTools
             var finish = AddButton(TopLeft("FinishButton", panel, 348, 308, 260, 56), LoadSprite($"{Art}/FinishButton.png"), Cream);
 
             // 접기 안내는 패널 밖 위에 둬서 패널을 접어도 보인다
-            var hint = Label(root, "HideHint", LoadSprite($"{Art}/HideHint.png"), 0, 0, new Vector2(1, 0), 0.4f);
-            hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = new Vector2(1, 0);
-            hint.rectTransform.anchoredPosition = new Vector2(-Margin, Margin + PanelH + 6);
+            var hint = NewUI("HideHint", root);
+            hint.anchorMin = hint.anchorMax = hint.pivot = new Vector2(1, 0);
+            hint.anchoredPosition = new Vector2(-Margin, Margin + PanelH + 6);
+            hint.sizeDelta = new Vector2(290, 36);
+            AddImage(hint, null, new Color(0.15f, 0.08f, 0.04f, 0.8f));
+            var hintText = NewUI("Text", hint);
+            Stretch(hintText);
+            AddKeyHint(AddText(hintText, "", 22, Cream), "{ToggleHelp} 키: 안내 접기/펴기"); // 키를 바꿀 수 있어 그림 대신 글자 (ADR-0085)
 
             var director = new SerializedObject(root.gameObject.AddComponent<TutorialDirector>());
             Set(director, "panel", panel);
