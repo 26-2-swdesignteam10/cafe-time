@@ -94,3 +94,4 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0080](0080-daily-random-events.md) | DAY 3부터 매일 랜덤 이벤트 하나와 까다로운 단골(중간보스) | 승인 |
 | [0081](0081-chapter-bosses.md) | DAY 5·10·15 구간 보스전 | 승인 |
 | [0082](0082-force-close-at-22.md) | 22시가 되면 손님이 남아 있어도 영업을 강제로 끝낸다 | 승인 |
+| [0083](0083-chapter-theme-art.md) | 구간 테마 그림·음악 | 승인 |

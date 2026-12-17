@@ -45,6 +45,7 @@ namespace CafeTime.EditorTools
             ("drinkNormalClip", "SFX/drinknormalsound.wav", "drinkCompleteVolume", 0.4f),
             ("drinkBadClip", "SFX/drinkbadsound.wav", "drinkCompleteVolume", 0.4f),
             // 구간 보스 연출 (ADR-0081)
+            ("bossBgm", "BGM/bossbgm.ogg", "bgmVolume", 0.1f),
             ("bossSirenClip", "SFX/bosssiren.wav", "bossVolume", 0.5f),
             ("bossImpactClip", "SFX/bossimpact.wav", "bossVolume", 0.5f),
             ("bossHitClip", "SFX/bosshit.wav", "bossVolume", 0.5f),
@@ -79,15 +80,16 @@ namespace CafeTime.EditorTools
             }
         }
 
-        // 지금 열린 씬에 AudioManager 프리팹을 넣는다. bgm 은 이 씬의 배경음악 (Audio 기준 경로)
-        public static void AddToScene(string bgm)
+        // 지금 열린 씬에 AudioManager 프리팹을 넣는다. bgm·doorSound 는 이 씬의 배경음악과 손님 입장 소리 (Audio 기준 경로, null 이면 기본)
+        public static void AddToScene(string bgm, string doorSound = null)
         {
             BuildPrefab(); // 프리팹을 늘 최신 목록으로 맞춘 뒤 넣는다
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-            if (bgm == CafeBgm) return;
+            if (bgm == CafeBgm && doorSound == null) return;
             var so = new SerializedObject(instance.GetComponent<AudioManager>());
             so.FindProperty("cafeBgm").objectReferenceValue = Load(bgm);
+            if (doorSound != null) so.FindProperty("customerEnterClip").objectReferenceValue = Load(doorSound);
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

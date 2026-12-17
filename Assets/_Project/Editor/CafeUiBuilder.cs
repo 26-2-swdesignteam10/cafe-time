@@ -76,6 +76,7 @@ namespace CafeTime.EditorTools
 
         public static Screens Build(CafeSceneBuilder.Managers managers)
         {
+            if (CafeSceneBuilder.Theme != "") PrepareSprites(Hud + CafeSceneBuilder.Theme); // 구간 테마 HUD (ADR-0083)
             foreach (var folder in new[] { Hud, OpenPrep, Settlement, GroupOrderArt, ComplaintArt }) PrepareSprites(folder);
             // 기기 작업 창은 도트가 아닌 일러스트라 부드럽게 표시한다 (docs/ART_STYLE.md 1장)
             foreach (var folder in new[] { Pos, Stations }) PrepareSprites(folder, FilterMode.Bilinear);
@@ -145,14 +146,17 @@ namespace CafeTime.EditorTools
             var so = new SerializedObject(hud);
 
             // SFR-013: 첫 줄은 DAY·시각·소지금, 둘째 줄은 평판. 두 줄을 프레임 안쪽으로 모은다.
-            if (AssetImporter.GetAtPath($"{Hud}/StatusBar.png") is TextureImporter statusImporter)
+            var statusBar = CafeSceneBuilder.Themed(Hud, "StatusBar"); // 구간 테마 색 (ADR-0083)
+            // 위 PrepareSprites 가 원래 그림까지 도트 설정으로 되돌리므로, 테마 씬에서도 원래 그림을 함께 맞춘다
+            foreach (var path in new[] { $"{Hud}/StatusBar.png", statusBar })
             {
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter statusImporter)) continue;
                 statusImporter.spriteBorder = new Vector4(80, 64, 80, 64);
                 statusImporter.filterMode = FilterMode.Bilinear; // 부드러운 일러스트 (2026-12-09, docs/ART_STYLE.md 1장)
                 statusImporter.SaveAndReimport();
             }
             var bar = TopLeft("StatusBar", canvas, 20, 20, 640, 120);
-            var frame = AddImage(bar, LoadSprite($"{Hud}/StatusBar.png"), new Color32(0x90, 0x47, 0x1B, 0xFF));
+            var frame = AddImage(bar, LoadSprite(statusBar), new Color32(0x90, 0x47, 0x1B, 0xFF));
             frame.type = Image.Type.Sliced;
             frame.pixelsPerUnitMultiplier = 2f;
             var dayImage = AddImage(TopLeft("Day", bar, 36, 16, 144, 52), null, Color.clear);
@@ -554,7 +558,7 @@ namespace CafeTime.EditorTools
             for (int i = 0; i < count; i++)
             {
                 var slot = TopLeft($"HandSlot{i + 1}", root, i * (slotSize + gap), 0, slotSize, slotSize);
-                var frame = AddImage(slot, LoadSprite($"{Hud}/HandSlotLeft.png"), Cream, true); // 칸 그림은 왼·오른 구분 없는 같은 액자
+                var frame = AddImage(slot, LoadSprite(CafeSceneBuilder.Themed(Hud, "HandSlotLeft")), Cream, true); // 칸 그림은 왼·오른 구분 없는 같은 액자
                 var icon = AddImage(Centered("Icon", slot, 0, 0, iconSize, iconSize), null, Color.clear);
                 icon.preserveAspect = true;
                 var slotView = slot.gameObject.AddComponent<HandSlotView>();

@@ -47,17 +47,48 @@ namespace CafeTime.EditorTools
             public int Dy;           // 주방이 깊어진 칸 수 = 홀 윗부분(창문·창가 바)을 위로 민 칸 수
             public float KitchenLaneY; // 알바생이 다니는 주방 가로 통로
             public Vector2 PlayerStart;
+            public string Theme = "";  // 테마 그림 폴더 이름 뒤에 붙는 말 (Cafe + Office → Art/Sprites/CafeOffice, ADR-0083)
+            public string Bgm = AudioManagerBuilder.CafeBgm;
+            public string DoorSound;   // 손님 입장 소리 (없으면 기본)
+            public (string field, string hex, float intensity)[] Daylight = DaylightColors;
             public string ScenePath => $"Assets/_Project/Scenes/{Scene}.unity";
         }
+
+        // 시간대 조명 (docs/ART_STYLE.md 10장). 정적 필드는 위에서부터 초기화되므로 Maps 보다 위에 둔다
+        static readonly (string field, string hex, float intensity)[] DaylightColors =
+        {
+            ("morning", "#FFF5DF", 1.08f), ("noon", "#FFFBF3", 1f), ("sunsetStart", "#FFE7D2", 0.98f), ("sunsetEnd", "#FFD0B8", 0.86f),
+        };
+        static readonly (string field, string hex, float intensity)[] OfficeDaylight =
+        {
+            ("morning", "#F2F5FF", 0.99f), ("noon", "#F7F9FF", 0.96f), ("sunsetStart", "#FBE6DA", 0.92f), ("sunsetEnd", "#EBCAC4", 0.82f),
+        };
+        static readonly (string field, string hex, float intensity)[] BattleDaylight =
+        {
+            ("morning", "#FFF2D2", 1.04f), ("noon", "#FFF6E0", 1f), ("sunsetStart", "#FFDFBC", 0.96f), ("sunsetEnd", "#FFBE98", 0.84f),
+        };
 
         static readonly CafeMap[] Maps =
         {
             new CafeMap { Scene = CafeTime.Core.SceneNames.Cafe, Label = "평범한 카페", FirstDay = 1, Dx = 0, Dy = 0, KitchenLaneY = 10.2f, PlayerStart = new Vector2(5.5f, 10.5f) },
-            new CafeMap { Scene = CafeTime.Core.SceneNames.CafeOffice, Label = "회사 카페", FirstDay = 6, Dx = 2, Dy = 1, KitchenLaneY = 9.5f, PlayerStart = new Vector2(2.5f, 9.5f) },
-            new CafeMap { Scene = CafeTime.Core.SceneNames.CafeBattle, Label = "전장 카페", FirstDay = 11, Dx = 3, Dy = 1, KitchenLaneY = 9.5f, PlayerStart = new Vector2(2.5f, 9.5f) },
+            new CafeMap { Scene = CafeTime.Core.SceneNames.CafeOffice, Label = "회사 카페", FirstDay = 6, Dx = 2, Dy = 1, KitchenLaneY = 9.5f, PlayerStart = new Vector2(2.5f, 9.5f),
+                Theme = "Office", Bgm = "BGM/officebgm.ogg", DoorSound = "SFX/officedoorsound.wav", Daylight = OfficeDaylight },
+            new CafeMap { Scene = CafeTime.Core.SceneNames.CafeBattle, Label = "전장 카페", FirstDay = 11, Dx = 3, Dy = 1, KitchenLaneY = 9.5f, PlayerStart = new Vector2(2.5f, 9.5f),
+                Theme = "Battle", Bgm = "BGM/battlebgm.ogg", DoorSound = "SFX/battledoorsound.wav", Daylight = BattleDaylight },
         };
 
         static CafeMap M = Maps[0]; // 지금 만드는 맵
+
+        internal static string Theme => M.Theme;
+
+        // 구간 테마 그림 (ADR-0083): folder + 테마 이름 폴더에 같은 이름의 그림이 있으면 그것, 없으면 원래 그림
+        internal static string Themed(string folder, string name)
+        {
+            var themed = $"{folder}{M.Theme}/{name}.png";
+            return File.Exists(themed) ? themed : $"{folder}/{name}.png";
+        }
+
+        static Sprite MapSprite(string name) => LoadSprite(Themed(MapArtDir, name));
 
         // 맵 크기 (타일). 바깥 한 줄 + 위쪽 두 줄은 벽 (배치는 ADR-0016)
         static int MapWidth => 26 + M.Dx;
@@ -208,7 +239,14 @@ namespace CafeTime.EditorTools
             if (!ConfirmOverwrite(ScenePath, "카페 씬 3개(평범·회사·전장)")) return;
 
             GameBalanceAssetBuilder.CreateOrUpdate();
-            PrepareWorldSprites(MapArtDir, new[] { "Floor", "FloorKitchen", "Wall", "WallPlain", "WallKitchen", "WallKitchenUpper", "WallTop", "Counter", "Door", "WorkDoneGrind", "WorkDoneShot", "WorkDoneWater", "WorkDoneBlend", "WorkDoneDish", "WorkBubble", "CleanRequest" });
+            var tiles = new[] { "Floor", "FloorKitchen", "Wall", "WallPlain", "WallKitchen", "WallKitchenUpper", "WallTop", "Counter", "Door" };
+            PrepareWorldSprites(MapArtDir, tiles.Concat(new[] { "WorkDoneGrind", "WorkDoneShot", "WorkDoneWater", "WorkDoneBlend", "WorkDoneDish", "WorkBubble", "CleanRequest" }).ToArray());
+            foreach (var theme in Maps.Select(m => m.Theme).Where(t => t != "")) // 구간 테마 그림 (ADR-0083)
+            {
+                PrepareWorldSprites(MapArtDir + theme, tiles);
+                PrepareWorldSprites($"{MapArtDir}{theme}/Decor", null);
+                PrepareWorldSprites(CustomerArtDir + theme, null);
+            }
             PrepareWorldSprites($"{MapArtDir}/Bakery", null); // 진열대 위 작은 빵 (ADR-0034)
             PrepareWorldSprites(DecorArtDir, null); // 벽 장식·조명·덩굴 (ADR-0070)
             PrepareWorldSprites(PlayerArtDir, null);
@@ -244,7 +282,7 @@ namespace CafeTime.EditorTools
             var decor = BuildDecor();
             BuildDaylight(globalLight, decor);
             var managers = BuildManagers(tables);
-            AudioManagerBuilder.AddToScene(AudioManagerBuilder.CafeBgm); // BGM·효과음 (ADR-0054)
+            AudioManagerBuilder.AddToScene(M.Bgm, M.DoorSound); // 구간별 BGM·입장 소리 (ADR-0054, 0083)
             var ui = CafeUiBuilder.Build(managers);
             // 음료를 맡은 알바생이 완성 음료를 올릴 픽업대 (ADR-0074)
             var staffManager = new SerializedObject(managers.Business.GetComponent<StaffManager>());
@@ -253,12 +291,12 @@ namespace CafeTime.EditorTools
             // 단체 주문 이벤트 (SFR-009, ADR-0042): 대표 손님 그림은 손님 1 정면
             var groupOrders = new SerializedObject(managers.Business.AddComponent<GroupOrderManager>());
             Set(groupOrders, "dialog", ui.Dialog);
-            Set(groupOrders, "representative", LoadSprite($"{CustomerArtDir}/Customer1Portrait.png"));
+            Set(groupOrders, "representative", LoadSprite(Themed(CustomerArtDir, "Customer1Portrait")));
             groupOrders.ApplyModifiedPropertiesWithoutUndo();
             // 인플루언서 방문 이벤트 (SFR-009, ADR-0048): 같은 대화창, 인플루언서 그림은 손님 2 정면
             var influencer = new SerializedObject(managers.Business.AddComponent<InfluencerManager>());
             Set(influencer, "dialog", ui.Dialog);
-            Set(influencer, "portrait", LoadSprite($"{CustomerArtDir}/Customer2Portrait.png"));
+            Set(influencer, "portrait", LoadSprite(Themed(CustomerArtDir, "Customer2Portrait")));
             influencer.ApplyModifiedPropertiesWithoutUndo();
             BossUiBuilder.Build(managers.Business); // 구간 보스 (ADR-0081)
             BuildStations(ui, managers.Business);
@@ -346,14 +384,15 @@ namespace CafeTime.EditorTools
 
         static TileBase LoadTile(string name)
         {
-            var path = $"{MapArtDir}/{name}Tile.asset";
+            var art = Themed(MapArtDir, name);
+            var path = art.Replace(".png", "Tile.asset");
             var tile = AssetDatabase.LoadAssetAtPath<Tile>(path);
             if (tile == null)
             {
                 tile = ScriptableObject.CreateInstance<Tile>();
                 AssetDatabase.CreateAsset(tile, path);
             }
-            tile.sprite = LoadSprite($"{MapArtDir}/{name}.png");
+            tile.sprite = LoadSprite(art);
             EditorUtility.SetDirty(tile);
             return tile;
         }
@@ -372,10 +411,10 @@ namespace CafeTime.EditorTools
         static CafeTable[] BuildSeating()
         {
             var root = new GameObject("Seating").transform;
-            var tableSprite = LoadSprite($"{MapArtDir}/Table.png");
-            var chairLeft = LoadSprite($"{MapArtDir}/ChairLeft.png");
-            var chairRight = LoadSprite($"{MapArtDir}/ChairRight.png");
-            var chairFront = LoadSprite($"{MapArtDir}/ChairFront.png");
+            var tableSprite = MapSprite("Table");
+            var chairLeft = MapSprite("ChairLeft");
+            var chairRight = MapSprite("ChairRight");
+            var chairFront = MapSprite("ChairFront");
             var tables = new List<CafeTable>();
             foreach (var (y, laneY) in TableRows)
             foreach (float x in TableXs)
@@ -497,7 +536,7 @@ namespace CafeTime.EditorTools
 
         static void WallArt(Transform parent, string name, string sprite, float x, float y, int order)
         {
-            var go = WorldObject(name, parent, LoadSprite($"{DecorArtDir}/{sprite}.png"), x, y, Vector2.zero);
+            var go = WorldObject(name, parent, MapSprite($"Decor/{sprite}"), x, y, Vector2.zero);
             go.GetComponent<SpriteRenderer>().sortingOrder = order;
         }
 
@@ -505,7 +544,7 @@ namespace CafeTime.EditorTools
         static CafeLamp Lamp(Transform parent, string name, string sprite, float x, float y, int order,
             Vector2 glowOffset, float radius, float intensity)
         {
-            var go = WorldObject(name, parent, LoadSprite($"{DecorArtDir}/{sprite}Off.png"), x, y, Vector2.zero);
+            var go = WorldObject(name, parent, MapSprite($"Decor/{sprite}Off"), x, y, Vector2.zero);
             var sr = go.GetComponent<SpriteRenderer>();
             sr.sortingOrder = order;
             var glow = PointLight(go.transform, "Glow", new Vector3(x + glowOffset.x, y + glowOffset.y, 0), radius, 0f, new Color(1f, 0.78f, 0.45f));
@@ -513,8 +552,8 @@ namespace CafeTime.EditorTools
             var lamp = go.AddComponent<CafeLamp>();
             var so = new SerializedObject(lamp);
             Set(so, "lampRenderer", sr);
-            Set(so, "offSprite", LoadSprite($"{DecorArtDir}/{sprite}Off.png"));
-            Set(so, "onSprite", LoadSprite($"{DecorArtDir}/{sprite}On.png"));
+            Set(so, "offSprite", MapSprite($"Decor/{sprite}Off"));
+            Set(so, "onSprite", MapSprite($"Decor/{sprite}On"));
             Set(so, "glow", glow);
             so.FindProperty("onIntensity").floatValue = intensity;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -546,7 +585,7 @@ namespace CafeTime.EditorTools
         // 창문: 아래 그림 + 교차 페이드용 위 그림 (DaylightCycle). 둘을 묶어 캐릭터보다 항상 뒤
         static GameObject Window(Transform parent, float x, float y)
         {
-            var go = WorldObject("창문", parent, LoadSprite($"{MapArtDir}/WindowHallMorning.png"), x, y, Vector2.one);
+            var go = WorldObject("창문", parent, MapSprite("WindowHallMorning"), x, y, Vector2.one);
             go.AddComponent<SortingGroup>().sortingOrder = -1;
             var over = new GameObject("Over").AddComponent<SpriteRenderer>();
             over.transform.SetParent(go.transform, false);
@@ -563,12 +602,12 @@ namespace CafeTime.EditorTools
             Set(so, "globalLight", globalLight);
             SetArray(so, "windowBase", windows.Select(w => (Object)w.GetComponent<SpriteRenderer>()).ToArray());
             SetArray(so, "windowOver", windows.Select(w => (Object)w.transform.Find("Over").GetComponent<SpriteRenderer>()).ToArray());
-            Set(so, "morningWindow", LoadSprite($"{MapArtDir}/WindowHallMorning.png"));
-            Set(so, "noonWindow", LoadSprite($"{MapArtDir}/WindowHallNoon.png"));
-            Set(so, "sunsetWindow", LoadSprite($"{MapArtDir}/WindowHallSunset.png"));
+            Set(so, "morningWindow", MapSprite("WindowHallMorning"));
+            Set(so, "noonWindow", MapSprite("WindowHallNoon"));
+            Set(so, "sunsetWindow", MapSprite("WindowHallSunset"));
             SetArray(so, "lamps", decor.Lamps.Cast<Object>().ToArray());
             SetArray(so, "windowLights", decor.WindowLights.Cast<Object>().ToArray());
-            foreach (var (field, hex, intensity) in DaylightColors)
+            foreach (var (field, hex, intensity) in M.Daylight)
             {
                 ColorUtility.TryParseHtmlString(hex, out var color);
                 so.FindProperty($"{field}Light").colorValue = color;
@@ -576,11 +615,6 @@ namespace CafeTime.EditorTools
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
-
-        static readonly (string field, string hex, float intensity)[] DaylightColors =
-        {
-            ("morning", "#FFF5DF", 1.08f), ("noon", "#FFFBF3", 1f), ("sunsetStart", "#FFE7D2", 0.98f), ("sunsetEnd", "#FFD0B8", 0.86f),
-        };
 
         // 빵 진열대 (SFR-056, ADR-0034): 빈 진열대(336x640px) 위에 작은 빵을 가득 늘어놓는다 (재고 없음, ADR-0056).
         // 아래쪽 손님 통로(y 1.25) 바로 위부터 포스기 앞 줄(y 7.25) 아래까지 홀 가운데를 세로로 채운다
@@ -625,7 +659,7 @@ namespace CafeTime.EditorTools
 
         static void Decor(string name, Transform parent, string sprite, float x, float y, Vector2 collider)
         {
-            var go = WorldObject(name, parent, LoadSprite($"{MapArtDir}/{sprite}.png"), x, y, collider);
+            var go = WorldObject(name, parent, MapSprite(sprite), x, y, collider);
             go.GetComponent<SpriteRenderer>().sortingOrder = -1; // 캐릭터와 위에 올라가는 기기보다 항상 뒤
         }
 
@@ -732,7 +766,8 @@ namespace CafeTime.EditorTools
             var customers = new SerializedObject(managers.Customers);
             var looks = customers.FindProperty("looks");
             looks.arraySize = 4;
-            for (int i = 0; i < 4; i++) FillLook(looks.GetArrayElementAtIndex(i), $"{CustomerArtDir}/Customer{i + 1}");
+            var customerArt = Directory.Exists(CustomerArtDir + M.Theme) ? CustomerArtDir + M.Theme : CustomerArtDir; // 같은 네 명의 테마 복장 (ADR-0083)
+            for (int i = 0; i < 4; i++) FillLook(looks.GetArrayElementAtIndex(i), $"{customerArt}/Customer{i + 1}");
             Set(customers, "gaugeFrame", LoadSprite($"{HudArt}/GaugeFrame.png"));
             Set(customers, "gaugeFill", LoadSprite($"{HudArt}/GaugeFill.png"));
             SetArray(customers, "tables", tables.Cast<Object>().ToArray());
