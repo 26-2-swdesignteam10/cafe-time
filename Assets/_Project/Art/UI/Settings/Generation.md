@@ -122,3 +122,27 @@ Settings/Panel paper={X=81,Y=83,Width=1306,Height=902} badge={X=562,Y=166,Width=
 - 조판은 4배 크기로 그린 뒤 Lanczos 축소, 재질·도트 테두리 크기 조정은 최근접 보간을 사용했다. 투명 픽셀의 RGB는 0으로 정리했다.
 - 검수: 저장 후 8장을 다시 열어 RGBA·치수·투명 배경을 확인했다. “그래픽 / 화면 모드 / 해상도 / 수직 동기화” 철자와 공백을 완성 이미지에서 육안 확인했다. 그래픽 탭의 알파는 각 Key 원본과 픽셀 단위로 동일하며, 글자 편집 영역 밖 RGBA도 동일하다. 기존 참조 PNG의 SHA-256이 작업 전후 동일한지 확인했다.
 - 기존 PNG·코드·씬·프리팹·.asset·.meta·docs·ADR은 수정하지 않았다. 새 `.meta`는 직접 만들지 않는다. Unity **6000.6.4f1**로 돌아가 새 PNG 임포트와 `.meta` 생성을 기다린 뒤 Sprite (2D and UI), Point, Mip Maps 끔, Alpha Is Transparency 켬을 확인한다. 탭은 기존 탭과 같은 불투명 영역 크롭 설정을 적용하고 실제 UI에서 세 번째 탭·선택 상태·라벨·값 상자 가독성을 확인한다. Unity Play 검증은 수행하지 않았다.
+
+
+## 2026-12-17 만화책 설명·단축키 UI 추가
+
+Generated with 내장 image_gen + Python/Pillow/NumPy. Style reference: Settings/ValueBox.png, Settings/SoundSelected.png, CafeHud/PromptKey.png.
+
+Prompt set: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding.
+
+글꼴: Assets/_Project/Art/Fonts/Jua-Regular.ttf. 최종 PNG는 RGBA, 알파 0/255, 투명 픽셀 RGB 0. 크기는 최근접 보간으로 정리. 기존 PNG·코드·씬·프리팹·.asset·.meta·docs 변경 없음.
+
+- `KeyRow.png` (410×72): 410×72. 살짝 진한 크림 종이, 얇은 갈색 계단식 둥근 테두리. 중앙 열 반복으로 양끝 24px 밖의 가로 장식 제거.
+- `KeyCap.png` (132×56): 132×56. 크림 키캡, 아래쪽 갈색 입체 베벨, 글자 없음. 중앙 열 반복으로 양끝 20px 안에만 가로 장식.
+- `KeyCapListening.png` (132×56): 132×56. 동일 키캡의 주황 눌림 상태. 생성본의 주황 팔레트를 사용하고 KeyCap의 실루엣을 유지하며 하단 베벨 축소.
+  - 개별 생성 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. One single blank orange pressed keyboard keycap, wide132:56 aspect. Stepped round corners dark brown outline, honey amber orange face lowered, thinner lower brown bevel than raised key. NO TEXT. Flat central area horizontally, end details confined to20px each side.
+- `KeyHeadingMove.png` (113×44): 113×44. 생성된 발자국 아이콘 + 진갈색 Jua “이동”.
+  - 개별 생성 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. One small transparent horizontal heading final height44: small two dark brown pixel footprints at left, Korean rounded Jua text '이동' dark coffee brown at right. Cream thin outline. No background, no extra text.
+- `KeyHeadingWork.png` (113×44): 113×44. 생성된 커피잔 아이콘 + 진갈색 Jua “영업”.
+  - 개별 생성 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. One small transparent horizontal heading final height44: small steaming cream coffee cup icon outlined brown at left, Korean rounded Jua text '영업' dark coffee brown at right. Cream thin outline. No background, no extra text.
+- `ResetKeys.png` (270×64): 270×64. 크림 바탕·갈색 테두리와 되돌리기 화살표. 오른쪽 Jua “기본값으로”.
+  - 개별 생성 프롬프트: Production Unity sprites for a cozy Korean pixel art cafe game. Crisp stepped pixel outlines; warm walnut, honey gold and cream palette; transparent backgrounds; fully visible edges with padding. One single wide cream secondary button, final270x64 aspect. Brown stepped rounded outline, slight lower brown bevel, small dark brown counterclockwise reset/undo arrow on left. Face BLANK for Korean Jua words to be typeset later in right portion. Subtle gold inset. Fully visible, transparent outside.
+
+- 검수: 최종 18개 PNG의 크기·RGBA·알파 0/255·투명 RGB 0 검사, 한글 철자 및 개별 그림과 합성 화면 육안 확인. 키 바탕·키캡의 중앙 영역은 가로로 일정. 새 .meta는 직접 생성하지 않음.
+- 합성 미리보기: `C:/Users/k9425/AppData/Local/Temp/cafe-comic/ui_preview.png` (1620×2006). ComicPanel 위 카드 4장 (90,185)/(455,185)/(820,185)/(1185,185), HeadingBoss 절반 크기 (80,116). Settings/Panel 원본 1448×1086 위 KeyRow (450,352)/(880,352)부터 세로 80px 간격 각 4장, 오른쪽 KeyCap. 추가 개별 검수: `C:/Users/k9425/AppData/Local/Temp/cafe-comic/detail_preview.png`.
+- 남은 확인: Unity 6000.6.4f1에서 새 PNG 임포트 및 .meta 자동 생성, Sprite (2D and UI)·Point·Mip Maps 끔·Alpha Is Transparency 켬. Unity 실제 UI 배치·가로 확장 확인은 미실행.

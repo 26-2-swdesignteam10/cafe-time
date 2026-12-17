@@ -1,6 +1,7 @@
 using CafeTime.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace CafeTime.UI
@@ -34,6 +35,13 @@ namespace CafeTime.UI
         [SerializeField] Button resolutionNext;
         [SerializeField] Button vSyncPrev;
         [SerializeField] Button vSyncNext;
+        [Header("단축키 탭 (ADR-0085): GameAction 순서")]
+        [SerializeField] Button[] keyButtons;
+        [SerializeField] TMP_Text[] keyTexts;
+        [SerializeField] TMP_Text keyHint;
+        [SerializeField] Button resetKeysButton;
+        [SerializeField] Sprite keyCap;
+        [SerializeField] Sprite keyCapListening;
         [SerializeField] Button confirmButton;
         [SerializeField] Button cancelButton;
 
@@ -52,6 +60,16 @@ namespace CafeTime.UI
                 vSyncPrev.onClick.AddListener(() => { vSync = !vSync; RefreshGraphics(); });
                 vSyncNext.onClick.AddListener(() => { vSync = !vSync; RefreshGraphics(); });
             }
+            for (int i = 0; i < keyButtons.Length; i++)
+            {
+                int index = i;
+                keyButtons[i].onClick.AddListener(() => Listen(index));
+            }
+            resetKeysButton.onClick.AddListener(() =>
+            {
+                keys = (Key[])KeyBindings.Defaults.Clone();
+                StopListening("기본 키로 되돌렸어요. 확인을 누르면 저장돼요.");
+            });
             confirmButton.onClick.AddListener(Confirm);
             cancelButton.onClick.AddListener(Close);
         }
@@ -67,6 +85,7 @@ namespace CafeTime.UI
             resolution = resolutions.IndexOf(GameSettings.CurrentResolution);
             if (resolution < 0) resolution = resolutions.Count - 1;
             RefreshGraphics();
+            keys = KeyBindings.Current;
             ShowTab(Tab.Sound);
             base.Open();
         }
@@ -76,7 +95,84 @@ namespace CafeTime.UI
             GameSettings.SetVolumes(masterSlider.value, bgmSlider.value, sfxSlider.value);
             if (graphicsTabButton != null && resolutions.Count > 0)
                 GameSettings.SetGraphics(screenMode, resolutions[resolution], vSync);
+            KeyBindings.Save(keys);
             Close();
+        }
+
+        // ───────── 단축키 ─────────
+
+        const string KeyGuide = "바꿀 키를 누른 뒤 새 키를 입력하세요.";
+
+        Key[] keys; // 고르는 중인 키. 확인을 누를 때 저장한다
+        int listening = -1; // 새 키를 기다리는 줄. 없으면 -1
+        int cancelFrame = -1;
+
+        void Listen(int index)
+        {
+            StopListening("새 키를 누르세요. (ESC: 취소)");
+            listening = index;
+            keyTexts[index].text = "입력...";
+            keyButtons[index].image.sprite = keyCapListening;
+        }
+
+        void StopListening(string hint)
+        {
+            listening = -1;
+            keyHint.text = hint;
+            for (int i = 0; i < keyButtons.Length; i++)
+            {
+                keyTexts[i].text = KeyBindings.Label(keys[i]);
+                keyButtons[i].image.sprite = keyCap;
+            }
+        }
+
+        void Update()
+        {
+            if (listening < 0) return;
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                StopListening(KeyGuide);
+                return;
+            }
+            if (Keyboard.current == null) return;
+            foreach (var control in Keyboard.current.allKeys)
+            {
+                if (control == null || !control.wasPressedThisFrame) continue;
+                Assign(control.keyCode);
+                return;
+            }
+        }
+
+        void Assign(Key key)
+        {
+            if (key == Key.Escape)
+            {
+                cancelFrame = Time.frameCount;
+                StopListening(KeyGuide);
+                return;
+            }
+            if (!KeyBindings.CanUse(key))
+            {
+                keyHint.text = "이 키는 쓸 수 없어요. 다른 키를 눌러 주세요.";
+                return;
+            }
+            int other = System.Array.IndexOf(keys, key);
+            bool swapped = other >= 0 && other != listening;
+            if (swapped) keys[other] = keys[listening]; // 이미 쓰는 키면 서로 맞바꿔 겹치지 않게 한다
+            keys[listening] = key;
+            StopListening(swapped ? "이미 쓰던 키라 서로 맞바꿨어요." : "바꿨어요. 확인을 누르면 저장돼요.");
+        }
+
+        // 새 키를 기다리는 중의 ESC 는 창을 닫지 않고 입력만 취소한다 (ESC 로 창을 닫는 곳이 먼저 불려도 같다)
+        public override void Close()
+        {
+            if (listening >= 0 || cancelFrame == Time.frameCount)
+            {
+                cancelFrame = Time.frameCount;
+                StopListening(KeyGuide);
+                return;
+            }
+            base.Close();
         }
 
         enum Tab { Sound, Key, Graphics }
@@ -99,6 +195,7 @@ namespace CafeTime.UI
 
         void ShowTab(Tab tab)
         {
+            StopListening(KeyGuide);
             soundTab.SetActive(tab == Tab.Sound);
             keyTab.SetActive(tab == Tab.Key);
             soundTabButton.image.sprite = tab == Tab.Sound ? soundSelectedSprite : soundNormalSprite;

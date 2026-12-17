@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CafeTime.Core;
 using CafeTime.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -11,12 +12,12 @@ namespace CafeTime.Player
     [RequireComponent(typeof(Rigidbody2D))]
     public class PlayerMovement : MonoBehaviour
     {
-        static readonly (Key key, Key arrow, Vector2 dir)[] DirectionKeys =
+        static readonly (GameAction action, Key arrow, Vector2 dir)[] DirectionKeys =
         {
-            (Key.W, Key.UpArrow, Vector2.up),
-            (Key.S, Key.DownArrow, Vector2.down),
-            (Key.A, Key.LeftArrow, Vector2.left),
-            (Key.D, Key.RightArrow, Vector2.right),
+            (GameAction.MoveUp, Key.UpArrow, Vector2.up),
+            (GameAction.MoveDown, Key.DownArrow, Vector2.down),
+            (GameAction.MoveLeft, Key.LeftArrow, Vector2.left),
+            (GameAction.MoveRight, Key.RightArrow, Vector2.right),
         };
 
         [SerializeField] float walkSpeed = 4.5f;    // 이동 속도 (추후 결정)
@@ -51,9 +52,9 @@ namespace CafeTime.Player
             }
 
             // 두 방향을 같이 누르면 나중에 누른 방향, 그 키를 떼면 아직 누르고 있는 방향으로 이동
-            foreach (var (key, arrow, dir) in DirectionKeys)
+            foreach (var (action, arrow, dir) in DirectionKeys)
             {
-                bool held = keyboard[key].isPressed || keyboard[arrow].isPressed;
+                bool held = KeyBindings.IsPressed(action) || keyboard[arrow].isPressed;
                 if (!held) heldDirections.Remove(dir);
                 else if (!heldDirections.Contains(dir)) heldDirections.Add(dir);
             }

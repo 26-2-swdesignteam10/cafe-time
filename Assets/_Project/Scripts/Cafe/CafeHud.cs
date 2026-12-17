@@ -1,4 +1,5 @@
 using CafeTime.Core;
+using CafeTime.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -61,8 +62,18 @@ namespace CafeTime.Cafe
             if (OrderBoard.Instance != null) OrderBoard.Instance.Changed -= RefreshOrderCount;
         }
 
+        // 주문 내역·레시피북 단축키 (ADR-0085). 이벤트 대화나 일시정지로 멈춘 동안은 무시한다
+        static void Toggle(GameAction action, Popup screen)
+        {
+            if (EventDialog.IsShowing || GameClock.Paused || !KeyBindings.WasPressed(action)) return;
+            if (screen.isActiveAndEnabled) screen.Close();
+            else screen.Open();
+        }
+
         void Update()
         {
+            Toggle(GameAction.Orders, ordersScreen);
+            Toggle(GameAction.Recipe, recipeScreen);
             clockText.text = GameClock.Instance.TimeText;
             clockText.color = GameClock.Instance.IsOvertime ? overtimeColor : clockColor;
             moneyText.text = $"{Save.money:N0}원";

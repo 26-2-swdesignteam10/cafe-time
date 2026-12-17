@@ -25,6 +25,15 @@ namespace CafeTime.EditorTools
             Debug.Log("닉네임 · 게임 설명 · 랭킹 팝업 프리팹을 다시 만들었습니다.");
         }
 
+        // 게임 설명과 설정 창만 다시 만든다 (닉네임·랭킹 프리팹은 그대로)
+        [MenuItem("CafeTime/Build Guide And Settings")]
+        public static void RebuildGuideAndSettings()
+        {
+            Rebuild("HowToPopup", PopulateHowTo);
+            SettingsPopupBuilder.Rebuild();
+            Debug.Log("게임 설명 · 설정 팝업 프리팹을 다시 만들었습니다.");
+        }
+
         public static GameObject CreateNickname(Transform canvas) => Create<NicknamePopup>(canvas, "NicknamePopup", PopulateNickname);
         public static GameObject CreateHowTo(Transform canvas) => Create<Popup>(canvas, "HowToPopup", PopulateHowTo);
         public static GameObject CreateRanking(Transform canvas) => Create<Popup>(canvas, "RankingPopup", PopulateRanking);
@@ -118,75 +127,128 @@ namespace CafeTime.EditorTools
             return input;
         }
 
-        // 게임 설명 가이드북 1400x900 (SFR-005, ADR-0067). Panel.png 제목 장식은 y 262까지, 안쪽 종이는 x 45~1354, y ~820.
-        // 여러 장을 ◀ ▶ 로 넘긴다 (GuideBook). 장마다 소제목 이미지 + 왼쪽 본문(폰트) + 오른쪽 그림.
-        // 오른쪽 그림은 HowTo/Screens/<이름>.png 스크린샷이 있으면 그것을, 없으면 대신할 그림을 쓴다 (스크린샷은 사용자가 찍어 넣는다)
+        // 게임 설명 만화책 1620x900 (SFR-005, ADR-0086). ComicPanel.png 제목 간판은 y 92까지, 안쪽 종이는 x 60~1560, y 100~850.
+        // 장마다 소제목 이미지 + 네 컷(그림 + 한두 줄 설명). ◀ ▶ 로 넘긴다 (GuideBook). 키 이름은 {Interact} 처럼 적으면 지금 단축키로 바뀐다
         const string HowToArt = ArtRoot + "/HowTo";
-        const string ScreenshotDir = HowToArt + "/Screens";
-        const string StationArt = "Assets/_Project/Art/Sprites/Cafe";
+        const string ComicArt = HowToArt + "/Comic";
+
+        static readonly (string name, string[] captions)[] ComicPages =
+        {
+            ("Story", new[]
+            {
+                "퇴직금으로 작은 베이커리 카페를 열었어요.",
+                "그런데 해외 전쟁으로 주식이 폭락!",
+                "이제 카페 매출만으로 매일 임대료를 내야 해요.",
+                "<b>15일</b>을 버티면 엔딩! 임대료는 날마다 올라요.",
+            }),
+            ("Flow", new[]
+            {
+                "<b>영업 준비</b>\n장비를 올리고 알바생을 고용해요. 첫날은 바로 영업!",
+                "<b>09:00 영업 시작</b>\n손님을 맞아요.",
+                "<b>20:00 입장 마감</b>\n21:00을 넘기면 감점, 22:00에는 강제 종료돼요.",
+                "<b>하루 정산</b>\n임대료를 내면 자동으로 저장돼요.",
+            }),
+            ("Controls", new[]
+            {
+                "<b>{Move}</b> 또는 방향키로 움직여요.",
+                "기기 앞에서 <b>{Interact}</b> 키를 누르면 화면이 열려요. 닫기는 <b>ESC</b>",
+                "기기 화면에서는 마우스로 누르거나 끌어요.",
+                "물건은 손 칸 4개에 들어요. 오른쪽 클릭으로 버려요.",
+            }),
+            ("Order", new[]
+            {
+                "맨 앞 손님의 게이지가 다 줄기 전에 <b>포스기</b>로 가요.",
+                "손님이 말하는 메뉴를 잘 봐요.",
+                "포스기에서 똑같이 골라 결제해요. 커피는 <b>HOT/ICE</b>도 골라요.",
+                "손님이 자리에 앉아요. 주문은 <b>{Orders}</b> 키로 다시 봐요.",
+            }),
+            ("Request", new[]
+            {
+                "DAY 6부터 손님이 특별한 부탁을 해요.",
+                "메뉴를 담은 뒤 <b>요청사항</b> 줄에서 버튼을 켜요.",
+                "덜 달게는 시럽 절반, 시럽 추가는 1.5배. 연하게는 물 2배, 우유 1.5배!",
+                "샷 추가는 샷을 하나 더. 하트와 로제타는 라떼아트로 그려요.",
+            }),
+            ("Coffee", new[]
+            {
+                "포터필터를 끼우고 원두를 갈아요.",
+                "탬퍼로 꾹 눌러요.",
+                "머신에 끼워 샷 컵에 추출해요.",
+                "얼음은 제빙기, 물은 정수기! 받는 동안 다른 일을 해도 돼요.",
+            }),
+            ("DrinkRoom", new[]
+            {
+                "HOT 컵이나 ICE 컵을 저울에 올려요.",
+                "재료를 눌러 정해진 양만큼 넣어요. 샷과 얼음은 손 칸에서 끌어요.",
+                "양과 순서는 <b>{Recipe}</b> 키로 레시피에서 확인해요.",
+                "<b>완성!</b> 양과 순서가 맞을수록 등급이 높아요.",
+            }),
+            ("Serve", new[]
+            {
+                "완성한 음료를 <b>픽업대</b>의 주문 번호 쟁반에 올려요.",
+                "쟁반째 들어요. 여러 개도 한 번에!",
+                "같은 번호표가 선 테이블에서 <b>{Interact}</b> 키로 전달해요.",
+                "빨리 낼수록 만족도가 높고, 팁을 받기도 해요.",
+            }),
+            ("Cleanup", new[]
+            {
+                "<b>퇴식구</b> 쟁반의 쓰레기는 버리고 컵은 손으로 가져가요.",
+                "<b>설거지실</b>에서 수세미로 문질러요.",
+                "마르면 선반으로 돌아가요. 컵이 없으면 음료를 못 만들어요!",
+                "청소 요청이 뜬 테이블은 행주를 들고 가서 닦아요.",
+            }),
+            ("Events", new[]
+            {
+                "DAY 3부터 거의 매일 이벤트가 하나씩! <b>인플루언서</b>에게 대표 메뉴를 내요.",
+                "<b>진상 손님</b>이 불만을 말하면 어떻게 할지 골라요.",
+                "DAY 6부터 <b>단체 주문</b>과 <b>점심 러시</b>가 몰려와요.",
+                "DAY 11부터 <b>까다로운 단골</b>! 음료 2잔으로 만족시켜요.",
+            }),
+            ("Boss", new[]
+            {
+                "<b>DAY 5, 10, 15</b>에는 보스가 찾아와요.",
+                "DAY 10은 테이블이 3개! 시간 안에 쟁반을 내요.",
+                "DAY 15에는 기기가 고장 나요. 기기 앞에서 <b>{Interact}</b> 키로 수리해요.",
+                "빠르고 완벽할수록 HP가 많이 줄어요. 지면 그날을 다시 해요.",
+            }),
+            ("Staff", new[]
+            {
+                "<b>민지</b>\n어질러진 테이블을 닦아요.",
+                "<b>도윤</b> (DAY 6부터)\n다 채운 쟁반을 서빙해요.",
+                "<b>혜선</b> (DAY 11부터)\n음료를 완벽하게 만들어요.",
+                "알바생은 하루 2명까지, 장비는 3단계까지 올릴 수 있어요.",
+            }),
+            ("Score", new[]
+            {
+                "음료 등급, 속도, 주문 정확도로 만족도가 정해져요.",
+                "평판이 높으면 손님이 더 자주 오고 팁도 늘어요.",
+                "손님 이탈, 청소 미처리, 재료 버리기는 감점이에요.",
+                "임대료와 일당을 못 내면 카페는 문을 닫아요.",
+            }),
+        };
 
         static void PopulateHowTo(GameObject root)
         {
-            var window = Window(root, "HowTo", 1400, 900);
-            PrepareSprites(ScreenshotDir, FilterMode.Bilinear); // 게임 화면 캡처는 도트가 아니라 부드럽게
+            PrepareSprites(HowToArt);
+            PrepareSprites(ComicArt, FilterMode.Bilinear); // 640x640 일러스트를 절반 크기로 보여 주므로 부드럽게
+            var dim = root.GetComponent<Image>();
+            dim.sprite = null;
+            dim.color = new Color(0, 0, 0, 0.5f);
+            const float windowW = 1620;
+            var window = Centered("Window", root.transform, 0, 0, windowW, 900);
+            AddImage(window, LoadSprite($"{HowToArt}/ComicPanel.png"), Cream, true);
             var so = new SerializedObject(root.GetComponent<Popup>());
 
-            var pages = new List<GameObject>
-            {
-                StoryPage(window),
-                FlowPage(window),
-                Page(window, "Controls", "HeadingControls", null, $"{HowToArt}/ControlsIllustration.png",
-                    "<b>이동</b>  WASD 또는 방향키\n" +
-                    "<b>상호작용</b>  기기 가까이 가면 테두리와 E 표시가 떠요. <b>E</b>를 누르면 기기 화면이 열려요.\n" +
-                    "<b>기기 화면</b>  마우스로 누르거나 끌어서 조작하고, X 버튼이나 <b>ESC</b>로 닫아요.\n" +
-                    "<b>손 칸</b>  화면 아래 4칸에 컵·샷 컵·얼음 스쿱 같은 물건을 들어요. 끌어서 기기에 놓고, 오른쪽 클릭으로 버려요.\n" +
-                    "<b>일시정지</b>  기기 화면이 없을 때 ESC"),
-                Page(window, "Order", "HeadingOrder", "Order", $"{StationArt}/StationPos.png",
-                    "• 손님은 들어와서 <b>포스기</b> 앞에 줄을 서요. 맨 앞 손님 머리 위 게이지가 다 줄면 주문하지 않고 떠나요.\n" +
-                    "• 포스기에서 E를 누르고 손님 말을 보며 메뉴를 직접 골라 담아요. 커피는 <b>HOT/ICE</b>도 골라요.\n" +
-                    "• 베이커리 손님은 빵 진열대에서 빵을 직접 집어 와요. 말하는 빵과 개수를 <b>베이커리</b> 탭에 입력하세요.\n" +
-                    "• 잘못 입력해도 그대로 주문이 들어가요. 결제하면 주문 번호가 생기고 손님은 자리에 앉아요."),
-                Page(window, "Drink", "HeadingDrink", "Espresso", $"{StationArt}/StationEspresso.png",
-                    "• <b>커피잔 선반</b>  HOT 메뉴는 HOT 컵, ICE 메뉴는 ICE 컵을 들어요.\n" +
-                    "• <b>에스프레소 머신</b>  포터필터 분쇄 → 탬핑 → 그룹헤드에 끼워 추출 → 샷 컵을 손으로. 다 쓴 포터필터는 넉박스에서 털어요.\n" +
-                    "• <b>제빙기</b>  스쿱으로 얼음을 떠요.\n" +
-                    "• <b>정수기</b>  뜨거운 물·차가운 물 구역에 컵을 놓고 물을 받아요.\n" +
-                    "• 분쇄·추출·물 받기는 화면을 닫아도 계속돼요. 기다리는 동안 다른 일을 하세요."),
-                Page(window, "DrinkRoom", "HeadingDrinkRoom", "DrinkRoom", $"{StationArt}/StationDrinkBar.png",
-                    "• 컵을 <b>저울</b>에 올리고 재료를 넣어요. 선반의 재료를 누르면 시럽 펌프·청·우유 붓기 같은 작업 창이 열려요.\n" +
-                    "• 샷 컵과 얼음 스쿱은 손 칸에서 저울 위 컵으로 끌어 부어요.\n" +
-                    "• <b>레시피</b>의 양과 넣는 순서를 지킬수록 등급이 높아요. HOT 라떼는 스팀 피처로 우유를 알맞게 데우고 라떼아트를 해요.\n" +
-                    "• 스무디·쉐이크는 <b>쉐이크 제조실</b> 믹서기로 갈아요.\n" +
-                    "• 다 넣었으면 <b>완성</b>! 잘못 넣었으면 비우기로 다시 시작해요."),
-                Page(window, "Serve", "HeadingServe", "Pickup", $"{StationArt}/StationPickup.png",
-                    "• 완성한 음료를 <b>픽업대</b>의 주문 번호 트레이에 올려요.\n" +
-                    "• <b>쟁반 들기</b>로 쟁반째 손에 들고, 같은 번호표가 선 테이블에서 <b>E</b>를 눌러 가져다줘요. 쟁반 여러 개를 한 번에 들 수 있어요.\n" +
-                    "• 단체·인플루언서 주문은 픽업대 앞에서 기다리니 <b>전달하기</b>로 바로 건네요.\n" +
-                    "• 앉아서 기다리는 손님의 게이지가 다 줄면 환불받고 떠나요. 빨리 낼수록 만족도가 높고 팁을 받기도 해요."),
-                Page(window, "Cleanup", "HeadingCleanup", "Dishwash", $"{StationArt}/StationDishwash.png",
-                    "• 다 마신 손님은 <b>퇴식구</b>에 쟁반을 반납해요. 쓰레기는 쓰레기통에 버리고 컵·접시는 손으로 가져가요.\n" +
-                    "• <b>설거지실</b> 바구니에 넣고 수세미로 문질러 닦으면 마른 뒤 선반으로 돌아가요. 컵이 떨어지면 음료를 못 만들어요!\n" +
-                    "• 퇴식구가 가득 차면 손님이 테이블에 쟁반을 두고 가요. 청소 요청이 뜬 테이블은 <b>행주 걸이</b>에서 행주를 들고 닦으세요.\n" +
-                    "• 못 씻은 설거지는 다음 날로 넘어가요."),
-                Page(window, "Score", "HeadingScore", "Settlement", "Assets/_Project/Art/Title/CafeInterior.png",
-                    "• 손님 만족도는 음료 등급, 기다린 시간, 주문대로 받았는지로 정해지고, 하루 평균으로 <b>평판(★)</b>이 오르내려요.\n" +
-                    "• 평판이 높을수록 손님이 더 자주 찾아오고 팁도 조금 더 받아요.\n" +
-                    "• 손님 이탈, 청소 미처리, 재료 버리기, 마감 시각 초과는 감점이에요.\n" +
-                    "• 정산에서 매출과 팁으로 <b>임대료</b>와 알바생 일당을 내요. 낼 돈이 없으면 카페는 문을 닫아요.\n" +
-                    "• 남은 돈으로 영업 준비에서 장비를 업그레이드하고 알바생을 고용하세요."),
-            };
-            var practice = Page(window, "Practice", "HeadingPractice", null, $"{HowToArt}/PracticeIllustration.png",
-                "처음이라면 연습 튜토리얼로 직접 해 보세요!\n\n" +
-                "• 손님 두 명을 맞으며 주문 → 음료 제조 → 서빙 → 베이커리 계산 → 정리까지 한 바퀴 해 봐요.\n" +
-                "• 시간이 흐르지 않고 손님도 떠나지 않아요. 저장 데이터에는 영향이 없어요.\n" +
-                "• 안내 패널은 H 키로 접을 수 있고, 그만하기로 언제든 나올 수 있어요.", bodyHeight: 300);
-            var practiceButton = AddButton(TopLeft("PracticeButton", practice.transform, 260, 650, 290, 78), LoadSprite($"{HowToArt}/PracticeButton.png"), Cream);
-            pages.Add(practice);
+            var pages = new List<GameObject>();
+            foreach (var (name, captions) in ComicPages) pages.Add(ComicPage(window, name, captions));
+            var practice = PracticePage(window);
+            pages.Add(practice.gameObject);
+            var practiceButton = AddButton(TopLeft("PracticeButton", practice, 1080, 560, 372, 100), LoadSprite($"{HowToArt}/PracticeButton.png"), Cream);
 
             // 아래쪽 가운데: ◀ 점 점 점 ▶
-            const float navY = 740, dotSize = 24, dotGap = 14, arrowSize = 72;
+            const float navY = 730, dotSize = 24, dotGap = 14, arrowSize = 80;
             float dotsWidth = pages.Count * dotSize + (pages.Count - 1) * dotGap;
-            float dotsX = (1400 - dotsWidth) / 2;
+            float dotsX = (windowW - dotsWidth) / 2;
             var dots = new Image[pages.Count];
             for (int i = 0; i < pages.Count; i++)
                 dots[i] = AddImage(TopLeft($"Dot{i + 1}", window, dotsX + i * (dotSize + dotGap), navY + (arrowSize - dotSize) / 2, dotSize, dotSize),
@@ -204,7 +266,7 @@ namespace CafeTime.EditorTools
             Set(book, "practiceButton", practiceButton);
             book.ApplyModifiedPropertiesWithoutUndo();
 
-            Set(so, "closeButton", AddButton(TopLeft("CloseButton", window, 1262, 48, 70, 70), LoadSprite($"{ArtRoot}/Settings/Close.png"), Cream));
+            Set(so, "closeButton", AddButton(TopLeft("CloseButton", window, 1478, 62, 70, 70), LoadSprite($"{ArtRoot}/Settings/Close.png"), Cream));
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -212,66 +274,51 @@ namespace CafeTime.EditorTools
         {
             var page = NewUI($"Page{name}", window);
             Stretch(page);
+            Label(page, "Heading", LoadSprite($"{HowToArt}/Heading{name}.png"), 92, 136, PivotLeft, 0.6f);
             return page;
         }
 
-        // 1장: 스토리 + 진행 규칙
-        static GameObject StoryPage(RectTransform window)
+        // 네 컷 한 장. 카드 345x500: 위 321x321 그림 자리, 아래 설명
+        static GameObject ComicPage(RectTransform window, string name, string[] captions)
         {
-            var page = NewPage(window, "Story");
-            Label(page, "HeadingStory", LoadSprite($"{HowToArt}/HeadingStory.png"), 100, 292, PivotLeft);
-            Body(page, "StoryText", 130, 330, 1160, 170,
-                "퇴직금으로 작은 베이커리 카페를 연 주인공.\n" +
-                "하지만 해외 전쟁으로 주식이 폭락하면서 자금이 바닥나 버렸습니다.\n" +
-                "주식을 팔지 않고 버티려면, 카페 매출만으로 매일 임대료를 내야 합니다.");
-            Label(page, "HeadingRules", LoadSprite($"{HowToArt}/HeadingRules.png"), 100, 530, PivotLeft);
-            Body(page, "RulesText", 130, 568, 1160, 150,
-                "15일 동안 매일 임대료를 내며 카페를 운영하세요. 임대료는 날이 갈수록 올라요.\n" +
-                "임대료를 내지 못하면 카페는 문을 닫게 됩니다. 15일을 버티면 엔딩을 볼 수 있어요.");
-            return page.gameObject;
-        }
-
-        // 2장: 하루의 흐름 (흐름도 + 설명)
-        static GameObject FlowPage(RectTransform window)
-        {
-            var page = NewPage(window, "Flow");
-            Label(page, "HeadingFlow", LoadSprite($"{HowToArt}/HeadingFlow.png"), 100, 292, PivotLeft);
-            AddImage(TopLeft("FlowDiagram", page, 110, 330, 1180, 110), LoadSprite($"{HowToArt}/FlowDiagram.png"), Cream).preserveAspect = true;
-            Body(page, "FlowText", 130, 465, 1160, 260,
-                "• <b>영업 준비</b>  장비를 업그레이드하고 그날 일할 알바생을 고용해요. 첫날은 바로 영업을 시작해요.\n" +
-                "• <b>영업</b>  게임 시간 09:00에 문을 열고 20:00에 손님 입장이 마감돼요. 남은 손님을 모두 보내면 영업이 끝나요. 21:00을 넘기면 넘긴 만큼 감점이에요.\n" +
-                "• <b>하루 정산</b>  점수와 매출을 확인하고 임대료를 내요. 정산이 끝나면 자동으로 저장돼요.\n" +
-                "• 어떤 날에는 단체 주문, 인플루언서, 진상 손님 같은 특별한 손님이 찾아와요.");
-            return page.gameObject;
-        }
-
-        // 소제목 + 왼쪽 본문 + 오른쪽 그림(액자). screenshot 은 Screens 폴더의 파일 이름(확장자 없이), 없으면 fallback 그림
-        static GameObject Page(RectTransform window, string name, string heading, string screenshot, string fallbackPath,
-            string body, float bodyHeight = 400)
-        {
+            const float cardW = 345, cardH = 500, gap = 20, cardX = 90, cardY = 185, pictureSize = 321, inset = 12;
             var page = NewPage(window, name);
-            Label(page, "Heading", LoadSprite($"{HowToArt}/{heading}.png"), 100, 292, PivotLeft);
-            Body(page, "Body", 110, 330, 590, bodyHeight, body);
-
-            const float frameX = 730, frameY = 330, frameW = 580, frameH = 343, inset = 18; // ScreenFrame.png 1280x756 의 테두리 40px 비율
-            var shot = screenshot == null ? null : AssetDatabase.LoadAssetAtPath<Sprite>($"{ScreenshotDir}/{screenshot}.png");
-            var picture = AddImage(TopLeft("Picture", page, frameX + inset, frameY + inset, frameW - inset * 2, frameH - inset * 2),
-                shot != null ? shot : LoadSprite(fallbackPath), Cream);
-            picture.preserveAspect = true;
-            var frame = screenshot == null ? null : LoadSprite($"{HowToArt}/ScreenFrame.png");
-            if (frame != null) AddImage(TopLeft("Frame", page, frameX, frameY, frameW, frameH), frame, Cream);
+            for (int i = 0; i < captions.Length; i++)
+            {
+                var card = TopLeft($"Card{i + 1}", page, cardX + i * (cardW + gap), cardY, cardW, cardH);
+                AddImage(card, LoadSprite($"{HowToArt}/ComicCard.png"), Cream);
+                AddImage(TopLeft("Picture", card, inset, inset, pictureSize, pictureSize), LoadSprite($"{ComicArt}/{name}{i + 1}.png"), TextBrown);
+                AddImage(TopLeft("Number", card, -14, -14, 60, 60), LoadSprite($"{HowToArt}/ComicNumber{i + 1}.png"), Warning);
+                var text = Body(card, "Caption", 20, 345, cardW - 40, 138, 28);
+                text.alignment = TextAlignmentOptions.Center;
+                AddKeyHint(text, captions[i]);
+            }
             return page.gameObject;
         }
 
-        static void Body(RectTransform parent, string name, float x, float y, float width, float height, string text)
+        // 마지막 장: 큰 그림 + 연습 튜토리얼 안내와 시작 버튼
+        static RectTransform PracticePage(RectTransform window)
         {
-            var t = AddText(TopLeft(name, parent, x, y, width, height), text, 26, TextBrown, TextAlignmentOptions.TopLeft);
+            var page = NewPage(window, "Practice");
+            AddImage(TopLeft("Picture", page, 90, 190, 880, 496), LoadSprite($"{HowToArt}/PracticeIllustration.png"), Cream);
+            AddKeyHint(Body(page, "Body", 1010, 200, 510, 340, 28),
+                "<b>처음이라면 직접 해 보세요!</b>\n\n" +
+                "주문부터 서빙, 정리까지 한 바퀴 해 봐요.\n" +
+                "시간이 흐르지 않고 손님도 떠나지 않아요.\n" +
+                "저장한 게임에는 영향이 없어요.\n" +
+                "안내는 <b>{ToggleHelp}</b> 키로 접을 수 있어요.");
+            return page;
+        }
+
+        static TextMeshProUGUI Body(RectTransform parent, string name, float x, float y, float width, float height, float size)
+        {
+            var t = AddText(TopLeft(name, parent, x, y, width, height), "", size, DarkCoffee, TextAlignmentOptions.TopLeft);
             t.textWrappingMode = TextWrappingModes.Normal;
             t.enableAutoSizing = true; // 문구가 길어도 칸 안에 들어가게
-            t.fontSizeMin = 18;
-            t.fontSizeMax = 26;
-            t.lineSpacing = 12;
-            t.paragraphSpacing = 10;
+            t.fontSizeMin = 17;
+            t.fontSizeMax = size;
+            t.lineSpacing = 4;
+            return t;
         }
 
         // 랭킹 1080x840 (SFR-070, ADR-0068). Panel.png 제목 배지는 y ~170까지, 오른쪽 위 X, 안쪽 종이 x 45~1035, y ~790

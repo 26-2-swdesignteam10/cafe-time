@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using CafeTime.Core;
 using CafeTime.UI;
 using TMPro;
 using UnityEditor;
@@ -74,22 +75,80 @@ namespace CafeTime.EditorTools
             Set(so, "bgmSlider", VolumeSlider(sound, "BgmSlider", 484));
             Set(so, "sfxSlider", VolumeSlider(sound, "SfxSlider", 626));
 
-            var keys = At(window, "KeyTab", 470, 330, 810, 400);
-            var text = keys.gameObject.AddComponent<TextMeshProUGUI>();
-            text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Project/Art/Fonts/Jua SDF.asset");
-            text.text = "이동<pos=42%>W A S D / 방향키\n상호작용<pos=42%>E\n일시정지 / 닫기<pos=42%>ESC\n다음 대사<pos=42%>클릭 / 지정 키\n버리기<pos=42%>양손 칸 우클릭";
-            text.fontSize = 32;
-            text.lineSpacing = 28;
-            text.color = new Color32(0x3E, 0x27, 0x1A, 0xFF);
-            text.raycastTarget = false;
-            keys.gameObject.SetActive(false);
-            Set(so, "keyTab", keys.gameObject);
+            BuildKeyTab(window, so);
             BuildGraphicsTab(window, so);
             Set(so, "confirmButton", Button(window, "ConfirmButton", "Confirm", 486, 786, 335, 139));
             Set(so, "cancelButton", Button(window, "CancelButton", "Cancel", 832, 786, 310, 139));
             Set(so, "closeButton", Button(window, "CloseButton", "Close", 1252, 128, 130, 130));
             so.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        // 단축키 탭 (ADR-0085): 왼쪽 이동 4줄, 오른쪽 영업 4줄. 키캡을 누르면 새 키를 기다린다. 순서 = GameAction
+        static readonly string[] KeyLabels = { "위로", "아래로", "왼쪽으로", "오른쪽으로", "상호작용", "주문 내역", "레시피북", "연습 안내 접기" };
+        static readonly string[] KeySprites = { "KeyRow", "KeyCap", "KeyCapListening", "KeyHeadingMove", "KeyHeadingWork", "ResetKeys" };
+
+        static void BuildKeyTab(RectTransform window, SerializedObject so)
+        {
+            const float left = 450, right = 880, top = 352, step = 80;
+            var tab = At(window, "KeyTab", 0, 0, WindowSize.x, WindowSize.y);
+            Set(so, "keyTab", tab.gameObject);
+            Heading(tab, "KeyHeadingMove", left + 6);
+            Heading(tab, "KeyHeadingWork", right + 6);
+            var buttons = new Object[KeyLabels.Length];
+            var texts = new Object[KeyLabels.Length];
+            for (int i = 0; i < KeyLabels.Length; i++)
+            {
+                var row = Picture(tab, "KeyRow", i < 4 ? left : right, top + i % 4 * step, 410, 72);
+                row.name = $"Key{(GameAction)i}";
+                row.type = Image.Type.Sliced;
+                Text(row.transform, "Label", 24, 0, 220, 72, KeyLabels[i], 28, TextAlignmentOptions.Left);
+                var button = Button(row.transform, "KeyButton", "KeyCap", 252, 8, 144, 56);
+                button.image.type = Image.Type.Sliced;
+                var text = Text(button.transform, "Key", 8, 0, 128, 50, KeyBindings.Label(KeyBindings.Defaults[i]), 26, TextAlignmentOptions.Center);
+                text.enableAutoSizing = true; // "오른쪽 Shift" 처럼 긴 이름
+                text.fontSizeMin = 14;
+                text.fontSizeMax = 26;
+                buttons[i] = button;
+                texts[i] = text;
+            }
+            SetArray(so, "keyButtons", buttons);
+            SetArray(so, "keyTexts", texts);
+            Set(so, "keyCap", sprites["KeyCap"]);
+            Set(so, "keyCapListening", sprites["KeyCapListening"]);
+            Text(tab, "Fixed", left, 676, 840, 34, "고정 키   방향키: 이동   ESC: 닫기, 일시정지   Enter: 결제   손 칸 오른쪽 클릭: 버리기", 22, TextAlignmentOptions.Left);
+            Set(so, "keyHint", Text(tab, "Hint", left, 716, 550, 56, "", 24, TextAlignmentOptions.Left));
+            Set(so, "resetKeysButton", Button(tab, "ResetKeysButton", "ResetKeys", 1020, 712, 270, 64));
+            tab.gameObject.SetActive(false);
+        }
+
+        static void Heading(Transform tab, string sprite, float x)
+        {
+            var size = sprites[sprite].rect.size;
+            Picture(tab, sprite, x, 300, size.x, size.y);
+        }
+
+        static TextMeshProUGUI Text(Transform parent, string name, float x, float y, float width, float height, string value, float size, TextAlignmentOptions align)
+        {
+            var text = At(parent, name, x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = BuilderUtil.GameFont;
+            text.text = value;
+            text.fontSize = size;
+            text.alignment = align;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.color = new Color32(0x3E, 0x27, 0x1A, 0xFF);
+            text.raycastTarget = false;
+            return text;
+        }
+
+        // HUD 버튼 위 단축키 표시에도 쓰는 키캡 그림 (CafeUiBuilder)
+        internal static Sprite KeyCapSprite()
+        {
+            sprites ??= new Dictionary<string, Sprite>();
+            Import("KeyCap", null);
+            return sprites["KeyCap"];
+        }
+
+        static void SetArray(SerializedObject so, string name, Object[] values) => BuilderUtil.SetArray(so, name, values);
 
         static readonly string[] GraphicsSprites = { "GraphicsNormal", "GraphicsSelected", "ScreenModeLabel", "ResolutionLabel", "VSyncLabel", "ArrowLeft", "ArrowRight", "ValueBox" };
 
@@ -206,7 +265,7 @@ namespace CafeTime.EditorTools
                 Slice("BgmLabel", 440, 474, 270, 82),
                 Slice("SfxLabel", 440, 615, 240, 82)
             });
-            foreach (var name in new[] { "Panel", "SoundNormal", "SoundSelected", "KeyNormal", "KeySelected", "Confirm", "Cancel", "Track", "Fill", "Handle", "Close" })
+            foreach (var name in new[] { "Panel", "SoundNormal", "SoundSelected", "KeyNormal", "KeySelected", "Confirm", "Cancel", "Track", "Fill", "Handle", "Close" }.Concat(KeySprites))
                 Import(name, null);
             foreach (var name in GraphicsSprites)
                 if (File.Exists(Art + name + ".png")) Import(name, null);
@@ -242,6 +301,8 @@ namespace CafeTime.EditorTools
                     bounds = new Rect(left, bottom, right - left + 1, top - bottom + 1);
                 }
                 rects = new[] { new SpriteRect { name = file, rect = bounds } };
+                if (file == "KeyRow") rects[0].border = new Vector4(24, 24, 24, 24);
+                else if (file.StartsWith("KeyCap")) rects[0].border = new Vector4(20, 0, 20, 0);
             }
             Object.DestroyImmediate(texture);
             AssetDatabase.ImportAsset(path);

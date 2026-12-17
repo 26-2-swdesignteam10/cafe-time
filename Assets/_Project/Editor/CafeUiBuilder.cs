@@ -277,6 +277,8 @@ namespace CafeTime.EditorTools
             // 큰 아이콘 + 글자 그림 버튼 (460x248 그림을 절반 크기로, 2026-11-17 사용자 요청)
             var ordersButton = AddButton(TopLeft("OrdersButton", overlay, 1428, 16, 230, 124), B("OrdersButton"), Cream);
             var recipeButton = AddButton(TopLeft("RecipeButton", overlay, 1672, 16, 230, 124), B("RecipeButton"), Cream);
+            KeyTag(ordersButton.transform, "{Orders}"); // 단축키 (ADR-0085)
+            KeyTag(recipeButton.transform, "{Recipe}");
             var badge = TopLeft("Badge", ordersButton.transform, 190, -8, 48, 48);
             AddImage(badge, B("Badge"), DarkCoffee);
             Set(so, "orderCountText", StretchText(badge, "Count", "0", 24, Cream));
@@ -286,6 +288,20 @@ namespace CafeTime.EditorTools
             Set(so, "ordersScreen", BuildOrdersScreen(overlay, pickup));
             Set(so, "recipeScreen", BuildRecipeBook(overlay));
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // HUD 버튼 왼쪽 위의 작은 키캡
+        static void KeyTag(Transform button, string key)
+        {
+            var tag = TopLeft("KeyTag", button, 10, 10, 58, 34);
+            var cap = AddImage(tag, SettingsPopupBuilder.KeyCapSprite(), Cream);
+            cap.type = Image.Type.Sliced;
+            cap.pixelsPerUnitMultiplier = 1.6f;
+            var text = AddText(TopLeft("Key", tag, 5, 0, 48, 30), "", 20, DarkCoffee);
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 10;
+            text.fontSizeMax = 20;
+            AddKeyHint(text, key);
         }
 
         static Button BookClose(RectTransform window) =>
