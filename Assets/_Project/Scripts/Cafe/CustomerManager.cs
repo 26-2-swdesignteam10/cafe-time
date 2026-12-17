@@ -197,7 +197,7 @@ namespace CafeTime.Cafe
             string menuText = rushMenu == null ? "커피"
                 : rushMenu.OnlyTemperature != Temperature.None ? rushMenu.DisplayName
                 : (RushTemperature == Temperature.Hot ? "따뜻한 " : "아이스 ") + rushMenu.DisplayName;
-            dialog.Show(rushSpeaker, looks[0].portrait, new List<string>
+            dialog.Show(DailyEvent.LunchRush, rushSpeaker, looks[0].portrait, new List<string>
             {
                 "사장님, 점심시간이에요! 근처 회사 사람들이 다 같이 나왔어요.",
                 $"다들 {menuText} 한 잔씩 사 들고 들어가려고요. 뒤에 줄이 엄청 길어요, 빨리 부탁드려요!",

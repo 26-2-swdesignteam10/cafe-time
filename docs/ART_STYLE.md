@@ -107,6 +107,7 @@ Prompt set: <공통 스타일 프롬프트>
 | 칠판 패널 | `Art/UI/GameStart/Board.png`, `Art/UI/Score/Panel.png` (득점 결과, 2026-11-18: 분필 글씨 기본 `#FCF0CA`·강조 `#F1D889`·감점 `#EDA6A1`, 손그림 분필 아이콘) |
 | 배경 일러스트 | `Art/Title/CafeInterior.png` |
 | 슬라이더·탭 | `Art/UI/Settings/` |
+| 이벤트 대화창 | `Art/UI/EventDialog/` (2026-12-17: 이벤트마다 리본 색·아이콘과 초상화 배경 카드가 다름. 인플루언서 분홍, 단체 주문 파랑, 진상 빨강, 점심 러시 주황, 단골 보스 보라) |
 
 
 ## 9. 음료 제조실 내용물 레이어 (2026-11-17)

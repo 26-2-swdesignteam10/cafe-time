@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using CafeTime.Core;
 using CafeTime.UI;
 using TMPro;
 using UnityEngine;
@@ -27,6 +28,17 @@ namespace CafeTime.Cafe
         [SerializeField] GameObject threeChoicePanel;
         [SerializeField] Button[] threeChoiceButtons;
         [SerializeField, Min(0.001f)] float typingSpeed = 0.03f;
+        [Header("이벤트별 제목 리본·초상화 배경 (DailyEvent 순서, docs/ART_STYLE.md)")]
+        [SerializeField] RectTransform window;
+        [SerializeField] TMP_Text titleText;
+        [SerializeField] Image ribbon;
+        [SerializeField] Image card;
+        [SerializeField] Sprite[] ribbons;
+        [SerializeField] Sprite[] cards;
+        [SerializeField] RectTransform nextArrow; // 다음 대사로 넘길 수 있을 때 표시
+
+        static readonly string[] Titles = { "", "인플루언서 방문!", "까다로운 손님", "단체 주문!", "점심시간 러시!", "단골손님의 도전" }; // DailyEvent 순서
+        const float PopSeconds = 0.18f;
 
         // 포스기 Enter 결제 등 아래 화면의 키 입력을 막을 때 쓴다
         public static bool IsShowing => open || BossCutscene.IsShowing; // 보스 연출도 같은 방식으로 게임을 멈춘다 (ADR-0081)
@@ -45,10 +57,13 @@ namespace CafeTime.Cafe
         bool closable;
         int ignoreFrame = -1;
         Coroutine typingRoutine;
+        float openedAt;
+        float arrowY;
 
         protected override void Awake()
         {
             base.Awake();
+            arrowY = nextArrow.anchoredPosition.y;
             acceptButton.onClick.AddListener(() => Choose(0));
             declineButton.onClick.AddListener(() => Choose(1));
             if (!HasThreeChoices) return;
@@ -61,29 +76,32 @@ namespace CafeTime.Cafe
 
         // lines 의 마지막 대사가 끝나면 수락/거절 선택지를 띄운다. onChoice 는 고른 결과(수락 = true)를 처리하고 답 대사를 돌려준다.
         // choice 가 null 이면 선택지 없이 마지막 대사 다음 입력에 닫힌다
-        public void Show(string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<bool, string> choice) =>
-            Begin(speaker, face, dialogue, choice == null ? null : (Func<int, string>)(i => choice(i == 0)), choicePanel);
+        public void Show(DailyEvent kind, string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<bool, string> choice) =>
+            Begin(kind, speaker, face, dialogue, choice == null ? null : (Func<int, string>)(i => choice(i == 0)), choicePanel);
 
         // 선택지 셋. onChoice 는 고른 버튼 번호(0, 1, 2)를 받는다.
         // 선택지 셋 패널이 없으면(씬을 다시 빌드하기 전) 수락/거절 두 버튼을 0, 2 로 대신 쓴다
-        public void ShowThreeChoices(string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<int, string> choice)
+        public void ShowThreeChoices(DailyEvent kind, string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<int, string> choice)
         {
             if (HasThreeChoices)
             {
-                Begin(speaker, face, dialogue, choice, threeChoicePanel);
+                Begin(kind, speaker, face, dialogue, choice, threeChoicePanel);
                 return;
             }
             Debug.LogWarning("EventDialog 에 선택지 셋 패널이 없어 수락/거절 버튼으로 대신합니다. CafeTime > Build Cafe Scene 을 다시 실행하세요.");
-            Begin(speaker, face, dialogue, i => choice(i == 0 ? 0 : 2), choicePanel);
+            Begin(kind, speaker, face, dialogue, i => choice(i == 0 ? 0 : 2), choicePanel);
         }
 
-        void Begin(string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<int, string> choice, GameObject panel)
+        void Begin(DailyEvent kind, string speaker, Sprite face, IReadOnlyList<string> dialogue, Func<int, string> choice, GameObject panel)
         {
             lines = dialogue;
             onChoice = choice;
             activePanel = panel;
             index = 0;
             replied = waitingChoice = closable = false;
+            titleText.text = Titles[(int)kind];
+            ribbon.sprite = ribbons[(int)kind];
+            card.sprite = cards[(int)kind];
             speakerText.text = speaker;
             portrait.sprite = face;
             portrait.enabled = face != null;
@@ -100,6 +118,8 @@ namespace CafeTime.Cafe
             open = true;
             GameClock.Paused = true;
             Time.timeScale = 0f;
+            openedAt = Time.unscaledTime;
+            Animate();
         }
 
         protected override void OnDisable()
@@ -119,10 +139,19 @@ namespace CafeTime.Cafe
         // SFR-008: 클릭 또는 아무 키로 대사 진행
         void Update()
         {
+            Animate();
             if (waitingChoice || Time.frameCount == ignoreFrame) return;
             bool pressed = (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame && !Keyboard.current.escapeKey.wasPressedThisFrame)
                 || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
             if (pressed) Advance();
+        }
+
+        // 창이 톡 튀어나오고, 다음 화살표가 위아래로 움직인다. 시간이 멈춰 있으므로 실제 시간으로 진행
+        void Animate()
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - openedAt) / PopSeconds);
+            window.localScale = Vector3.one * (Mathf.Lerp(0.85f, 1f, t) + 0.05f * Mathf.Sin(t * Mathf.PI));
+            nextArrow.anchoredPosition = new Vector2(nextArrow.anchoredPosition.x, arrowY + 4f * Mathf.Sin(Time.unscaledTime * 6f));
         }
 
         void Advance()
@@ -144,6 +173,7 @@ namespace CafeTime.Cafe
         void Display(string text)
         {
             if (typingRoutine != null) StopCoroutine(typingRoutine);
+            nextArrow.gameObject.SetActive(false);
             dialogueText.text = text;
             dialogueText.maxVisibleCharacters = 0;
             dialogueText.ForceMeshUpdate();
@@ -179,11 +209,14 @@ namespace CafeTime.Cafe
                 if (onChoice == null)
                 {
                     replied = true; // 고를 것 없음: 다음 입력에 닫힘
+                    nextArrow.gameObject.SetActive(true);
                     return;
                 }
                 waitingChoice = true;
                 activePanel.SetActive(true);
+                return;
             }
+            nextArrow.gameObject.SetActive(true);
         }
 
         void Choose(int choice)

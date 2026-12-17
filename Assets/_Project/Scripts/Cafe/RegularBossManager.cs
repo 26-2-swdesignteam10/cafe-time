@@ -126,7 +126,7 @@ namespace CafeTime.Cafe
 
         void Say(params string[] lines)
         {
-            if (dialog != null) dialog.Show(regular.displayName, portrait, lines, null);
+            if (dialog != null) dialog.Show(DailyEvent.RegularBoss, regular.displayName, portrait, lines, null);
         }
     }
 }

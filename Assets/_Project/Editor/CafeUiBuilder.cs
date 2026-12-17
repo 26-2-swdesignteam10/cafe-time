@@ -54,7 +54,7 @@ namespace CafeTime.EditorTools
         const string OpenPrep = "Assets/_Project/Art/UI/OpenPrep";
         const string Settlement = "Assets/_Project/Art/UI/Settlement";
         const string CloseIcon = "Assets/_Project/Art/UI/Settings/Close.png"; // 모든 창 공용 닫기 (크림 도트 X, 2026-12-07 사용자 요청으로 통일)
-        const string EventPanel = "Assets/_Project/Art/UI/Quit/PanelBlank.png"; // 제목 글자 없는 칠판 간판 패널 (단체 주문·진상 손님이 같이 씀)
+        const string EventArt = "Assets/_Project/Art/UI/EventDialog"; // 이벤트 대화창 틀·리본·초상화 배경
         const string GroupOrderArt = "Assets/_Project/Art/UI/GroupOrder"; // 단체 주문 이벤트 (ADR-0042)
         const string ComplaintArt = "Assets/_Project/Art/UI/Complaint"; // 진상 손님 대응 버튼 (ADR-0058)
 
@@ -77,7 +77,7 @@ namespace CafeTime.EditorTools
         public static Screens Build(CafeSceneBuilder.Managers managers)
         {
             if (CafeSceneBuilder.Theme != "") PrepareSprites(Hud + CafeSceneBuilder.Theme); // 구간 테마 HUD (ADR-0083)
-            foreach (var folder in new[] { Hud, OpenPrep, Settlement, GroupOrderArt, ComplaintArt }) PrepareSprites(folder);
+            foreach (var folder in new[] { Hud, OpenPrep, Settlement, GroupOrderArt, ComplaintArt, EventArt }) PrepareSprites(folder);
             // 기기 작업 창은 도트가 아닌 일러스트라 부드럽게 표시한다 (docs/ART_STYLE.md 1장)
             foreach (var folder in new[] { Pos, Stations }) PrepareSprites(folder, FilterMode.Bilinear);
             StationUiBuilder.PrepareAll();
@@ -365,36 +365,54 @@ namespace CafeTime.EditorTools
         }
 
         // ───────── 영업 중 이벤트 대화창 (SFR-008, 009, ADR-0042) ─────────
-        // Quit/PanelBlank.png 창: 왼쪽 손님 그림, 오른쪽 화자 이름·대사, 마지막 대사 뒤 수락/거절 버튼 (Art/UI/GroupOrder)
-        // 또는 진상 손님 대응 버튼 셋 (Art/UI/Complaint, ADR-0058)
+        // 이벤트 종류마다 제목 리본·초상화 배경이 다르고, 마지막 대사 뒤 수락/거절 버튼 (Art/UI/GroupOrder)
+        // 또는 진상 손님 대응 버튼 셋 (Art/UI/Complaint, ADR-0058). 좌표는 Art/UI/EventDialog/Generation.md 와 같다
 
         static EventDialog BuildEventDialog(Transform overlay)
         {
-            const float w = 1100, h = 710; // Panel.png 1561x1008 비율
-            var (popup, window) = Window<EventDialog>(overlay, "EventDialog", LoadSprite(EventPanel), w, h);
+            Sprite Art(string name) => LoadSprite($"{EventArt}/{name}.png");
+            var (popup, window) = Window<EventDialog>(overlay, "EventDialog", Art("Panel"), 1200, 560, 0, 1f, 0.55f);
             var so = new SerializedObject(popup);
-            var portrait = AddImage(TopLeft("Portrait", window, 100, 230, 200, 300), null, Color.clear);
+            Set(so, "window", window);
+            var ribbon = TopLeft("Ribbon", window, 280, -40, 640, 112);
+            Set(so, "ribbon", AddImage(ribbon, Art("RibbonGroupOrder"), Cream));
+            Set(so, "titleText", AddText(TopLeft("Title", ribbon, 160, 16, 430, 72), "", 44, Cream));
+            Set(so, "card", AddImage(TopLeft("Card", window, 56, 84, 320, 400), Art("CardGroupOrder"), Cream));
+            // 초상화마다 옷 아래 끝이 달라 카드 테두리(14px) 안쪽에서 잘라 보여 준다
+            var frame = TopLeft("PortraitFrame", window, 70, 98, 292, 372);
+            frame.gameObject.AddComponent<RectMask2D>();
+            var portrait = AddImage(TopLeft("Portrait", frame, -14, 65, 320, 320), null, Color.clear);
             portrait.preserveAspect = true;
             Set(so, "portrait", portrait);
-            Set(so, "speakerText", AddText(TopLeft("Speaker", window, 330, 290, 660, 44), "", 32, DarkCoffee, TextAlignmentOptions.Left));
-            var dialogue = AddText(TopLeft("Dialogue", window, 330, 345, 660, 115), "", 26, TextBrown, TextAlignmentOptions.TopLeft);
+            var nameTag = TopLeft("NameTag", window, 408, 92, 300, 56);
+            AddImage(nameTag, Art("NameTag"), DarkCoffee);
+            Set(so, "speakerText", AddText(TopLeft("Speaker", nameTag, 16, 6, 268, 44), "", 28, Cream));
+            AddImage(TopLeft("SpeechBubble", window, 408, 160, 728, 200), Art("SpeechBubble"), Cream);
+            var dialogue = AddText(TopLeft("Dialogue", window, 440, 184, 664, 152), "", 28, TextBrown, TextAlignmentOptions.TopLeft);
             dialogue.textWrappingMode = TextWrappingModes.Normal;
+            dialogue.enableAutoSizing = true; // 단체 주문은 메뉴가 많으면 대사가 길어진다
+            dialogue.fontSizeMin = 20;
+            dialogue.fontSizeMax = 28;
             Set(so, "dialogueText", dialogue);
-            var choices = TopLeft("Choices", window, 330, 466, 660, 104);
+            var arrow = TopLeft("NextArrow", window, 1076, 322, 32, 24);
+            AddImage(arrow, Art("NextArrow"), TextBrown);
+            Set(so, "nextArrow", arrow);
+            foreach (var (field, prefix) in new[] { ("ribbons", "Ribbon"), ("cards", "Card") }) // DailyEvent 순서. None 은 비움
+                SetArray(so, field, System.Enum.GetNames(typeof(DailyEvent))
+                    .Select(n => n == nameof(DailyEvent.None) ? null : (Object)Art(prefix + n)).ToArray());
+
+            var choices = TopLeft("Choices", window, 408, 384, 728, 118);
             Set(so, "choicePanel", choices.gameObject);
-            Set(so, "acceptButton", AddButton(TopLeft("AcceptButton", choices, 30, 0, 280, 104), LoadSprite($"{GroupOrderArt}/AcceptButton.png"), Cream));
-            Set(so, "declineButton", AddButton(TopLeft("DeclineButton", choices, 350, 0, 280, 104), LoadSprite($"{GroupOrderArt}/DeclineButton.png"), Cream));
+            Set(so, "acceptButton", AddButton(TopLeft("AcceptButton", choices, 32, 0, 320, 118), LoadSprite($"{GroupOrderArt}/AcceptButton.png"), Cream));
+            Set(so, "declineButton", AddButton(TopLeft("DeclineButton", choices, 376, 0, 320, 118), LoadSprite($"{GroupOrderArt}/DeclineButton.png"), Cream));
             choices.gameObject.SetActive(false);
 
             // 진상 손님 대응 선택지 셋: 다시 만들기 / 사과하기 / 거절하기 (ADR-0058). 수락/거절과 같은 자리에 겹쳐 두고 대화마다 하나만 켠다
-            var three = TopLeft("ThreeChoices", window, 330, 476, 660, 84);
+            var three = TopLeft("ThreeChoices", window, 408, 398, 728, 89);
             Set(so, "threeChoicePanel", three.gameObject);
             var names = new[] { "Remake", "Apologize", "Refuse" };
-            var buttons = so.FindProperty("threeChoiceButtons");
-            buttons.arraySize = names.Length;
-            for (int i = 0; i < names.Length; i++)
-                buttons.GetArrayElementAtIndex(i).objectReferenceValue =
-                    AddButton(TopLeft($"{names[i]}Button", three, i * 222, 0, 216, 80), LoadSprite($"{ComplaintArt}/{names[i]}Button.png"), Cream);
+            SetArray(so, "threeChoiceButtons", names.Select((n, i) =>
+                (Object)AddButton(TopLeft($"{n}Button", three, 4 + i * 240, 0, 240, 89), LoadSprite($"{ComplaintArt}/{n}Button.png"), Cream)).ToArray());
             three.gameObject.SetActive(false);
             so.ApplyModifiedPropertiesWithoutUndo();
             return popup;
