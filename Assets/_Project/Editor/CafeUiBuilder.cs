@@ -72,6 +72,7 @@ namespace CafeTime.EditorTools
             public DishwashScreen Dishwash;
             public PauseMenu Pause;
             public EventDialog Dialog;
+            public StaffDrinkHud StaffDrinks;
         }
 
         public static Screens Build(CafeSceneBuilder.Managers managers)
@@ -80,6 +81,12 @@ namespace CafeTime.EditorTools
             foreach (var folder in new[] { Hud, OpenPrep, Settlement, GroupOrderArt, ComplaintArt, EventArt }) PrepareSprites(folder);
             // 기기 작업 창은 도트가 아닌 일러스트라 부드럽게 표시한다 (docs/ART_STYLE.md 1장)
             foreach (var folder in new[] { Pos, Stations }) PrepareSprites(folder, FilterMode.Bilinear);
+            foreach (var file in new[] { "OptionNormal", "OptionSelected" }) // 너비가 다른 요청사항 버튼의 둥근 모서리 유지
+                if (AssetImporter.GetAtPath($"{Pos}/{file}.png") is TextureImporter optionImporter)
+                {
+                    optionImporter.spriteBorder = new Vector4(28, 28, 28, 28);
+                    optionImporter.SaveAndReimport();
+                }
             StationUiBuilder.PrepareAll();
             PrepareBook(); // 주문 내역·레시피북 그림 (픽업대도 '주문이 없습니다' 라벨을 같이 씀)
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -104,6 +111,7 @@ namespace CafeTime.EditorTools
             var receipt = BuildReceipt(main);
             screens.Pos = BuildPos(main, receipt);
             receipt.transform.SetAsLastSibling();
+            screens.StaffDrinks = BuildStaffDrinks(main);
 
             var hands = BuildHands(overlay);
             var posSo = new SerializedObject(screens.Pos);
@@ -179,6 +187,39 @@ namespace CafeTime.EditorTools
 
             // 주요 재료 재고(원두, 우유)는 HUD 에 표시하지 않는다 (ADR-0023)
             so.ApplyModifiedPropertiesWithoutUndo();
+            return hud;
+        }
+
+        // 음료 담당 알바생의 제작 현황: 화면 왼쪽 위 상태 바 아래 (2026-12-17 사용자 요청). 틀은 상태 바와 같은 그림
+        static StaffDrinkHud BuildStaffDrinks(Transform canvas)
+        {
+            var root = NewUI("StaffDrinkHud", canvas);
+            Stretch(root);
+            root.SetAsFirstSibling(); // 기기 화면보다 아래
+            var hud = root.gameObject.AddComponent<StaffDrinkHud>();
+            var panel = NewUI("Panel", root);
+            panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 1); // 왼쪽 위, 상태 바(y 20~140) 바로 아래
+            panel.anchoredPosition = new Vector2(20, -150);
+            panel.sizeDelta = new Vector2(380, 166);
+            var frame = AddImage(panel, LoadSprite(CafeSceneBuilder.Themed(Hud, "StatusBar")), new Color32(0x90, 0x47, 0x1B, 0xFF));
+            frame.type = Image.Type.Sliced;
+            frame.pixelsPerUnitMultiplier = 2f;
+            var so = new SerializedObject(hud);
+            Set(so, "panel", panel.gameObject);
+            Set(so, "staffText", AddText(TopLeft("Staff", panel, 116, 25, 232, 28), "", 19, Cream, TextAlignmentOptions.Left));
+            var drink = AddText(TopLeft("Drink", panel, 116, 53, 232, 30), "", 24, Cream, TextAlignmentOptions.Left);
+            drink.enableAutoSizing = true; // 긴 메뉴 이름은 줄여서 한 줄에
+            drink.fontSizeMin = 15;
+            drink.fontSizeMax = 24;
+            Set(so, "drinkText", drink);
+            Set(so, "detailText", AddText(TopLeft("Detail", panel, 116, 83, 232, 24), "", 18, Cream, TextAlignmentOptions.Left));
+            var icon = AddImage(TopLeft("Icon", panel, 32, 34, 74, 98), null, Color.clear);
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            Set(so, "icon", icon);
+            Set(so, "fill", StationUiBuilder.Progress(panel, "Gauge", 116, 115, 226));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            panel.gameObject.SetActive(false); // 고용한 날에만 켠다
             return hud;
         }
 
@@ -764,10 +805,34 @@ namespace CafeTime.EditorTools
             SetArray(so, "categoryTabs", tabs);
             Set(so, "tabNormal", tabNormal);
             Set(so, "tabSelected", LoadSprite($"{Pos}/TabSelected.png"));
-            Set(so, "temperature", TemperatureButtons(window, 90, 248));
+            // 요청사항 = 주문 옵션 (ADR-0078, 2026-12-17 사용자 요청으로 분류 탭 바로 아래 한 줄). 버튼 너비는 라벨 길이에 맞춘다
+            var optionNormal = LoadSprite($"{Pos}/OptionNormal.png");
+            var optionSelected = LoadSprite($"{Pos}/OptionSelected.png");
+            AddText(TopLeft("OptionTitle", window, 90, 242, 82, 44), "요청사항", 21, DarkCoffee, TextAlignmentOptions.Left);
+            string[] optionLabels = { "OptionLessSweet", "OptionExtraSyrup", "OptionExtraShot", "OptionMild", "OptionHeartArt", "OptionRosettaArt", "OptionNoCinnamon" };
+            var options = new Object[optionLabels.Length];
+            float optionX = 174;
+            for (int i = 0; i < optionLabels.Length; i++)
+            {
+                var label = LoadSprite($"{Pos}/{optionLabels[i]}.png");
+                float optionW = label.rect.width / 2 + 14;
+                var option = TopLeft(optionLabels[i], window, optionX, 242, optionW, 44);
+                optionX += optionW + 5;
+                var button = AddButton(option, optionNormal, Cream);
+                button.image.type = Image.Type.Sliced;
+                button.image.pixelsPerUnitMultiplier = 2f;
+                option.gameObject.AddComponent<CanvasGroup>(); // 붙일 수 없는 옵션을 라벨까지 흐리게
+                options[i] = button;
+                CenterLabel(option, "Label", label);
+            }
+            SetArray(so, "optionButtons", options);
+            Set(so, "optionNormal", optionNormal);
+            Set(so, "optionSelected", optionSelected);
+
+            Set(so, "temperature", TemperatureButtons(window, 90, 294));
 
             // 메뉴가 3줄(9개)을 넘으면 세로 스크롤 (2026-12-16 사용자 요청, ADR-0078 신메뉴)
-            var scroll = TopLeft("MenuScroll", window, 90, 318, 870, 490);
+            var scroll = TopLeft("MenuScroll", window, 90, 358, 870, 468);
             scroll.gameObject.AddComponent<RectMask2D>();
             AddImage(scroll, null, Color.clear, true).color = Color.clear; // 빈 곳에서도 휠·끌기가 먹도록
             var grid = NewUI("Menus", scroll);
@@ -775,10 +840,10 @@ namespace CafeTime.EditorTools
             grid.anchorMax = new Vector2(1, 1);
             grid.pivot = new Vector2(0.5f, 1);
             grid.anchoredPosition = Vector2.zero;
-            grid.sizeDelta = new Vector2(0, 490);
+            grid.sizeDelta = new Vector2(0, 468);
             var gridLayout = grid.gameObject.AddComponent<GridLayoutGroup>();
             gridLayout.cellSize = new Vector2(280, 150);
-            gridLayout.spacing = new Vector2(15, 20);
+            gridLayout.spacing = new Vector2(15, 12);
             gridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             gridLayout.constraintCount = 3;
             grid.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -795,7 +860,7 @@ namespace CafeTime.EditorTools
             // 메뉴 카드 그림은 MenuPictures 표를 ItemIcons 에 넣어 손 칸 아이콘과 함께 쓴다 (CafeSceneBuilder)
 
             // 오른쪽 주문 목록
-            var rows = TopLeft("Rows", window, 1015, 180, 520, 250); // 아래에 주문 옵션 버튼 자리 (ADR-0078)
+            var rows = TopLeft("Rows", window, 1015, 180, 520, 354);
             var layout = rows.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 4;
             layout.childControlWidth = true;
@@ -803,26 +868,6 @@ namespace CafeTime.EditorTools
             layout.childForceExpandHeight = false;
             Set(so, "rowContainer", rows);
             Set(so, "rowTemplate", RowTemplate(rows));
-
-            // 주문 옵션 (ADR-0078): 고른 줄에 붙일 수 있는 것만 보이고 빈자리 없이 채운다. 바탕 250x88 → 125x44, 라벨은 절반 크기
-            var optionArea = TopLeft("Options", window, 1015, 440, 520, 94);
-            var optionGrid = optionArea.gameObject.AddComponent<GridLayoutGroup>();
-            optionGrid.cellSize = new Vector2(125, 44);
-            optionGrid.spacing = new Vector2(6, 6);
-            optionGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            optionGrid.constraintCount = 4;
-            var optionNormal = LoadSprite($"{Pos}/OptionNormal.png");
-            string[] optionLabels = { "OptionLessSweet", "OptionExtraSyrup", "OptionExtraShot", "OptionMild", "OptionHeartArt", "OptionRosettaArt", "OptionNoCinnamon" };
-            var options = new Object[optionLabels.Length];
-            for (int i = 0; i < optionLabels.Length; i++)
-            {
-                var option = NewUI(optionLabels[i], optionArea);
-                options[i] = AddButton(option, optionNormal, Cream);
-                CenterLabel(option, "Label", LoadSprite($"{Pos}/{optionLabels[i]}.png"));
-            }
-            SetArray(so, "optionButtons", options);
-            Set(so, "optionNormal", optionNormal);
-            Set(so, "optionSelected", LoadSprite($"{Pos}/OptionSelected.png"));
 
             Set(so, "minusButton", AddButton(TopLeft("Minus", window, 1015, 556, 56, 56), LoadSprite($"{Pos}/MinusButton.png"), Cream));
             Set(so, "plusButton", AddButton(TopLeft("Plus", window, 1081, 556, 56, 56), LoadSprite($"{Pos}/PlusButton.png"), Cream));

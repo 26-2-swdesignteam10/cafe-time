@@ -64,7 +64,7 @@ namespace CafeTime.Cafe
             {
                 SaveSystem.Current.money += ev.winTip;
                 DayResult.Today.tips += ev.winTip;
-                Say($"(데미지 {damage}! HP 0)", "졌다, 졌어! 이 동네에서 사장님 커피가 제일이에요.", $"약속한 팁 ₩{ev.winTip:N0}이에요. 앞으로도 매일 올게요!");
+                Say($"(데미지 {damage}! HP 0)", "졌다, 졌어! 이 동네에서 사장님 커피가 제일이에요.", $"약속한 팁 {ev.winTip:N0}원이에요. 앞으로도 매일 올게요!");
             }
             else Say($"(데미지 {damage}, 남은 HP {hp:0})", "음... 나쁘진 않은데, 제 기대에는 조금 못 미쳤어요.", "다음엔 더 빠르고 맛있게 부탁드려요!");
         }

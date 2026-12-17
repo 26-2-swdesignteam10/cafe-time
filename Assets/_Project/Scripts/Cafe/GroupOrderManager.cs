@@ -60,7 +60,7 @@ namespace CafeTime.Cafe
             {
                 "안녕하세요! 근처 회사에서 왔는데요, 회의에 쓸 음료를 한꺼번에 주문하고 싶어서요.",
                 $"{menuText}, 모두 {pending.CupCount}잔이요.",
-                $"{pending.DeadlineText}까지 준비해 주시면 ₩{pending.Total:N0}에 ₩{pending.Bonus:N0}을 더 얹어 드릴게요. 가능할까요?",
+                $"{pending.DeadlineText}까지 준비해 주시면 {pending.Total:N0}원에 {pending.Bonus:N0}원을 더 얹어 드릴게요. 가능할까요?",
             };
             dialog.Show(DailyEvent.GroupOrder, Speaker, representative, lines, Choose);
         }

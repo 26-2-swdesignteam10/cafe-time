@@ -468,17 +468,17 @@ namespace CafeTime.Core
             new DayDifficulty(42, 72, new[] { 6, 4, 0, 0 }, 30, 350),
             new DayDifficulty(40, 68, new[] { 5, 4, 1, 0 }, 28, 340),
             new DayDifficulty(38, 64, new[] { 5, 4, 1, 0 }, 28, 330),
-            new DayDifficulty(36, 60, new[] { 4, 4, 2, 0 }, 26, 320), // DAY 5
+            new DayDifficulty(54, 90, new[] { 7, 3, 0, 0 }, 39, 480), // DAY 5. 보스 날(5·10·15)은 손님이 1~2명씩 덜 오고 더 오래 기다린다 (2026-12-17 사용자 요청)
             new DayDifficulty(34, 57, new[] { 4, 4, 2, 0 }, 26, 300),
             new DayDifficulty(32, 54, new[] { 4, 3, 2, 1 }, 25, 290),
             new DayDifficulty(30, 51, new[] { 4, 3, 2, 1 }, 24, 280),
             new DayDifficulty(28, 48, new[] { 3, 3, 2, 1 }, 23, 270),
-            new DayDifficulty(27, 45, new[] { 3, 3, 2, 1 }, 22, 260), // DAY 10
+            new DayDifficulty(40, 68, new[] { 7, 3, 0, 0 }, 33, 390), // DAY 10
             new DayDifficulty(25, 42, new[] { 3, 3, 2, 2 }, 21, 250),
             new DayDifficulty(24, 40, new[] { 3, 3, 2, 2 }, 20, 240),
             new DayDifficulty(22, 37, new[] { 2, 3, 3, 2 }, 19, 230),
             new DayDifficulty(21, 35, new[] { 2, 3, 3, 2 }, 18, 220),
-            new DayDifficulty(20, 32, new[] { 2, 3, 3, 2 }, 18, 210), // DAY 15
+            new DayDifficulty(30, 48, new[] { 7, 3, 0, 0 }, 27, 315), // DAY 15
         };
 
         // 단체 주문 (SFR-009, docs/GAME_DATA.md 9장). DAY 6 부터: 11:00 요청, 16:00 마감, ICE 6잔 ₩26,000 + 정확히 맞추면 30% 보너스
@@ -532,7 +532,7 @@ namespace CafeTime.Core
             new BossEvent
             {
                 day = 10, displayName = "사장님", startHour = 13f,
-                tables = 3, partySize = 3, orders = 1, maxOptions = 1, patience = 220f, hp = 100,
+                tables = 3, partySize = 3, orders = 1, maxOptions = 1, patience = 260f, hp = 65,
                 perfectDamage = 55f, goodDamage = 44f, badDamage = 18f, optionMissDamage = 12f, slowestRate = 0.7f, winTip = 40000,
             },
             new BossEvent

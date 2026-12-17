@@ -18,7 +18,7 @@ namespace CafeTime.EspressoShot
 
             if (head.Locked && head.TimeLeft > 0f)
             {
-                label.text = "추출 중…\n" + Mathf.CeilToInt(head.TimeLeft) + "초 남음";
+                label.text = "추출 중...\n" + Mathf.CeilToInt(head.TimeLeft) + "초 남음";
                 return;
             }
 

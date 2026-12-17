@@ -35,6 +35,8 @@ namespace CafeTime.EditorTools
             MigrateAdr0075(balance); // ADR-0073 의 엔딩 04 값(600000 → 450000) 이전보다 뒤에 둔다
             MigrateStirTurns(balance);
             MigrateAdr0077(balance);
+            EaseDay10Boss(balance);
+            CalmBossDays(balance);
             EditorUtility.SetDirty(balance);
             AssignIcons(balance);
             AssetDatabase.SaveAssets();
@@ -280,6 +282,53 @@ namespace CafeTime.EditorTools
                     name.stringValue = "베테랑 혜선";
                     if (unlock.intValue == 10) unlock.intValue = 11;
                 }
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // DAY 10 보스 완화 (2026-12-17 사용자 "어려움" 의견): 예전 값 그대로면 제한 시간 220 → 260초, HP 100 → 65
+        static void EaseDay10Boss(GameBalance balance)
+        {
+            var so = new SerializedObject(balance);
+            var bosses = so.FindProperty("bosses");
+            for (int i = 0; i < bosses.arraySize; i++)
+            {
+                var boss = bosses.GetArrayElementAtIndex(i);
+                var patience = boss.FindPropertyRelative("patience");
+                var hp = boss.FindPropertyRelative("hp");
+                if (boss.FindPropertyRelative("day").intValue != 10) continue;
+                if (Mathf.Approximately(patience.floatValue, 220f)) patience.floatValue = 260f;
+                if (hp.intValue == 100) hp.intValue = 65;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 보스 날은 손님이 1~2명씩 덜 오고 더 오래 기다린다 (2026-12-17 사용자 요청): 예전 값 그대로면 간격·인내심 1.5배, 일행 7:3:0:0
+        static readonly (int day, Vector2 oldInterval, Vector2 interval, float oldOrder, float order, float oldServe, float serve, int[] oldWeights)[] BossDays =
+        {
+            (5, new Vector2(36, 60), new Vector2(54, 90), 26, 39, 320, 480, new[] { 4, 4, 2, 0 }),
+            (10, new Vector2(27, 45), new Vector2(40, 68), 22, 33, 260, 390, new[] { 3, 3, 2, 1 }),
+            (15, new Vector2(20, 32), new Vector2(30, 48), 18, 27, 210, 315, new[] { 2, 3, 3, 2 }),
+        };
+
+        static void CalmBossDays(GameBalance balance)
+        {
+            var so = new SerializedObject(balance);
+            var days = so.FindProperty("difficultyByDay");
+            foreach (var d in BossDays)
+            {
+                if (d.day > days.arraySize) continue;
+                var row = days.GetArrayElementAtIndex(d.day - 1);
+                var interval = row.FindPropertyRelative("arrivalInterval");
+                var order = row.FindPropertyRelative("orderPatience");
+                var serve = row.FindPropertyRelative("servePatience");
+                if (interval.vector2Value == d.oldInterval) interval.vector2Value = d.interval;
+                if (Mathf.Approximately(order.floatValue, d.oldOrder)) order.floatValue = d.order;
+                if (Mathf.Approximately(serve.floatValue, d.oldServe)) serve.floatValue = d.serve;
+                var weights = row.FindPropertyRelative("partySizeWeights");
+                if (weights.arraySize != 4 || !d.oldWeights.Select((w, i) => weights.GetArrayElementAtIndex(i).intValue == w).All(same => same)) continue;
+                var light = new[] { 7, 3, 0, 0 };
+                for (int i = 0; i < light.Length; i++) weights.GetArrayElementAtIndex(i).intValue = light[i];
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }

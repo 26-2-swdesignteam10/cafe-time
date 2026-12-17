@@ -619,10 +619,10 @@ MonoBehaviour:
     partySizeWeights: 05000000040000000100000000000000i
     orderPatience: 28
     servePatience: 330
-  - arrivalInterval: {x: 36, y: 60}
-    partySizeWeights: 04000000040000000200000000000000i
-    orderPatience: 26
-    servePatience: 320
+  - arrivalInterval: {x: 54, y: 90}
+    partySizeWeights: 07000000030000000000000000000000i
+    orderPatience: 39
+    servePatience: 480
   - arrivalInterval: {x: 34, y: 57}
     partySizeWeights: 04000000040000000200000000000000i
     orderPatience: 26
@@ -639,10 +639,10 @@ MonoBehaviour:
     partySizeWeights: 03000000030000000200000001000000i
     orderPatience: 23
     servePatience: 270
-  - arrivalInterval: {x: 27, y: 45}
-    partySizeWeights: 03000000030000000200000001000000i
-    orderPatience: 22
-    servePatience: 260
+  - arrivalInterval: {x: 40, y: 68}
+    partySizeWeights: 07000000030000000000000000000000i
+    orderPatience: 33
+    servePatience: 390
   - arrivalInterval: {x: 25, y: 42}
     partySizeWeights: 03000000030000000200000002000000i
     orderPatience: 21
@@ -659,10 +659,10 @@ MonoBehaviour:
     partySizeWeights: 02000000030000000300000002000000i
     orderPatience: 18
     servePatience: 220
-  - arrivalInterval: {x: 20, y: 32}
-    partySizeWeights: 02000000030000000300000002000000i
-    orderPatience: 18
-    servePatience: 210
+  - arrivalInterval: {x: 30, y: 48}
+    partySizeWeights: 07000000030000000000000000000000i
+    orderPatience: 27
+    servePatience: 315
   dessertChance: 0.35
   stayDuration: 20
   maxTipChance: 0.6
@@ -808,8 +808,8 @@ MonoBehaviour:
     partySize: 3
     orders: 1
     maxOptions: 1
-    patience: 220
-    hp: 100
+    patience: 260
+    hp: 65
     perfectDamage: 55
     goodDamage: 44
     badDamage: 18

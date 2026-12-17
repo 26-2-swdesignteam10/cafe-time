@@ -16,7 +16,7 @@ namespace CafeTime.EspressoShot
             if (grinder == null || label == null) return;
 
             if (grinder.Grinding)
-                label.text = "분쇄 중…\n" + Mathf.CeilToInt(grinder.TimeLeft) + "초 남음";
+                label.text = "분쇄 중...\n" + Mathf.CeilToInt(grinder.TimeLeft) + "초 남음";
             else
                 label.text = "";
         }

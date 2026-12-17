@@ -386,3 +386,15 @@ Use case: text-localization. Production Unity cafe option label OptionNoCinnamon
 - 육안 검수 자료: 저장소 밖 임시 폴더 `C:/Users/k9425/AppData/Local/Temp/CafeTimeArt20261216/`의 `PosContact.png`, `DrinkContact.png`. 검수 합성에 사용한 파일 이름과 배경은 납품 PNG에 포함되지 않는다.
 - Unity 임포트: Unity 6000.6.4f1로 돌아가 PNG를 임포트하여 `.meta` 자동 생성 → Sprite (2D and UI) / Single / Bilinear / Generate Mip Maps 끔 / Alpha Is Transparency 켬. 실제 절반 크기 표시와 컵 바닥 정렬은 Unity에서 확인한다.
 - 변경 범위: 이 절과 요청된 신규 PNG만 추가했다. 코드·씬·프리팹·`.asset`·`.meta`는 직접 생성·수정하지 않았다. 새 ADR 또는 기존 ADR 변경 없음.
+
+## 2026-12-17 요청사항 줄 (배치만 변경, 새 그림 없음)
+
+사용자 요청으로 주문 옵션 버튼을 오른쪽 주문 목록 아래에서 분류 탭 바로 아래로 옮겼다. 좌표는 패널 1600x900 기준이며 위 2026-11-12 표의 같은 항목을 대신한다.
+
+| 항목 | x | y | 너비 | 높이 | 비고 |
+|---|---|---|---|---|---|
+| 요청사항 글자 (TMP) | 90 | 242 | 82 | 44 | 크기 21 |
+| 옵션 버튼 7개 | 174부터 간격 5 | 242 | 라벨 너비/2 + 14 | 44 | OptionNormal / OptionSelected 9-slice 28px |
+| Temperature | 90 | 294 | 256 | 56 | |
+| Menus | 90 | 358 | 870 | 468 | 3열, 세로 간격 12, 넘치면 스크롤 |
+| Rows (주문 목록) | 1015 | 180 | 520 | 354 | |

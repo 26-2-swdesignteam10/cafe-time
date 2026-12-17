@@ -22,7 +22,7 @@ namespace CafeTime.Cafe
         [SerializeField] MenuButtonView menuTemplate;
         [SerializeField] TemperatureSelector temperature;
 
-        [Header("주문 옵션 (ADR-0078): DrinkOptions.All 순서. 고른 줄의 메뉴에 붙일 수 있는 옵션만 보인다")]
+        [Header("주문 옵션 (ADR-0078): DrinkOptions.All 순서. 분류 탭 아래 요청사항 줄")]
         [SerializeField] Button[] optionButtons;
         [SerializeField] Sprite optionNormal;
         [SerializeField] Sprite optionSelected;
@@ -216,7 +216,7 @@ namespace CafeTime.Cafe
             RefreshOptions();
         }
 
-        // 고른 줄의 메뉴에 붙일 수 있는 옵션 버튼만 보이고, 켜진 옵션은 강조
+        // 요청사항 줄: 고른 줄의 메뉴에 붙일 수 없는 옵션은 흐리게 막고, 켜진 옵션은 강조 (2026-12-17 사용자 요청)
         void RefreshOptions()
         {
             var line = selected >= 0 ? lines[selected] : null;
@@ -225,7 +225,9 @@ namespace CafeTime.Cafe
             for (int i = 0; i < optionButtons.Length && i < DrinkOptions.All.Length; i++)
             {
                 var option = DrinkOptions.All[i];
-                optionButtons[i].gameObject.SetActive((applicable & option) != 0);
+                bool usable = (applicable & option) != 0;
+                optionButtons[i].interactable = usable;
+                if (optionButtons[i].TryGetComponent<CanvasGroup>(out var group)) group.alpha = usable ? 1f : 0.45f; // 라벨 그림까지 흐리게
                 optionButtons[i].image.sprite = line != null && (line.Options & option) != 0 ? optionSelected : optionNormal;
             }
         }

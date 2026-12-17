@@ -31,6 +31,7 @@ namespace CafeTime.Cafe
             manager = owner;
             here = idle = idlePlace;
             balance = GameBalance.Instance;
+            if (definition.Does(StaffTask.Drinks)) manager.DrinkHud.ShowIdle(definition.DisplayName);
             StartCoroutine(Run());
         }
 
@@ -144,16 +145,22 @@ namespace CafeTime.Cafe
                 cupNumber++;
                 manager.SetDrinkMaking(order, line, cupNumber);
                 ShowDrinkIcon(ItemIcons.ForMenu(line.Menu, line.Temperature));
+                manager.DrinkHud.ShowMaking(line, cupNumber, order.ItemCount);
                 float total = balance.StaffDrinkSeconds, left = total;
                 gauge.Show(true);
                 while (left > 0f && !Gone())
                 {
                     left -= GameClock.Delta;
                     gauge.Set(1f - left / total);
+                    manager.DrinkHud.SetProgress(1f - left / total);
                     yield return null;
                 }
                 var cupType = line.Temperature == Temperature.Hot ? CupType.Ceramic : CupType.Plastic;
-                while (!Gone() && !CupShelf.Instance.TryTakeForStaff(cupType)) yield return null;
+                while (!Gone() && !CupShelf.Instance.TryTakeForStaff(cupType))
+                {
+                    manager.DrinkHud.ShowWaitingCup();
+                    yield return null;
+                }
                 gauge.Show(false);
                 ShowDrinkIcon(null);
                 if (Gone()) break;
@@ -164,6 +171,7 @@ namespace CafeTime.Cafe
             }
             gauge.Show(false);
             ShowDrinkIcon(null);
+            manager.DrinkHud.ShowIdle(definition.DisplayName);
             manager.ReleaseDrinkOrder(order);
         }
 
