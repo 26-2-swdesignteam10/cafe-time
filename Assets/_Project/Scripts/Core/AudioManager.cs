@@ -16,6 +16,14 @@ namespace CafeTime.Core
 
         [Header("음원")]
         [SerializeField] AudioClip cafeBgm;
+        [Header("스토리 BGM")]
+        [SerializeField] AudioClip storyA;
+        [SerializeField] AudioClip storyB;
+        [SerializeField] AudioClip storyC;
+        [SerializeField] AudioClip storyD;
+        [SerializeField] AudioClip storyE;
+
+        bool storyMusicSelected;
         [SerializeField] AudioClip paymentClip;
         [SerializeField] AudioClip buttonClickClip;
         [SerializeField] AudioClip customerEnterClip;
@@ -205,13 +213,83 @@ namespace CafeTime.Core
 
         void Start()
         {
-            if (cafeBgm == null) return;
+            // StoryManager가 먼저 음악을 선택했다면 기본 BGM으로 덮어쓰지 않는다.
+            if (storyMusicSelected || cafeBgm == null) return;
 
             ApplyBgmVolume();
             bgmSource.clip = cafeBgm;
             bgmSource.Play();
         }
 
+        // SFR-007, SFR-073: 날짜·엔딩별 스토리 BGM 선택
+        public void PlayStoryBgm(int day, bool isEnding)
+        {
+            storyMusicSelected = true;
+            AudioClip clip;
+
+            if (isEnding)
+            {
+                switch (Endings.Pending)
+                {
+                    case EndingType.ClosedCafe:
+                        clip = storyE;
+                        break;
+
+                    case EndingType.BarelyKept:
+                        clip = storyC;
+                        break;
+
+                    case EndingType.Settled:
+                        clip = storyB;
+                        break;
+
+                    case EndingType.BelovedCafe:
+                        clip = storyD;
+                        break;
+
+                    default:
+                        clip = null;
+                        break;
+                }
+            }
+            else
+            {
+                switch (day)
+                {
+                    case 1:
+                    case 14:
+                        clip = storyA;
+                        break;
+
+                    case 2:
+                    case 9:
+                        clip = storyB;
+                        break;
+
+                    case 5:
+                        clip = storyC;
+                        break;
+
+                    case 12:
+                    case 15:
+                        clip = storyD;
+                        break;
+
+                    default:
+                        clip = null;
+                        break;
+                }
+            }
+
+            bgmSource.Stop();
+            bgmSource.clip = clip;
+
+            if (clip == null) return;
+
+            bgmSource.loop = true;
+            ApplyBgmVolume();
+            bgmSource.Play();
+        }
         void Update()
         {
             ApplyBgmVolume();

@@ -135,6 +135,8 @@ namespace CafeTime.Story
                 return;
             }
 
+            AudioManager.Instance?.PlayStoryBgm(currentDay, isEndingStory);
+
             ShowDialogue();
         }
 
