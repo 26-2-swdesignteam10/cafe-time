@@ -92,9 +92,10 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0078](0078-menu-unlock-and-drink-options.md) | 메뉴 DAY별 해금과 음료 주문 옵션 | 승인 |
 | [0079](0079-chapter-maps-and-kitchen-layouts.md) | 구간별 카페 맵과 DAY별 주방 배치·장애물 | 승인 |
 | [0080](0080-daily-random-events.md) | DAY 3부터 매일 랜덤 이벤트 하나와 까다로운 단골(중간보스) | 승인 |
-| [0081](0081-chapter-bosses.md) | DAY 5·10·15 구간 보스전 | 승인 |
+| [0081](0081-chapter-bosses.md) | DAY 5·10·15 구간 보스전 | 대체됨 (ADR-0087 사령관 고장 간격 부분) |
 | [0082](0082-force-close-at-22.md) | 22시가 되면 손님이 남아 있어도 영업을 강제로 끝낸다 | 승인 |
 | [0083](0083-chapter-theme-art.md) | 구간 테마 그림·음악 | 승인 |
 | [0084](0084-regular-boss-guarantee.md) | 까다로운 단골(중간보스)은 한 게임에 한 번은 나온다 | 제안 |
 | [0085](0085-rebindable-keys.md) | 단축키를 설정에서 바꿀 수 있게 한다 | 승인 |
 | [0086](0086-comic-guidebook.md) | 게임 설명을 네 컷 만화책으로 바꾼다 | 승인 |
+| [0087](0087-ease-day15-boss.md) | DAY 15 사령관 난이도 완화 | 승인 |

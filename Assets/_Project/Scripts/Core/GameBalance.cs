@@ -538,7 +538,7 @@ namespace CafeTime.Core
             new BossEvent
             {
                 day = 15, displayName = "사령관", startHour = 12f,
-                orders = 7, maxOptions = 2, patience = 110f, hp = 150, breakInterval = 40f, winTip = 60000,
+                orders = 7, maxOptions = 2, patience = 150f, hp = 100, breakInterval = 60f, winTip = 60000,
             },
         };
 

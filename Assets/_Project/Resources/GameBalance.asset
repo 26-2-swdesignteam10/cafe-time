@@ -826,15 +826,15 @@ MonoBehaviour:
     partySize: 1
     orders: 7
     maxOptions: 2
-    patience: 110
-    hp: 150
+    patience: 150
+    hp: 100
     perfectDamage: 40
     goodDamage: 30
     badDamage: 12
     slowestRate: 0.6
     optionMissDamage: 10
     quietMultiplier: 2.5
-    breakInterval: 40
+    breakInterval: 60
     winTip: 60000
     winReputation: 0.2
   drinkOptionStartDay: 6

@@ -37,6 +37,7 @@ namespace CafeTime.EditorTools
             MigrateAdr0077(balance);
             EaseDay10Boss(balance);
             CalmBossDays(balance);
+            EaseDay15Boss(balance);
             EditorUtility.SetDirty(balance);
             AssignIcons(balance);
             AssetDatabase.SaveAssets();
@@ -299,6 +300,26 @@ namespace CafeTime.EditorTools
                 if (boss.FindPropertyRelative("day").intValue != 10) continue;
                 if (Mathf.Approximately(patience.floatValue, 220f)) patience.floatValue = 260f;
                 if (hp.intValue == 100) hp.intValue = 65;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // DAY 15 사령관 완화 (2026-12-20 사용자 "너무 빡세다" 의견, 중간 완화 선택, SFR-009):
+        // 예전 값 그대로면 HP 150 → 100, 제한 시간 110 → 150초, 고장 간격 40 → 60초. 옵션 2개는 유지
+        static void EaseDay15Boss(GameBalance balance)
+        {
+            var so = new SerializedObject(balance);
+            var bosses = so.FindProperty("bosses");
+            for (int i = 0; i < bosses.arraySize; i++)
+            {
+                var boss = bosses.GetArrayElementAtIndex(i);
+                if (boss.FindPropertyRelative("day").intValue != 15) continue;
+                var hp = boss.FindPropertyRelative("hp");
+                var patience = boss.FindPropertyRelative("patience");
+                var breakInterval = boss.FindPropertyRelative("breakInterval");
+                if (hp.intValue == 150) hp.intValue = 100;
+                if (Mathf.Approximately(patience.floatValue, 110f)) patience.floatValue = 150f;
+                if (Mathf.Approximately(breakInterval.floatValue, 40f)) breakInterval.floatValue = 60f;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
