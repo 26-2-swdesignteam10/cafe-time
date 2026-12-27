@@ -2,7 +2,7 @@
 
 15일 동안 매일 임대료를 내며 카페를 운영하는 2D 도트 경영 게임.
 
-- 엔진: **Unity 6000.6.4f1** (팀원 모두 같은 버전 사용 — 버전이 다르면 프로젝트 파일이 바뀌어 충돌 발생)
+- 엔진: **Unity 6000.7.1f1** (팀원 모두 같은 버전 사용 — 버전이 다르면 프로젝트 파일이 바뀌어 충돌 발생)
 - 언어: C# / 렌더 파이프라인: URP 2D / 입력: Input System
 - 요구사항: `카페타임_요구사항명세서.pdf` (코드 주석의 `SFR-xxx` 번호가 명세서 항목)
 
@@ -15,7 +15,7 @@
 
 ```bash
 git config merge.unityyamlmerge.name "Unity SmartMerge"
-git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.6.4f1/Editor/Data/Tools/UnityYAMLMerge.exe' merge -h -p --force %O %B %A %A"
+git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/Tools/UnityYAMLMerge.exe' merge -h -p --force %O %B %A %A"
 git config merge.unityyamlmerge.recursive binary
 ```
 

@@ -13,7 +13,7 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | 번호 | 제목 | 상태 |
 |---|---|---|
 | [0001](0001-record-architecture-decisions.md) | 설계 결정을 ADR로 기록한다 | 승인 |
-| [0002](0002-unity-version-and-stack.md) | Unity 6000.6.4f1 + URP 2D + Input System을 사용한다 | 승인 |
+| [0002](0002-unity-version-and-stack.md) | Unity 6000.6.4f1 + URP 2D + Input System을 사용한다 | 대체됨 (ADR-0088 에디터 버전 부분) |
 | [0003](0003-folder-and-namespace-rules.md) | 기능별 폴더 + 폴더 이름 = namespace, Core는 단방향 의존 | 승인 |
 | [0004](0004-popup-base-class.md) | 모든 팝업·기기 화면은 Popup 베이스 클래스를 상속한다 | 승인 |
 | [0005](0005-json-save-after-settlement.md) | 진행 데이터는 JSON 파일 하나에, 하루 정산 후에만 저장한다 | 승인 |
@@ -99,3 +99,4 @@ bash docs/adr/new-adr.sh "결정 제목" english-file-slug
 | [0085](0085-rebindable-keys.md) | 단축키를 설정에서 바꿀 수 있게 한다 | 승인 |
 | [0086](0086-comic-guidebook.md) | 게임 설명을 네 컷 만화책으로 바꾼다 | 승인 |
 | [0087](0087-ease-day15-boss.md) | DAY 15 사령관 난이도 완화 | 승인 |
+| [0088](0088-upgrade-unity-6-7.md) | Unity를 6000.7.1f1(6.7 LTS)로 올린다 | 승인 |

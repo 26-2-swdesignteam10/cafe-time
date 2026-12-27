@@ -8,7 +8,7 @@
 
 | 항목 | 값 |
 |---|---|
-| Unity | **6000.6.4f1** (팀 전원 동일 버전, [ADR-0002](adr/0002-unity-version-and-stack.md)) |
+| Unity | **6000.7.1f1** (팀 전원 동일 버전, [ADR-0088](adr/0088-upgrade-unity-6-7.md)) |
 | 렌더 파이프라인 | URP 2D |
 | 입력 | Input System (`UnityEngine.InputSystem`) |
 | 기준 해상도 | 1920x1080 |
